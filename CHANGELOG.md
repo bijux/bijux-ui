@@ -2,6 +2,12 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#26](https://github.com/bijux/bijux-ui/pull/26) — renderer identity in build receipts
+
+- Bind output checks to the installed core runtime, manifest, Node version and platform.
+- Reject a changed renderer even when the visible site would remain unchanged.
+- Exercise renderer changes in an isolated installed consumer.
+
 ### [#25](https://github.com/bijux/bijux-ui/pull/25) — Markdown footnotes
 
 - Render footnotes with repeated references, labelled backlinks and document roles.

@@ -7,6 +7,7 @@ import { discoverContent } from './content.js';
 import { siteSettings } from './configuration.js';
 import { parseSiteDocument, type Metadata } from './metadata.js';
 import { beginBuild, isReservedOutput, successfulBuild } from './build-state.js';
+import { rendererIdentity } from './renderer-identity.js';
 
 const digest = (content: string | Uint8Array): string => createHash('sha256').update(content).digest('hex');
 
@@ -82,6 +83,7 @@ async function prepare(project: string): Promise<{ files: Map<string, string | B
     files.set('diagram-runtime.js', await readFile(new URL('./browser/diagram-runtime.js', import.meta.url)));
   }
   const receipt = JSON.stringify({
+    renderer: await rendererIdentity(),
     config: digest(JSON.stringify(settings)),
     sources: sources.map((item) => ({ path: item.path, hash: digest(item.content) })),
     images: images.map((item) => ({ path: item.path, hash: digest(item.content) })),
