@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { lstat, mkdir, readFile, realpath, writeFile } from 'node:fs/promises';
 import { dirname, isAbsolute, relative, resolve, sep } from 'node:path';
-import { renderMarkdown } from './markdown.js';
+import { renderMarkdown, validateSiteMarkdown } from './markdown.js';
 import { checkPageLinks } from './links.js';
 import { siteSettings } from './configuration.js';
 
@@ -47,9 +47,11 @@ async function destination(project: string, output: string): Promise<string> {
 export async function buildSite(project: string, output: string): Promise<void> {
   const settings = await siteSettings(project);
   const input = await source(project, settings.source);
+  validateSiteMarkdown(input);
+  const html = page(input, settings.title);
+  checkPageLinks(html);
   const target = await destination(project, output);
   await mkdir(target);
-  const html = page(input, settings.title);
   const css = await theme();
   await writeFile(resolve(target, 'index.html'), html, { flag: 'wx' });
   await writeFile(resolve(target, 'theme.css'), css, { flag: 'wx' });
@@ -60,6 +62,7 @@ export async function buildSite(project: string, output: string): Promise<void> 
 export async function checkSite(project: string, output: string): Promise<void> {
   const settings = await siteSettings(project);
   const input = await source(project, settings.source);
+  validateSiteMarkdown(input);
   const target = await destination(project, output);
   if (!(await lstat(target)).isDirectory() || await realpath(target) !== target) throw new Error('site must be a real directory');
   for (const name of ['index.html', 'theme.css', 'build.json']) {

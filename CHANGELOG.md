@@ -2,6 +2,11 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#10](https://github.com/bijux/bijux-ui/pull/10) — unsupported content admission
+
+- Reject known unsupported front matter, HTML, diagrams, local images and invalid local links before creating output.
+- Preserve escaped HTML in the fragment renderer; detection of other extensions remains incomplete.
+
 ### [#9](https://github.com/bijux/bijux-ui/pull/9) — configured documentation source
 
 - Select a project-contained source directory from the native manifest.

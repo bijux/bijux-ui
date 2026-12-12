@@ -165,9 +165,25 @@ test('checks same-page anchors and refuses unsupported local links', async () =>
   await buildSite(project, 'artifacts/good');
   await checkSite(project, 'artifacts/good');
   await writeFile(file, '# Example\n\n[Missing](#missing)\n');
-  await buildSite(project, 'artifacts/missing');
-  await assert.rejects(checkSite(project, 'artifacts/missing'), /missing anchor/);
+  await assert.rejects(buildSite(project, 'artifacts/missing'), /missing anchor/);
   await writeFile(file, '# Example\n\n[Other](other.md)\n');
-  await buildSite(project, 'artifacts/unsupported');
-  await assert.rejects(checkSite(project, 'artifacts/unsupported'), /unsupported link/);
+  await assert.rejects(buildSite(project, 'artifacts/unsupported'), /unsupported link/);
+});
+
+test('rejects known unsupported features before creating site output', async () => {
+  const project = await fixture();
+  const file = resolve(project, 'docs/index.md');
+  const samples = [
+    ['---\ntitle: Example\n---\n# Example\n', /front matter/],
+    ['# Example\n\n<div>content</div>\n', /authored HTML/],
+    ['# Example\n\n```mermaid\ngraph TD\n```\n', /Mermaid/],
+    ['# Example\n\n![Image](local.png)\n', /unsupported image/],
+  ] as const;
+  for (const [content, error] of samples) {
+    await writeFile(file, content);
+    await assert.rejects(buildSite(project, 'artifacts/site'), error);
+  }
+  await writeFile(file, '# Example\n\n```html\n<div>example</div>\n```\n');
+  await buildSite(project, 'artifacts/site');
+  await checkSite(project, 'artifacts/site');
 });
