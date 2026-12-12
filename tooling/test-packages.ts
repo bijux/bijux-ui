@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdir, mkdtemp, readFile, realpath, writeFile } from 'node:fs/promises';
+import { appendFile, mkdir, mkdtemp, readFile, realpath, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { build } from 'esbuild';
 
@@ -39,6 +39,13 @@ const stale = spawnSync(executable, ['check', '--project', fixture, '--site', 'a
 assert.notEqual(stale.status, null);
 assert.notEqual(stale.status, 0);
 assert.match(stale.stderr, /stale|modified/);
+await writeFile(resolve(fixture, 'docs/index.md'), '# Packaged site\n');
+execFileSync(executable, ['check', '--project', fixture, '--site', 'artifacts/site'], { cwd: fixture, stdio: 'inherit' });
+await appendFile(resolve(installed, 'dist/metadata.js'), '\n// Consumer contract mutation\n');
+const changedRenderer = spawnSync(executable, ['check', '--project', fixture, '--site', 'artifacts/site'], { cwd: fixture, encoding: 'utf8' });
+assert.notEqual(changedRenderer.status, null);
+assert.notEqual(changedRenderer.status, 0);
+assert.match(changedRenderer.stderr, /stale|modified/);
 
 await build({ entryPoints: ['packages/core/src/browser/diagrams.ts'], bundle: true, platform: 'browser', format: 'esm', target: 'es2022', write: false, logLevel: 'silent' });
 await assert.rejects(build({ stdin: { contents: "import 'node:fs';", resolveDir: root }, bundle: true, platform: 'browser', write: false, logLevel: 'silent' }), /Could not resolve "node:fs"/);
