@@ -2,6 +2,12 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#33](https://github.com/bijux/bijux-ui/pull/33) — local caption tracks
+
+- Support bounded local WebVTT caption and subtitle tracks with language and label metadata.
+- Include tracks in freshness checks and reject remote sources or multiple defaults.
+- Load a synthetic caption cue in three browser engines; playback and caption accuracy remain unverified.
+
 ### [#32](https://github.com/bijux/bijux-ui/pull/32) — local video content
 
 - Copy bounded local MP4 files and bind them to site freshness checks.
