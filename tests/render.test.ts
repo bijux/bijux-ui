@@ -216,7 +216,7 @@ test('rejects known unsupported features before creating site output', async () 
     ['# Example\n\n<a href="javascript:alert(1)">text</a>\n', /unsafe markup/],
     ['# Example\n\n<div>**Markdown**</div>\n', /Markdown inside HTML/],
     ['# Example\n\n```mermaid\ngraph TD\n```\n', /Mermaid/],
-    ['# Example\n\n![Image](local.png)\n', /unsupported image/],
+    ['# Example\n\n![Image](local.png)\n', /missing or unsupported local image/],
   ] as const;
   for (const [content, error] of samples) {
     await writeFile(file, content);
@@ -225,6 +225,25 @@ test('rejects known unsupported features before creating site output', async () 
   await writeFile(file, '# Example\n\n```html\n<div>example</div>\n```\n');
   await buildSite(project, 'artifacts/site');
   await checkSite(project, 'artifacts/site');
+});
+
+test('copies and verifies bounded local raster images', async () => {
+  const project = await fixture();
+  await mkdir(resolve(project, 'docs/images'));
+  await mkdir(resolve(project, 'docs/guide'));
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64');
+  await writeFile(resolve(project, 'docs/images/dot.png'), png);
+  await writeFile(resolve(project, 'docs/index.md'), '# Home\n\n![Dot](images/dot.png)\n\n[Download](images/dot.png)\n');
+  await writeFile(resolve(project, 'docs/guide/index.md'), '# Guide\n\n![Dot](../images/dot.png)\n');
+  await buildSite(project, 'artifacts/site');
+  await checkSite(project, 'artifacts/site');
+  assert.ok((await readFile(resolve(project, 'artifacts/site/images/dot.png'))).equals(png));
+  assert.match(await readFile(resolve(project, 'artifacts/site/index.html'), 'utf8'), /href="images\/dot\.png"/);
+  assert.match(await readFile(resolve(project, 'artifacts/site/guide/index.html'), 'utf8'), /src="\.\.\/images\/dot\.png"/);
+  await writeFile(resolve(project, 'artifacts/site/images/dot.png'), 'modified');
+  await assert.rejects(checkSite(project, 'artifacts/site'), /modified/);
+  await writeFile(resolve(project, 'docs/images/dot.png'), 'not a png');
+  await assert.rejects(buildSite(project, 'artifacts/bad-image'), /image signature/);
 });
 
 test('preserves admitted authored HTML and omits comments', async () => {

@@ -2,6 +2,12 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#14](https://github.com/bijux/bijux-ui/pull/14) — local documentation images
+
+- Copy and verify bounded PNG, JPEG, GIF and WebP files and resolve their local references.
+- Check basic file signatures and exercise image loading across three browser engines.
+- Leave SVG, other local assets and image-decoder security verification open.
+
 ### [#13](https://github.com/bijux/bijux-ui/pull/13) — multi-page documentation routes
 
 - Discover bounded Markdown trees and generate directory-style page routes.
