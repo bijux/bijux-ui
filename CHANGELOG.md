@@ -2,6 +2,12 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#16](https://github.com/bijux/bijux-ui/pull/16) — bounded diagram rendering
+
+- Render a limited Mermaid flowchart subset with a local runtime and retained source fallback.
+- Reject unsupported syntax and directives; check rendering and fallback across three browsers.
+- Keep broader Mermaid compatibility, legacy parity and runtime-size optimization open.
+
 ### [#15](https://github.com/bijux/bijux-ui/pull/15) — deployment base paths
 
 - Validate and record a configured site deployment prefix.
