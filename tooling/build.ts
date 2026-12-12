@@ -1,0 +1,14 @@
+import { execFileSync } from 'node:child_process';
+import { build } from 'esbuild';
+
+execFileSync(process.execPath, ['node_modules/typescript/bin/tsc', '-b'], { stdio: 'inherit' });
+await build({
+  entryPoints: ['packages/core/src/browser/diagrams.ts'],
+  outfile: 'packages/core/dist/browser/diagram-runtime.js',
+  bundle: true,
+  format: 'esm',
+  platform: 'browser',
+  target: 'es2022',
+  minify: true,
+  legalComments: 'inline',
+});

@@ -230,7 +230,9 @@ test('rejects known unsupported features before creating site output', async () 
     ['# Example\n\n<span onclick="alert(1)">text</span>\n', /unsafe markup/],
     ['# Example\n\n<a href="javascript:alert(1)">text</a>\n', /unsafe markup/],
     ['# Example\n\n<div>**Markdown**</div>\n', /Markdown inside HTML/],
-    ['# Example\n\n```mermaid\ngraph TD\n```\n', /Mermaid/],
+    ['# Example\n\n```mermaid\n%%{init: {"securityLevel": "loose"}}%%\ngraph TD\n```\n', /unsupported syntax or directives/],
+    ['# Example\n\n```mermaid\ngraph TD\nclick A "https://example.org"\n```\n', /unsupported syntax or directives/],
+    ['# Example\n\n```mermaid\ngraph TD\n' + 'A --> B\n'.repeat(501) + '```\n', /exceeds limits/],
     ['# Example\n\n![Image](local.png)\n', /missing or unsupported local image/],
   ] as const;
   for (const [content, error] of samples) {
@@ -240,6 +242,18 @@ test('rejects known unsupported features before creating site output', async () 
   await writeFile(file, '# Example\n\n```html\n<div>example</div>\n```\n');
   await buildSite(project, 'artifacts/site');
   await checkSite(project, 'artifacts/site');
+});
+
+test('includes the local diagram runtime only when a diagram is present', async () => {
+  const project = await fixture();
+  await writeFile(resolve(project, 'docs/index.md'), '# Example\n\n```mermaid\nflowchart LR\nA --> B\n```\n');
+  await buildSite(project, 'artifacts/site');
+  await checkSite(project, 'artifacts/site');
+  assert.match(await readFile(resolve(project, 'artifacts/site/index.html'), 'utf8'), /src="diagram-runtime\.js"/);
+  assert.ok((await readFile(resolve(project, 'artifacts/site/diagram-runtime.js'))).length > 0);
+  const plain = await fixture();
+  await buildSite(plain, 'artifacts/site');
+  await assert.rejects(readFile(resolve(plain, 'artifacts/site/diagram-runtime.js')));
 });
 
 test('copies and verifies bounded local raster images', async () => {
