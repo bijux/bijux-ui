@@ -13,7 +13,10 @@ export interface ImageSource {
   content: Buffer;
 }
 
-export type VideoSource = ImageSource;
+export interface VideoSource {
+  path: string;
+  content: Buffer;
+}
 
 function imageMatches(path: string, data: Buffer): boolean {
   const extension = posix.extname(path).toLowerCase();
