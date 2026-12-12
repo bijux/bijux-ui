@@ -1,6 +1,20 @@
 # Changelog
 
-## Unreleased
+Repository changes are recorded by pull request, newest merge first.
 
-- Build and check a bounded single-page site, detecting stale and modified output. ([#2](https://github.com/bijux/bijux-ui/pull/2))
-- Establish a TypeScript core and CLI with basic, HTML-escaping Markdown rendering and record the legacy documentation reference. This does not yet provide a complete site or legacy parity. ([#1](https://github.com/bijux/bijux-ui/pull/1))
+### [#3](https://github.com/bijux/bijux-ui/pull/3) — TypeScript source safeguards
+
+- Check tracked source extensions and shebangs in CI, with positive and negative tests.
+- Document that executable commands embedded in declarative files are not yet checked.
+
+### [#2](https://github.com/bijux/bijux-ui/pull/2) — single-page site build
+
+- Build one Markdown page in a fresh directory under the project's artifacts.
+- Detect incomplete, stale or modified output; reject unsafe output locations.
+- Leave link, browser, accessibility and concurrent-writer checks for later work.
+
+### [#1](https://github.com/bijux/bijux-ui/pull/1) — Markdown rendering workspace
+
+- Establish TypeScript core and CLI packages with HTML-escaping Markdown rendering.
+- Record the legacy documentation reference without claiming compatibility or parity.
+- Add CI verification and tests for rendering, unsafe links and CLI failures.
