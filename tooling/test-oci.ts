@@ -14,6 +14,9 @@ await mkdir(resolve(project, 'artifacts'));
 await writeFile(resolve(project, 'docs/index.md'), '# OCI example\n');
 const image = `bijux-ui-contract:${randomBytes(8).toString('hex')}`;
 const revision = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+if (process.env.BIJUX_EXPECTED_COMMIT && revision !== process.env.BIJUX_EXPECTED_COMMIT) {
+  throw new Error('checkout does not match the expected source commit');
+}
 execFileSync('docker', ['build', '--build-arg', `VCS_REF=${revision}`, '--tag', image, '.'], { stdio: 'inherit' });
 const user = execFileSync('docker', ['image', 'inspect', '--format', '{{.Config.User}}', image], { encoding: 'utf8' }).trim();
 assert.equal(user, 'node');

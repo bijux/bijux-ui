@@ -6,6 +6,7 @@ Repository changes are recorded by pull request, newest merge first.
 
 - Build a non-root Linux CLI image from a digest-pinned Node base.
 - Exercise read-only source, offline execution and stale-output refusal in hosted Docker.
+- Check out the exact PR head and bind the image's revision to that commit.
 - Keep image publication, provenance and consumer qualification open.
 
 ### [#17](https://github.com/bijux/bijux-ui/pull/17) — flowchart labels
