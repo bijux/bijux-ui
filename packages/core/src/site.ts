@@ -1,14 +1,14 @@
 import { createHash } from 'node:crypto';
 import { lstat, mkdir, readFile, readdir, realpath, writeFile } from 'node:fs/promises';
 import { dirname, isAbsolute, relative, resolve, sep, posix } from 'node:path';
-import { firstHeading, hasDiagrams, renderSiteMarkdown, validateSiteMarkdown } from './markdown.js';
-import { resolveSiteLinks } from './links.js';
-import { discoverContent } from './content.js';
-import { siteSettings } from './configuration.js';
-import { parseSiteDocument, type Metadata } from './metadata.js';
-import { beginBuild, isReservedOutput, successfulBuild } from './build-state.js';
-import { rendererIdentity } from './renderer-identity.js';
-import { searchIndex } from './search-index.js';
+import { firstHeading, hasDiagrams, renderSiteMarkdown, validateSiteMarkdown } from './rendering/markdown.js';
+import { resolveSiteLinks } from './navigation/links.js';
+import { discoverContent } from './content/discovery.js';
+import { siteSettings } from './configuration/settings.js';
+import { parseSiteDocument, type Metadata } from './content/front-matter.js';
+import { beginBuild, isReservedOutput, successfulBuild } from './verification/build-state.js';
+import { rendererIdentity } from './verification/renderer-identity.js';
+import { searchIndex } from './navigation/search-index.js';
 
 const digest = (content: string | Uint8Array): string => createHash('sha256').update(content).digest('hex');
 

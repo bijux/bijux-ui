@@ -8,6 +8,8 @@ The existing documentation system remains authoritative while this product is de
 
 With Node.js 24 and npm, run `npm ci`, `npm run build` and `npm test`. Render a Markdown file with `node packages/cli/dist/index.js render examples/showcase/index.md`. The renderer writes an HTML fragment to standard output; errors go to standard error and return a nonzero exit status.
 
+Core implementation is grouped by configuration, content, rendering, navigation, verification and browser behavior. The build rejects unexpected or stale files in the core output directory without deleting them; inspect those files before removing a known obsolete generated output.
+
 This is an early, deliberately limited interface. It escapes authored HTML and does not implement a complete site, theme, navigation, configuration or legacy documentation parity.
 
 ## Static sites

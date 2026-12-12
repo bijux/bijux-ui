@@ -1,6 +1,6 @@
 import mermaid from 'mermaid';
 import DOMPurify from 'dompurify';
-import { isAdmittedDiagram } from '../diagram-syntax.js';
+import { isAdmittedDiagram } from '../rendering/diagram-syntax.js';
 import { restoreLabelSpacing } from './label-spacing.js';
 
 mermaid.initialize({

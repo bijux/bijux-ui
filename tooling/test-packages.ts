@@ -41,7 +41,7 @@ assert.notEqual(stale.status, 0);
 assert.match(stale.stderr, /stale|modified/);
 await writeFile(resolve(fixture, 'docs/index.md'), '# Packaged site\n');
 execFileSync(executable, ['check', '--project', fixture, '--site', 'artifacts/site'], { cwd: fixture, stdio: 'inherit' });
-await appendFile(resolve(installed, 'dist/metadata.js'), '\n// Consumer contract mutation\n');
+await appendFile(resolve(installed, 'dist/content/front-matter.js'), '\n// Consumer contract mutation\n');
 const changedRenderer = spawnSync(executable, ['check', '--project', fixture, '--site', 'artifacts/site'], { cwd: fixture, encoding: 'utf8' });
 assert.notEqual(changedRenderer.status, null);
 assert.notEqual(changedRenderer.status, 0);

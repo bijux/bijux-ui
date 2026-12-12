@@ -2,6 +2,12 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#36](https://github.com/bijux/bijux-ui/pull/36) — core module boundaries
+
+- Group core modules by configuration, content, rendering, navigation and verification responsibility.
+- Preserve the public package interface and bind build receipts to the reorganized runtime.
+- Reject unexpected generated core files without deleting them.
+
 ### [#35](https://github.com/bijux/bijux-ui/pull/35) — local document search
 
 - Generate a bounded search index from published page text and include it in freshness checks.
