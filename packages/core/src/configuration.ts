@@ -1,30 +1,83 @@
 import { lstat, readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
+import { parse } from 'smol-toml';
+import { parseTree, type Node, type ParseError } from 'jsonc-parser';
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-/** Read the currently supported, declarative package.json documentation setting. */
-export async function siteTitle(project: string): Promise<string> {
-  const file = resolve(project, 'package.json');
+function parseJson(text: string): unknown {
+  const errors: ParseError[] = [];
+  const tree = parseTree(text, errors, { disallowComments: true, allowTrailingComma: false });
+  if (!tree || errors.length) throw new Error('package.json must be valid JSON');
+  const check = (node: Node): void => {
+    if (node.type === 'object') {
+      const keys = new Set<string>();
+      for (const property of node.children ?? []) {
+        const key: unknown = property.children?.[0]?.value;
+        if (typeof key !== 'string') throw new Error('invalid package.json property');
+        if (keys.has(key)) throw new Error(`duplicate package.json key: ${key}`);
+        keys.add(key);
+      }
+    }
+    node.children?.forEach(check);
+  };
+  check(tree);
+  return JSON.parse(text) as unknown;
+}
+
+async function manifest(project: string, name: string): Promise<unknown | undefined> {
+  const file = resolve(project, name);
   try {
-    if (!(await lstat(file)).isFile()) throw new Error('package.json must be a regular file');
+    const info = await lstat(file);
+    if (!info.isFile()) throw new Error(`${name} must be a regular file`);
+    if (info.size > 1_048_576) throw new Error(`${name} exceeds the 1 MiB manifest limit`);
   } catch (error: unknown) {
-    if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return 'Documentation';
+    if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return undefined;
     throw error;
   }
-  const manifest: unknown = JSON.parse(await readFile(file, 'utf8'));
-  if (!isRecord(manifest)) throw new Error('package.json must contain an object');
-  if (manifest.bijux === undefined) return 'Documentation';
-  if (!isRecord(manifest.bijux)) throw new Error('bijux must be an object');
-  const docs = manifest.bijux.docs;
-  if (docs === undefined) return 'Documentation';
-  if (!isRecord(docs)) throw new Error('bijux.docs must be an object');
-  const unsupported = Object.keys(docs).filter((key) => key !== 'title');
-  if (unsupported.length) throw new Error(`unsupported bijux.docs fields: ${unsupported.join(', ')}`);
-  if (docs.title === undefined) return 'Documentation';
-  if (typeof docs.title !== 'string' || docs.title.trim() === '' || docs.title.length > 200) {
-    throw new Error('bijux.docs.title must be a nonempty string of at most 200 characters');
+  const text = await readFile(file, 'utf8');
+  return name === 'package.json' ? parseJson(text) : parse(text);
+}
+
+function lookup(root: unknown, path: string[], label: string): unknown | undefined {
+  let value = root;
+  for (const part of path) {
+    if (value === undefined) return undefined;
+    if (!isRecord(value)) throw new Error(`${label}: ${part} parent must be an object`);
+    value = value[part];
   }
-  return docs.title;
+  return value;
+}
+
+/** Read one unambiguous declarative documentation authority without executing it. */
+export async function siteTitle(project: string): Promise<string> {
+  const candidates = [
+    { file: 'package.json', paths: [['bijux', 'docs']] },
+    { file: 'pyproject.toml', paths: [['tool', 'bijux', 'docs']] },
+    { file: 'Cargo.toml', paths: [['workspace', 'metadata', 'bijux', 'docs'], ['package', 'metadata', 'bijux', 'docs']] },
+    { file: 'bijux.toml', paths: [['docs']] },
+  ];
+  const found: { label: string; value: unknown }[] = [];
+  for (const candidate of candidates) {
+    const data = await manifest(project, candidate.file);
+    if (data === undefined) continue;
+    for (const path of candidate.paths) {
+      const label = `${candidate.file}:${path.join('.')}`;
+      const value = lookup(data, path, label);
+      if (value !== undefined) found.push({ label, value });
+    }
+  }
+  if (found.length > 1) throw new Error(`multiple documentation authorities: ${found.map((item) => item.label).join(', ')}`);
+  const authority = found[0];
+  if (authority === undefined) return 'Documentation';
+  if (!isRecord(authority.value)) throw new Error(`${authority.label} must be an object`);
+  const unsupported = Object.keys(authority.value).filter((key) => key !== 'title');
+  if (unsupported.length) throw new Error(`unsupported ${authority.label} fields: ${unsupported.join(', ')}`);
+  const title = authority.value.title;
+  if (title === undefined) return 'Documentation';
+  if (typeof title !== 'string' || title.trim() === '' || title.length > 200) {
+    throw new Error(`${authority.label}.title must be a nonempty string of at most 200 characters`);
+  }
+  return title;
 }

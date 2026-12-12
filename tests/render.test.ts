@@ -96,9 +96,34 @@ test('validates and escapes a package title and detects configuration changes', 
   await writeFile(manifest, JSON.stringify({ bijux: { docs: { title: 'Changed' } } }));
   await assert.rejects(checkSite(project, 'artifacts/site'), /stale/);
   await writeFile(manifest, JSON.stringify({ bijux: { docs: { base_path: '/docs/' } } }));
-  await assert.rejects(buildSite(project, 'artifacts/unsupported'), /unsupported bijux\.docs fields/);
+  await assert.rejects(buildSite(project, 'artifacts/unsupported'), /unsupported package\.json:bijux\.docs fields/);
   await writeFile(manifest, JSON.stringify({ bijux: { docs: { title: 123 } } }));
   await assert.rejects(buildSite(project, 'artifacts/invalid'), /title must be/);
+});
+
+test('reads one TOML authority and rejects ambiguity and duplicate keys', async () => {
+  for (const [file, section] of [
+    ['pyproject.toml', 'tool.bijux.docs'],
+    ['Cargo.toml', 'workspace.metadata.bijux.docs'],
+    ['Cargo.toml', 'package.metadata.bijux.docs'],
+    ['bijux.toml', 'docs'],
+  ] as const) {
+    const project = await fixture();
+    await writeFile(resolve(project, file), `[${section}]\ntitle = "Research"\n`);
+    await buildSite(project, 'artifacts/site');
+    await checkSite(project, 'artifacts/site');
+    assert.match(await readFile(resolve(project, 'artifacts/site/index.html'), 'utf8'), /<title>Research<\/title>/);
+    await writeFile(resolve(project, 'package.json'), JSON.stringify({ bijux: { docs: { title: 'Conflicting' } } }));
+    await assert.rejects(buildSite(project, 'artifacts/ambiguous'), /multiple documentation authorities/);
+  }
+  const project = await fixture();
+  await writeFile(resolve(project, 'pyproject.toml'), '[tool.bijux.docs]\ntitle = "One"\ntitle = "Two"\n');
+  await assert.rejects(buildSite(project, 'artifacts/duplicate'));
+  const jsonProject = await fixture();
+  await writeFile(resolve(jsonProject, 'package.json'), '{"bijux":{"docs":{"title":"One","title":"Two"}}}');
+  await assert.rejects(buildSite(jsonProject, 'artifacts/duplicate'), /duplicate package\.json key/);
+  await writeFile(resolve(jsonProject, 'package.json'), ' '.repeat(1_048_577));
+  await assert.rejects(buildSite(jsonProject, 'artifacts/oversize'), /manifest limit/);
 });
 
 test('headings receive stable unique anchors', () => {

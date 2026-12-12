@@ -14,7 +14,7 @@ This is an early, deliberately limited interface. It escapes authored HTML and d
 
 For a project containing `docs/index.md`, `node packages/cli/dist/index.js build --project <project> --output artifacts/site` creates a new site in that project's `artifacts` directory. Its parent directory must already exist. The build refuses to replace an existing destination; choose a fresh destination for each build. Use `check --project <project> --site artifacts/site` to detect missing, changed or stale output against the current source and supported configuration.
 
-An optional `package.json` setting, `bijux.docs.title`, sets the page title and header. It must be a nonempty string of at most 200 characters. Other documentation settings are rejected until implemented; TOML manifests and additional configuration fields are not yet supported.
+An optional documentation `title` sets the page title and header. Declare it in exactly one of `package.json` (`bijux.docs`), `pyproject.toml` (`tool.bijux.docs`), `Cargo.toml` (`workspace.metadata.bijux.docs` or `package.metadata.bijux.docs`), or `bijux.toml` (`docs`). The title must be a nonempty string of at most 200 characters. Multiple authorities, duplicate keys, manifests over 1 MiB and other documentation fields are rejected.
 
 The generated page includes a small native CSS theme and a skip link. The check verifies the receipt, generated page, stylesheet and same-page anchors. Other local page links are rejected until multi-page support exists; external links and image destinations are not checked. This is not an accessibility, browser or concurrent-writer check, and does not provide an independent trust boundary for a malicious writer.
 
