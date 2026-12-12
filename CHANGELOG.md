@@ -2,6 +2,12 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#35](https://github.com/bijux/bijux-ui/pull/35) — local document search
+
+- Generate a bounded search index from published page text and include it in freshness checks.
+- Search locally with keyboard-accessible results and retain the all-pages fallback when scripts are unavailable.
+- Reject unsafe result paths and check the search journey across three browser engines.
+
 ### [#34](https://github.com/bijux/bijux-ui/pull/34) — document metadata
 
 - Preserve the authored review scope without treating it as proof of a review.
