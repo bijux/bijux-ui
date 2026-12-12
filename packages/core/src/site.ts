@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { lstat, mkdir, readFile, realpath, writeFile } from 'node:fs/promises';
 import { dirname, isAbsolute, relative, resolve, sep } from 'node:path';
-import { renderMarkdown, validateSiteMarkdown } from './markdown.js';
+import { renderSiteMarkdown, validateSiteMarkdown } from './markdown.js';
 import { checkPageLinks } from './links.js';
 import { siteSettings } from './configuration.js';
 import { parseSiteDocument, type Metadata } from './metadata.js';
@@ -30,7 +30,7 @@ function page(markdown: string, title: string, metadata: Metadata): string {
   const pageTitle = escapeHtml(metadata.title ?? title);
   const fields = (['description', 'audience', 'type', 'status', 'owner', 'last_reviewed'] as const)
     .map((key) => metadata[key] === undefined ? '' : `<meta name="bijux:${key}" content="${escapeHtml(metadata[key])}">`).join('');
-  return `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${pageTitle}</title>${fields}<link rel="stylesheet" href="theme.css"></head><body><a class="skip-link" href="#bijux-main-content">Skip to content</a><header class="site-header">${safeTitle}</header><main id="bijux-main-content" tabindex="-1">\n${renderMarkdown(markdown)}</main></body></html>\n`;
+  return `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${pageTitle}</title>${fields}<link rel="stylesheet" href="theme.css"></head><body><a class="skip-link" href="#bijux-main-content">Skip to content</a><header class="site-header">${safeTitle}</header><main id="bijux-main-content" tabindex="-1">\n${renderSiteMarkdown(markdown)}</main></body></html>\n`;
 }
 
 const theme = (): Promise<string> => readFile(new URL('../styles/theme.css', import.meta.url), 'utf8');

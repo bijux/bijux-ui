@@ -174,7 +174,10 @@ test('rejects known unsupported features before creating site output', async () 
   const project = await fixture();
   const file = resolve(project, 'docs/index.md');
   const samples = [
-    ['# Example\n\n<div>content</div>\n', /authored HTML/],
+    ['# Example\n\n<script>alert(1)</script>\n', /unsafe markup/],
+    ['# Example\n\n<span onclick="alert(1)">text</span>\n', /unsafe markup/],
+    ['# Example\n\n<a href="javascript:alert(1)">text</a>\n', /unsafe markup/],
+    ['# Example\n\n<div>**Markdown**</div>\n', /Markdown inside HTML/],
     ['# Example\n\n```mermaid\ngraph TD\n```\n', /Mermaid/],
     ['# Example\n\n![Image](local.png)\n', /unsupported image/],
   ] as const;
@@ -185,6 +188,17 @@ test('rejects known unsupported features before creating site output', async () 
   await writeFile(file, '# Example\n\n```html\n<div>example</div>\n```\n');
   await buildSite(project, 'artifacts/site');
   await checkSite(project, 'artifacts/site');
+});
+
+test('preserves admitted authored HTML and omits comments', async () => {
+  const project = await fixture();
+  const file = resolve(project, 'docs/index.md');
+  await writeFile(file, '# Example\n\n<!-- note -->\n\n<div class="links"><a href="https://example.org">Guide</a></div>\n');
+  await buildSite(project, 'artifacts/site');
+  await checkSite(project, 'artifacts/site');
+  const html = await readFile(resolve(project, 'artifacts/site/index.html'), 'utf8');
+  assert.match(html, /<div class="links"><a href="https:\/\/example\.org">Guide<\/a><\/div>/);
+  assert.doesNotMatch(html, /<!-- note -->/);
 });
 
 test('preserves supported front matter and rejects ambiguous or unsupported metadata', async () => {

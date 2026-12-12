@@ -2,6 +2,11 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#12](https://github.com/bijux/bijux-ui/pull/12) — authored HTML admission
+
+- Admit a limited sanitized HTML subset and reject markup that would be altered for safety.
+- Omit HTML comments explicitly; keep unsupported diagrams, local assets and multi-page links blocked.
+
 ### [#11](https://github.com/bijux/bijux-ui/pull/11) — document front matter
 
 - Parse supported YAML metadata fields and retain them in the generated page.
