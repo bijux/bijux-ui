@@ -6,7 +6,7 @@ Repository changes are recorded by pull request, newest merge first.
 
 - Preserve source-verified word boundaries in wrapped SVG accessibility text.
 - Admit bounded plus-sign labels while retaining the source fallback for unverified wrapping.
-- Compare accessibility text and rendered pixels across three browser engines.
+- Compare accessibility text and rendered pixels, and test the unverified-label fallback across three browser engines.
 
 ### [#28](https://github.com/bijux/bijux-ui/pull/28) — bounded flowchart label forms
 

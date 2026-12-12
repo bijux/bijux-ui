@@ -15,6 +15,7 @@ test.beforeAll(async () => {
   await mkdir(resolve(project, 'docs/guide'));
   await mkdir(resolve(project, 'docs/unsafe'));
   await mkdir(resolve(project, 'docs/notes'));
+  await mkdir(resolve(project, 'docs/unverified'));
   await mkdir(resolve(project, 'docs/images'));
   await writeFile(resolve(project, 'docs/images/dot.png'), Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64'));
   await writeFile(resolve(project, 'docs/index.md'), '# Example\n\n[Jump](#details)\n\n[Guide](/preview/guide/#section)\n\n![Dot](/preview/images/dot.png)\n\n## Details\n\n```\n' + 'x'.repeat(200) + '\n```\n');
@@ -23,10 +24,11 @@ test.beforeAll(async () => {
   const overLimit = '<pre><code class="language-mermaid">flowchart LR\nL --&gt; R</code></pre>\n';
   await writeFile(resolve(project, 'docs/unsafe/index.md'), '# Diagram admission\n\n```mermaid\nflowchart LR\nA --> B\n```\n\n' + untrusted.repeat(19) + overLimit);
   await writeFile(resolve(project, 'docs/notes/index.md'), '# Notes\n\nA cited claim[^source].\n\n[^source]: Source detail.\n');
+  await writeFile(resolve(project, 'docs/unverified/index.md'), '# Wrapped label\n\n```mermaid\nflowchart LR\nA["alpha  beta gamma delta epsilon zeta eta theta iota"] --> B\n```\n');
   await buildSite(project, 'artifacts/site');
   await checkSite(project, 'artifacts/site');
   const site = resolve(project, 'artifacts/site');
-  const routes = new Map([['/preview/', 'index.html'], ['/preview/guide/', 'guide/index.html'], ['/preview/unsafe/', 'unsafe/index.html'], ['/preview/notes/', 'notes/index.html'], ['/preview/site-index.html', 'site-index.html'], ['/preview/theme.css', 'theme.css'], ['/preview/diagram-runtime.js', 'diagram-runtime.js'], ['/preview/images/dot.png', 'images/dot.png']]);
+  const routes = new Map([['/preview/', 'index.html'], ['/preview/guide/', 'guide/index.html'], ['/preview/unsafe/', 'unsafe/index.html'], ['/preview/notes/', 'notes/index.html'], ['/preview/unverified/', 'unverified/index.html'], ['/preview/site-index.html', 'site-index.html'], ['/preview/theme.css', 'theme.css'], ['/preview/diagram-runtime.js', 'diagram-runtime.js'], ['/preview/images/dot.png', 'images/dot.png']]);
   server = createServer((request, response) => {
     const file = routes.get(request.url ?? '');
     if (!file) { response.writeHead(404).end(); return; }
@@ -150,6 +152,13 @@ test('keeps diagram source readable when the runtime is unavailable', async ({ p
   await page.goto(`${pageUrl}guide/`);
   await expect(page.locator('pre code.language-mermaid').first()).toBeVisible();
   await expect(page.locator('pre code.language-mermaid').first()).toContainText('A --> B');
+  await expect(page.locator('.diagram-preview')).toHaveCount(0);
+});
+
+test('preserves source if a wrapped label cannot be verified', async ({ page }) => {
+  await page.goto(`${pageUrl}unverified/`);
+  await expect(page.locator('pre[data-bijux-diagram-status="error"]')).toBeVisible();
+  await expect(page.locator('pre code.language-mermaid')).toContainText('alpha  beta');
   await expect(page.locator('.diagram-preview')).toHaveCount(0);
 });
 
