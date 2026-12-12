@@ -10,7 +10,7 @@ export interface LinkPage {
 type Element = DefaultTreeAdapterTypes.Element;
 
 /** Resolve and validate local links against the complete generated page inventory. */
-export function resolveSiteLinks(pages: LinkPage[], imagePaths: string[]): LinkPage[] {
+export function resolveSiteLinks(pages: LinkPage[], imagePaths: string[], basePath: string): LinkPage[] {
   const images = new Set(imagePaths);
   const documents = new Map<string, { page: LinkPage; tree: DefaultTreeAdapterTypes.Document; ids: Set<string>; links: Element[]; images: Element[] }>();
   for (const page of pages) {
@@ -36,7 +36,8 @@ export function resolveSiteLinks(pages: LinkPage[], imagePaths: string[]): LinkP
   for (const current of documents.values()) {
     const localPath = (path: string): string => {
       const origin = path.startsWith('/') ? '' : posix.dirname(current.page.source);
-      const result = posix.normalize(posix.join(origin, path.replace(/^\/+/, '')));
+      const relativePath = path.startsWith(basePath) ? path.slice(basePath.length) : path.replace(/^\/+/, '');
+      const result = posix.normalize(posix.join(origin, relativePath));
       if (result === '..' || result.startsWith('../')) throw new Error(`link leaves source: ${path}`);
       return result;
     };
