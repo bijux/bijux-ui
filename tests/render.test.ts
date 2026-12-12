@@ -78,9 +78,27 @@ test('CLI builds and checks a site from its arguments', async () => {
   const project = await fixture();
   const cli = resolve('packages/cli/dist/index.js');
   for (const command of ['build', 'check']) {
-    const result = spawnSync(process.execPath, [cli, command, '--project', project, '--output', 'artifacts/site'], { encoding: 'utf8' });
+    const result = spawnSync(process.execPath, [cli, command, '--project', project, command === 'build' ? '--output' : '--site', 'artifacts/site'], { encoding: 'utf8' });
     assert.equal(result.status, 0, result.stderr);
   }
+  const version = execFileSync(process.execPath, [cli, '--version'], { encoding: 'utf8' });
+  assert.match(version, /^bijux-ui 0\.0\.0\n$/);
+});
+
+test('validates and escapes a package title and detects configuration changes', async () => {
+  const project = await fixture();
+  const manifest = resolve(project, 'package.json');
+  await writeFile(manifest, JSON.stringify({ bijux: { docs: { title: '<Research & docs>' } } }));
+  await buildSite(project, 'artifacts/site');
+  const html = await readFile(resolve(project, 'artifacts/site/index.html'), 'utf8');
+  assert.match(html, /<title>&lt;Research &amp; docs&gt;<\/title>/);
+  await checkSite(project, 'artifacts/site');
+  await writeFile(manifest, JSON.stringify({ bijux: { docs: { title: 'Changed' } } }));
+  await assert.rejects(checkSite(project, 'artifacts/site'), /stale/);
+  await writeFile(manifest, JSON.stringify({ bijux: { docs: { base_path: '/docs/' } } }));
+  await assert.rejects(buildSite(project, 'artifacts/unsupported'), /unsupported bijux\.docs fields/);
+  await writeFile(manifest, JSON.stringify({ bijux: { docs: { title: 123 } } }));
+  await assert.rejects(buildSite(project, 'artifacts/invalid'), /title must be/);
 });
 
 test('headings receive stable unique anchors', () => {
