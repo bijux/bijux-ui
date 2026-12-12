@@ -30,11 +30,11 @@ test.beforeAll(async () => {
   await buildSite(project, 'artifacts/site');
   await checkSite(project, 'artifacts/site');
   const site = resolve(project, 'artifacts/site');
-  const routes = new Map([['/preview/', 'index.html'], ['/preview/guide/', 'guide/index.html'], ['/preview/unsafe/', 'unsafe/index.html'], ['/preview/notes/', 'notes/index.html'], ['/preview/unverified/', 'unverified/index.html'], ['/preview/site-index.html', 'site-index.html'], ['/preview/theme.css', 'theme.css'], ['/preview/diagram-runtime.js', 'diagram-runtime.js'], ['/preview/images/dot.png', 'images/dot.png'], ['/preview/images/demo.mp4', 'images/demo.mp4'], ['/preview/images/demo.vtt', 'images/demo.vtt']]);
+  const routes = new Map([['/preview/', 'index.html'], ['/preview/guide/', 'guide/index.html'], ['/preview/unsafe/', 'unsafe/index.html'], ['/preview/notes/', 'notes/index.html'], ['/preview/unverified/', 'unverified/index.html'], ['/preview/site-index.html', 'site-index.html'], ['/preview/search.html', 'search.html'], ['/preview/search-index.json', 'search-index.json'], ['/preview/search-runtime.js', 'search-runtime.js'], ['/preview/theme.css', 'theme.css'], ['/preview/diagram-runtime.js', 'diagram-runtime.js'], ['/preview/images/dot.png', 'images/dot.png'], ['/preview/images/demo.mp4', 'images/demo.mp4'], ['/preview/images/demo.vtt', 'images/demo.vtt']]);
   server = createServer((request, response) => {
     const file = routes.get(request.url ?? '');
     if (!file) { response.writeHead(404).end(); return; }
-    response.setHeader('content-type', file.endsWith('.css') ? 'text/css' : file.endsWith('.png') ? 'image/png' : file.endsWith('.mp4') ? 'video/mp4' : file.endsWith('.vtt') ? 'text/vtt' : file.endsWith('.js') ? 'text/javascript' : 'text/html');
+    response.setHeader('content-type', file.endsWith('.css') ? 'text/css' : file.endsWith('.png') ? 'image/png' : file.endsWith('.mp4') ? 'video/mp4' : file.endsWith('.vtt') ? 'text/vtt' : file.endsWith('.json') ? 'application/json' : file.endsWith('.js') ? 'text/javascript' : 'text/html');
     readFile(resolve(site, file)).then((content) => response.end(content)).catch(() => response.writeHead(500).end());
   });
   await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
@@ -88,7 +88,7 @@ test('the page index makes generated pages reachable by keyboard', async ({ page
   await expect(page.getByRole('link', { name: 'All pages' })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: 'All pages' })).toBeVisible();
-  for (let count = 0; count < 4; count += 1) await page.keyboard.press(tab);
+  for (let count = 0; count < 5; count += 1) await page.keyboard.press(tab);
   await expect(page.getByRole('link', { name: 'Guide' })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: 'Section' })).toBeVisible();
@@ -108,7 +108,7 @@ test('local images load from the generated site', async ({ page }) => {
 test('footnote references and backlinks navigate within the page', async ({ page }, testInfo) => {
   const tab = testInfo.project.name === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
   await page.goto(`${pageUrl}notes/`);
-  for (let count = 0; count < 4; count += 1) await page.keyboard.press(tab);
+  for (let count = 0; count < 5; count += 1) await page.keyboard.press(tab);
   const reference = page.locator('a#fnref1');
   await expect(reference).toBeFocused();
   await expect(reference).toHaveAttribute('role', 'doc-noteref');
@@ -127,6 +127,55 @@ test('Markdown table cells retain their alignment', async ({ page }) => {
   await expect(page.getByRole('columnheader', { name: 'Left' })).toHaveCSS('text-align', 'left');
   await expect(page.getByRole('columnheader', { name: 'Center' })).toHaveCSS('text-align', 'center');
   await expect(page.getByRole('cell', { name: 'C', exact: true })).toHaveCSS('text-align', 'right');
+});
+
+test('search finds local pages and supports keyboard navigation', async ({ page }, testInfo) => {
+  await page.goto(pageUrl);
+  await page.getByRole('link', { name: 'Search', exact: true }).click();
+  const query = page.getByRole('searchbox', { name: 'Search the site' });
+  await query.fill('source detail');
+  await expect(page.getByRole('status')).toHaveText('1 result.');
+  const result = page.getByRole('link', { name: 'Notes', exact: true });
+  await expect(result).toBeVisible();
+  await query.focus();
+  await page.keyboard.press(testInfo.project.name === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab');
+  await expect(result).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: 'Notes' })).toBeVisible();
+  await page.goBack();
+  await query.fill('not-present-anywhere');
+  await expect(page.getByRole('status')).toHaveText('0 results.');
+  await query.fill('a b c d e f g h i j k');
+  await expect(page.getByRole('status')).toHaveText('Use at most 10 search terms.');
+});
+
+test('search validates result paths, renders titles as text and caps displayed results', async ({ page }) => {
+  await page.route('**/search-index.json', (route) => route.fulfill({ json: [{ title: 'Bad', href: 'https://example.invalid/', text: 'test' }] }));
+  await page.goto(`${pageUrl}search.html`);
+  await expect(page.getByRole('status')).toHaveText('Search is unavailable. Use the all-pages index instead.');
+  await page.unrouteAll();
+  await page.route('**/search-index.json', (route) => route.fulfill({ json: [{ title: '<img src=x>', href: 'guide/', text: 'test' }] }));
+  await page.reload();
+  await page.getByRole('searchbox', { name: 'Search the site' }).fill('test');
+  await expect(page.getByRole('link', { name: '<img src=x>' })).toBeVisible();
+  await expect(page.locator('#site-search-results img')).toHaveCount(0);
+  await page.unrouteAll();
+  await page.route('**/search-index.json', (route) => route.fulfill({ json: Array.from({ length: 21 }, (_, index) => ({ title: `Page ${index}`, href: 'guide/', text: 'test' })) }));
+  await page.reload();
+  await page.getByRole('searchbox', { name: 'Search the site' }).fill('test');
+  await expect(page.getByRole('status')).toHaveText('21 results; showing the first 20.');
+  await expect(page.locator('#site-search-results li')).toHaveCount(20);
+});
+
+test('search offers the page index when scripts are disabled', async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  try {
+    const page = await context.newPage();
+    await page.goto(`${pageUrl}search.html`);
+    await expect(page.getByText('Search requires JavaScript. Use the all-pages index instead if scripts are unavailable.')).toBeVisible();
+    await page.getByRole('link', { name: 'All pages' }).click();
+    await expect(page.getByRole('heading', { name: 'All pages' })).toBeVisible();
+  } finally { await context.close(); }
 });
 
 test('local video keeps controls, a caption and its routed source', async ({ page }) => {

@@ -8,6 +8,7 @@ import { siteSettings } from './configuration.js';
 import { parseSiteDocument, type Metadata } from './metadata.js';
 import { beginBuild, isReservedOutput, successfulBuild } from './build-state.js';
 import { rendererIdentity } from './renderer-identity.js';
+import { searchIndex } from './search-index.js';
 
 const digest = (content: string | Uint8Array): string => createHash('sha256').update(content).digest('hex');
 
@@ -34,7 +35,8 @@ function navigation(output: string): string {
   const from = posix.dirname(output);
   const home = `${posix.relative(from, '.') || '.'}/`;
   const index = posix.relative(from, 'site-index.html');
-  return `<nav class="site-nav" aria-label="Site"><a href="${home}">Home</a><a href="${index}">All pages</a></nav>`;
+  const search = posix.relative(from, 'search.html');
+  return `<nav class="site-nav" aria-label="Site"><a href="${home}">Home</a><a href="${index}">All pages</a><a href="${search}">Search</a></nav>`;
 }
 
 function withNavigation(html: string, output: string): string {
@@ -79,8 +81,14 @@ async function prepare(project: string): Promise<{ files: Map<string, string | B
   }).join('');
   const index = page('# All pages\n', settings.title, { title: 'All pages' }, 'theme.css', settings.basePath, undefined)
     .replace('</main>', `<ul>${entries}</ul></main>`);
+  const search = page('# Search\n', settings.title, { title: 'Search' }, 'theme.css', settings.basePath, 'search-runtime.js')
+    .replace('</main>', '<p>Search requires JavaScript. Use the all-pages index instead if scripts are unavailable.</p><form id="site-search-form" role="search"><label for="site-search-query">Search the site</label> <input id="site-search-query" type="search" maxlength="100"></form><p id="site-search-status" role="status">Enter words to search the site.</p><ol id="site-search-results"></ol></main>');
+  const labels = new Map(pages.map((item) => [item.source, item.label]));
+  const searchData = searchIndex(resolved.map((item) => ({ ...item, label: labels.get(item.source) ?? item.source })));
   const files = new Map<string, string | Buffer>([
     ['theme.css', css], ['site-index.html', withNavigation(index, 'site-index.html')],
+    ['search.html', withNavigation(search, 'search.html')], ['search-index.json', searchData],
+    ['search-runtime.js', await readFile(new URL('./browser/search-runtime.js', import.meta.url))],
     ...resolved.map((item): [string, string] => [item.output, withNavigation(item.html, item.output)]),
     ...images.map((image): [string, Buffer] => [image.path, image.content]),
     ...videos.map((video): [string, Buffer] => [video.path, video.content]),

@@ -280,6 +280,21 @@ test('escapes page labels in the generated index', async () => {
   await checkSite(project, 'artifacts/site');
 });
 
+test('builds a local search index bound to site freshness', async () => {
+  const project = await fixture();
+  await writeFile(resolve(project, 'docs/index.md'), '# Home\n\nA unique pol**len** record.\n');
+  await writeFile(resolve(project, 'docs/guide.md'), '# Guide\n\nAnother document.\n');
+  await buildSite(project, 'artifacts/site');
+  await checkSite(project, 'artifacts/site');
+  const index: unknown = JSON.parse(await readFile(resolve(project, 'artifacts/site/search-index.json'), 'utf8'));
+  assert.ok(Array.isArray(index));
+  assert.ok(index.some((item: unknown) => typeof item === 'object' && item !== null && 'text' in item && typeof item.text === 'string' && item.text.includes('unique pollen record')));
+  assert.match(await readFile(resolve(project, 'artifacts/site/search.html'), 'utf8'), /search-runtime\.js/);
+  assert.match(await readFile(resolve(project, 'artifacts/site/index.html'), 'utf8'), /href="search\.html">Search/);
+  await writeFile(resolve(project, 'artifacts/site/search-index.json'), '[]');
+  await assert.rejects(checkSite(project, 'artifacts/site'), /modified/);
+});
+
 test('refuses colliding routes, traversal links and unexpected output', async () => {
   const project = await fixture();
   await mkdir(resolve(project, 'docs/guide'));
