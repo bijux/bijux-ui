@@ -227,6 +227,18 @@ test('inspection records literal legacy exclusions without guessing unsupported 
   assert.ok(differentSource.diagnostics.some((item) => item.code === 'LEGACY_SCOPE_UNAVAILABLE'));
 });
 
+test('inspection reports redirect targets and route collisions without publishing redirects', async () => {
+  const project = await fixture();
+  await mkdir(resolve(project, 'docs/hidden'));
+  await writeFile(resolve(project, 'docs/hidden/index.md'), '# Hidden\n');
+  await writeFile(resolve(project, 'mkdocs.yml'), 'exclude_docs: |\n  /hidden/\nplugins:\n  - redirects:\n      redirect_maps:\n        old.md: index.md\n        missing.md: nowhere.md\n        hidden-old.md: hidden/index.md\n        index.md: index.md\n        ../escape.md: index.md\n');
+  const report = await inspectProject(project);
+  assert.deepEqual(report.redirects.map((item) => item.status), ['found', 'missing', 'excluded', 'collision', 'unresolved']);
+  assert.deepEqual(report.diagnostics.filter((item) => item.code.startsWith('REDIRECT_')).map((item) => item.code).sort(),
+    ['REDIRECT_COLLISION', 'REDIRECT_EXCLUDED', 'REDIRECT_MISSING', 'REDIRECT_UNRESOLVED']);
+  await assert.rejects(buildSite(project, 'artifacts/site'), /MkDocs configuration.*not supported/);
+});
+
 test('legacy analysis merges inherited data without executing tags or modifying files', async () => {
   const project = await fixture();
   const shared = 'site_name: Parent\nextra:\n  group:\n    retained: yes\n    changed: old\n  other:\n    retained: yes\nplugins: [search, autorefs]\n';

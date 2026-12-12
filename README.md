@@ -33,6 +33,7 @@ For a clean, pinned Git checkout, `node tooling/inspect-corpus.ts <checkout> <fu
 Inspection identifies literal, root-anchored legacy exclusions when every exclusion rule is understood, and reports declared navigation destinations that are missing or excluded. If an exclusion rule uses unsupported patterns or re-inclusion, all scope stays unresolved instead of guessing. Navigation inspection does not validate anchors or external destinations. The overall publication scope remains unresolved even when some files are known to be excluded.
 
 The legacy migration report also records ordered navigation sections and redirect declarations with their source file, alongside diagnostics for unsupported structures. These are retained as pending intent: neither the report nor inspection admits the destinations for publication or enables legacy configuration in a strict build.
+Inspection checks simple Markdown redirect targets against the inventory and flags missing or excluded targets and output-route collisions. Other redirect forms stay unresolved; this is not a redirect implementation or a legacy equivalence check.
 
 After a successful build, run `bijux-ui preview --project <dir> --site artifacts/site` to verify it and serve it on an automatically chosen loopback port. Add `--port <number>` to select a port. The preview supports the configured base path and byte ranges, and is intended for local development only. It verifies the site at startup; it does not watch inputs, so stop and restart it after changes.
 

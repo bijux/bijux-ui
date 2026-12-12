@@ -30,6 +30,13 @@ export interface InspectedNavigationTarget {
   status: 'found' | 'missing' | 'excluded' | 'external' | 'unresolved';
 }
 
+export interface InspectedRedirect {
+  source: string;
+  destination: string;
+  origin: string;
+  status: 'found' | 'missing' | 'excluded' | 'unresolved' | 'collision';
+}
+
 export interface InspectedDocument {
   path: string;
   metadata: Metadata;
@@ -45,6 +52,7 @@ export interface ProjectInspection {
   inputs: InspectedInput[];
   documents: InspectedDocument[];
   navigation: InspectedNavigationTarget[];
+  redirects: InspectedRedirect[];
   diagnostics: InspectionDiagnostic[];
   fingerprint: string;
 }
@@ -82,12 +90,14 @@ export async function inspectProject(project: string, source = 'docs'): Promise<
   let exclusions: string[] | undefined;
   let navigationValue: NavigationItem[] | undefined;
   let navigationOrigin = '';
+  let redirectIntent: { origin: string; entries: { source: string; destination: string }[] } | null = null;
   try {
     const legacy = await analyzeLegacyConfiguration(root);
     const legacySource = legacy.fields.find((item) => item.path === '/docs_dir')?.value ?? 'docs';
     if (legacySource !== source) throw new Error('requested source does not match legacy docs_dir');
     const nav = legacy.navigationIntent.navigation;
     if (nav) { navigationValue = nav.entries; navigationOrigin = nav.origin; }
+    redirectIntent = legacy.navigationIntent.redirects;
     for (const issue of legacy.navigationIntent.diagnostics) {
       report('LEGACY_INTENT_UNRESOLVED', issue.origin, `${issue.path}: ${issue.message}`);
     }
@@ -254,9 +264,27 @@ export async function inspectProject(project: string, source = 'docs'): Promise<
       report(`NAVIGATION_${status.toUpperCase()}`, navigationOrigin || '.', `navigation destination ${destination} is ${status}`);
     }
   }
+  const redirects: InspectedRedirect[] = [];
+  const redirectRoutes = new Set<string>();
+  const safeMarkdown = (value: string): boolean => /^[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)*\.md$/.test(value)
+    && !value.split('/').some((part) => part === '.' || part === '..');
+  for (const entry of redirectIntent?.entries ?? []) {
+    let status: InspectedRedirect['status'] = 'unresolved';
+    if (safeMarkdown(entry.source) && safeMarkdown(entry.destination)) {
+      const stem = entry.source.slice(0, -3);
+      const route = (posix.basename(stem) === 'index' ? posix.dirname(stem) : stem);
+      const output = (route === '.' ? 'index.html' : `${route}/index.html`).toLowerCase();
+      const target = inputs.find((input) => input.path === entry.destination && input.kind === 'document');
+      status = routes.has(output) || redirectRoutes.has(output) ? 'collision'
+        : target === undefined ? 'missing' : target.scope === 'legacy-excluded' ? 'excluded' : 'found';
+      redirectRoutes.add(output);
+    }
+    redirects.push({ ...entry, origin: redirectIntent!.origin, status });
+    if (status !== 'found') report(`REDIRECT_${status.toUpperCase()}`, redirectIntent!.origin, `redirect ${entry.source} to ${entry.destination} is ${status}`);
+  }
   inputs.sort((a, b) => compare(a.path, b.path));
   documents.sort((a, b) => compare(a.path, b.path));
   diagnostics.sort((a, b) => compare(a.path, b.path) || compare(a.code, b.code) || compare(a.message, b.message));
   const fingerprint = createHash('sha256').update(JSON.stringify({ source, configuration, inputs })).digest('hex');
-  return { schema: 1, source, configuration, inputs, documents, navigation, diagnostics, fingerprint };
+  return { schema: 1, source, configuration, inputs, documents, navigation, redirects, diagnostics, fingerprint };
 }
