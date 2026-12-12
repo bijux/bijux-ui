@@ -2,6 +2,12 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#45](https://github.com/bijux/bijux-ui/pull/45) — verified local preview
+
+- Serve a checked site on loopback with subpath and byte-range support.
+- Refuse stale output, unsafe paths and symlinks at preview startup or request time.
+- Add a multi-page showcase and a command to build and preview it locally.
+
 ### [#44](https://github.com/bijux/bijux-ui/pull/44) — shared document compilation
 
 - Compile Markdown once for site rendering, validation and inspection.
