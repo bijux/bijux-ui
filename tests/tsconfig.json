@@ -5,5 +5,5 @@
     "outDir": "../artifacts/build/tests", "rootDir": ".", "tsBuildInfoFile": "../artifacts/build/tests.tsbuildinfo"
   },
   "references": [{ "path": "../packages/core" }, { "path": "../packages/cli" }, { "path": "../tooling" }],
-  "include": ["*.ts"]
+  "include": ["*.ts", "browser/**/*.ts"]
 }

@@ -16,6 +16,8 @@ For a project containing `docs/index.md`, `node packages/cli/dist/index.js build
 
 The generated page includes a small native CSS theme and a skip link. The check verifies the receipt, generated page, stylesheet and same-page anchors. Other local page links are rejected until multi-page support exists; external links and image destinations are not checked. This is not an accessibility, browser or concurrent-writer check, and does not provide an independent trust boundary for a malicious writer.
 
+Browser tests run separately with `npm run test:browser` after installing the Playwright Chromium, Firefox and WebKit runtimes. They exercise keyboard navigation and a narrow layout; they do not establish full accessibility or visual parity.
+
 ## Source policy
 
 `npm run check:source` examines tracked files for disallowed executable source extensions and shebangs outside TypeScript. It does not yet inspect executable commands embedded in declarative files, so it is only a partial language-policy check.
