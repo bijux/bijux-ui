@@ -2,6 +2,12 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#17](https://github.com/bijux/bijux-ui/pull/17) — flowchart labels
+
+- Fix Mermaid configuration so sanitized diagrams retain their SVG node labels.
+- Support bounded quoted labels and dotted edges; reject other unsupported syntax.
+- Check actual SVG text in three browsers and retain the source fallback.
+
 ### [#16](https://github.com/bijux/bijux-ui/pull/16) — bounded diagram rendering
 
 - Render a limited Mermaid flowchart subset with a local runtime and retained source fallback.
