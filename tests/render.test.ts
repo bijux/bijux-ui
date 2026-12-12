@@ -476,6 +476,8 @@ test('preserves local caption tracks and rejects unsupported track sources', asy
   await assert.rejects(checkSite(project, 'artifacts/site'), /stale/);
   await writeFile(file, video('https://example.org/clip.vtt'));
   await assert.rejects(buildSite(project, 'artifacts/external'), /local caption/);
+  await writeFile(file, video('%ZZ.vtt'));
+  await assert.rejects(buildSite(project, 'artifacts/encoding'), /caption asset encoding/);
   await writeFile(file, video('clip.vtt').replace('srclang="en"', 'srclang="not valid"'));
   await assert.rejects(buildSite(project, 'artifacts/language'), /language and label/);
   await writeFile(file, video('clip.vtt').replace('</video>', '<track kind="captions" src="clip.vtt" srclang="en" label="Other" default></video>'));

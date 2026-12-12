@@ -64,7 +64,7 @@ export function resolveSiteLinks(pages: LinkPage[], imagePaths: string[], videoP
       for (const attribute of element.attrs.filter((item) => item.name === 'src' || item.name === 'poster')) {
         if (/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(attribute.value) || /[?#]/.test(attribute.value)) throw new Error(element.tagName === 'track' ? 'local caption assets are required' : 'local video assets are required');
         let decoded: string;
-        try { decoded = decodeURIComponent(attribute.value); } catch { throw new Error('invalid local video asset encoding'); }
+        try { decoded = decodeURIComponent(attribute.value); } catch { throw new Error(`invalid local ${element.tagName === 'track' ? 'caption' : 'video'} asset encoding`); }
         const path = localPath(decoded);
         const allowed = attribute.name === 'poster' ? images : element.tagName === 'track' ? captions : videos;
         if (!allowed.has(path)) throw new Error(`missing or unsupported local ${element.tagName === 'track' ? 'caption' : 'video'} asset: ${attribute.value}`);
