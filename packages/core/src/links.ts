@@ -15,6 +15,10 @@ export function checkPageLinks(html: string): void {
         const href = node.attrs.find((attribute) => attribute.name === 'href')?.value;
         if (href !== undefined) links.push(href);
       }
+      if (node.tagName === 'img') {
+        const src = node.attrs.find((attribute) => attribute.name === 'src')?.value;
+        if (src !== undefined && !/^https?:/i.test(src)) throw new Error(`unsupported image destination: ${src}`);
+      }
     }
     if ('childNodes' in node) node.childNodes.forEach(visit);
   };
