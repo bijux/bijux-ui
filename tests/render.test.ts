@@ -213,6 +213,23 @@ test('headings receive stable unique anchors', () => {
   assert.equal(renderMarkdown('# Hello world\n'), renderMarkdown('# Hello world\n'));
 });
 
+test('renders repeated footnotes with working references and rejects conflicting ids', async () => {
+  const project = await fixture();
+  const file = resolve(project, 'docs/index.md');
+  await writeFile(file, '# Example\n\nText[^note] and again[^note].\n\n[^note]: A note.\n');
+  await buildSite(project, 'artifacts/site');
+  await checkSite(project, 'artifacts/site');
+  const html = await readFile(resolve(project, 'artifacts/site/index.html'), 'utf8');
+  assert.match(html, /href="#fn1" id="fnref1"/);
+  assert.match(html, /href="#fn1" id="fnref1:1"/);
+  assert.match(html, /id="fn1" class="footnote-item"/);
+  assert.match(html, /href="#fnref1:1"/);
+  await writeFile(file, '# fn1\n\nText[^note].\n\n[^note]: A note.\n');
+  await assert.rejects(buildSite(project, 'artifacts/collision'), /duplicate id/);
+  await writeFile(file, '# Example\n\nText[^note].\n\n[^note]: <script>alert(1)</script>\n');
+  await assert.rejects(buildSite(project, 'artifacts/unsafe'), /unsafe markup/);
+});
+
 test('checks same-page anchors and refuses unsupported local links', async () => {
   const project = await fixture();
   const file = resolve(project, 'docs/index.md');

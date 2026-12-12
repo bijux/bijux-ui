@@ -1,10 +1,11 @@
 import MarkdownIt from 'markdown-it';
+import footnote from 'markdown-it-footnote';
 import GithubSlugger from 'github-slugger';
 import { admitHtml } from './safe-html.js';
 import { isAdmittedDiagram } from './diagram-syntax.js';
 
-const markdown = new MarkdownIt({ html: false, linkify: false, typographer: false });
-const inspection = new MarkdownIt({ html: true });
+const markdown = new MarkdownIt({ html: false, linkify: false, typographer: false }).use(footnote);
+const inspection = new MarkdownIt({ html: true }).use(footnote);
 /** Refuse known site features that would otherwise be rendered incorrectly. */
 export function validateSiteMarkdown(source: string): void {
   const tokens = inspection.parse(source, {});
