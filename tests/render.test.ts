@@ -261,6 +261,33 @@ test('legacy analysis merges inherited data without executing tags or modifying 
   await assert.rejects(analyzeLegacyConfiguration(project), /without symlinks/);
 });
 
+test('legacy navigation intent preserves hierarchy, order, redirects and origins without admitting them', async () => {
+  const project = await fixture();
+  await writeFile(resolve(project, 'mkdocs.shared.yml'), 'nav:\n  - Parent: old.md\nplugins: [search]\n');
+  await writeFile(resolve(project, 'mkdocs.yml'), 'INHERIT: mkdocs.shared.yml\nnav:\n  - Home: index.md\n  - Guide:\n      - Start: guide/index.md\n      - https://example.invalid/\nplugins:\n  - redirects:\n      redirect_maps:\n        old.md: guide/index.md\n        previous.md: index.md\n');
+  const report = await analyzeLegacyConfiguration(project);
+  assert.deepEqual(report.navigationIntent, {
+    navigation: { origin: 'mkdocs.yml', entries: [
+      { kind: 'page', label: 'Home', destination: 'index.md' },
+      { kind: 'section', label: 'Guide', children: [
+        { kind: 'page', label: 'Start', destination: 'guide/index.md' },
+        { kind: 'page', label: null, destination: 'https://example.invalid/' },
+      ] },
+    ] },
+    redirects: { origin: 'mkdocs.yml', entries: [
+      { source: 'old.md', destination: 'guide/index.md' },
+      { source: 'previous.md', destination: 'index.md' },
+    ] }, diagnostics: [],
+  });
+  assert.equal(report.fields.find((field) => field.path === '/nav')?.status, 'pending');
+  assert.equal(report.fields.find((field) => field.path === '/plugins')?.status, 'pending');
+  assert.equal(report.ready, false);
+  await writeFile(resolve(project, 'mkdocs.yml'), 'nav:\n  - Bad: [null, {A: x.md, B: y.md}]\nplugins:\n  - redirects: {redirect_maps: {old.md: null}}\n  - redirects: {redirect_maps: {other.md: new.md}}\n');
+  const invalid = await analyzeLegacyConfiguration(project);
+  assert.equal(invalid.navigationIntent.diagnostics.length, 4);
+  assert.equal(invalid.ready, false);
+});
+
 test('builds a site and rejects stale or altered output', async () => {
   const project = await fixture();
   await buildSite(project, 'artifacts/site');

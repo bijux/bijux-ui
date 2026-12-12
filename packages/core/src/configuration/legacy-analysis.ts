@@ -3,8 +3,9 @@ import { lstat, readFile, realpath } from 'node:fs/promises';
 import { isAbsolute, relative, resolve, sep } from 'node:path';
 import { isAlias, isMap, isScalar, isSeq, parseDocument } from 'yaml';
 import type { Node } from 'yaml';
+import { extractLegacyNavigationIntent, type LegacyNavigationIntent } from './legacy-navigation.js';
 
-type Value = null | boolean | number | string | Value[] | { [key: string]: Value };
+export type Value = null | boolean | number | string | Value[] | { [key: string]: Value };
 interface Source { path: string; sha256: string }
 interface Field { path: string; origin: string; status: 'mapped' | 'pending'; value: Value }
 export interface LegacyAnalysis {
@@ -12,6 +13,7 @@ export interface LegacyAnalysis {
   sources: Source[];
   fields: Field[];
   proposal: { title?: string; source?: string };
+  navigationIntent: LegacyNavigationIntent;
   ready: false;
 }
 
@@ -106,5 +108,6 @@ export async function analyzeLegacyConfiguration(project: string): Promise<Legac
   if (title && typeof title.value === 'string' && title.value.trim() && title.value.length <= 200) { proposal.title = title.value; title.status = 'mapped'; }
   const source = fields.get('/docs_dir');
   if (source && typeof source.value === 'string' && /^[A-Za-z0-9_-]+(?:\/[A-Za-z0-9_-]+)*$/.test(source.value)) { proposal.source = source.value; source.status = 'mapped'; }
-  return { schema: 1, sources, fields: [...fields.values()].sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0), proposal, ready: false };
+  return { schema: 1, sources, fields: [...fields.values()].sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0), proposal,
+    navigationIntent: extractLegacyNavigationIntent(fields.get('/nav'), fields.get('/plugins')), ready: false };
 }
