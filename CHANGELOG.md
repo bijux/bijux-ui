@@ -2,6 +2,11 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#40](https://github.com/bijux/bijux-ui/pull/40) — legacy configuration admission
+
+- Reject default MkDocs configurations until their settings can be migrated explicitly.
+- Check both configuration filenames, existing receipts and symbolic links.
+
 ### [#39](https://github.com/bijux/bijux-ui/pull/39) — bounded flowchart subgraphs
 
 - Support balanced, nonempty flowchart subgraphs and Unicode dash punctuation in labels.

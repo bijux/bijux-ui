@@ -58,6 +58,15 @@ export interface SiteSettings {
 
 /** Read one unambiguous declarative documentation authority without executing it. */
 export async function siteSettings(project: string): Promise<SiteSettings> {
+  for (const name of ['mkdocs.yml', 'mkdocs.yaml']) {
+    try {
+      await lstat(resolve(project, name));
+      throw new Error(`MkDocs configuration ${name} is not supported; an explicit migration mapping is required`);
+    } catch (error: unknown) {
+      if (error instanceof Error && 'code' in error && error.code === 'ENOENT') continue;
+      throw error;
+    }
+  }
   const candidates = [
     { file: 'package.json', paths: [['bijux', 'docs']] },
     { file: 'pyproject.toml', paths: [['tool', 'bijux', 'docs']] },
