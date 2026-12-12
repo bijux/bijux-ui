@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { test } from 'node:test';
-import { buildSite, checkSite, renderMarkdown } from '@bijux/ui-core';
+import { buildSite, checkSite, inspectProject, renderMarkdown } from '@bijux/ui-core';
 
 test('renders Markdown and escapes raw HTML', () => {
   const result = renderMarkdown('# Hello\n\n<script>alert(1)</script>\n');
@@ -38,6 +38,60 @@ async function fixture(): Promise<string> {
   await writeFile(resolve(project, 'docs/index.md'), '# Example\n');
   return project;
 }
+
+test('inspection inventories independent failures without treating fenced examples as extensions', async () => {
+  const project = await fixture();
+  await writeFile(resolve(project, 'docs/index.md'), '# Example\n\n```text\n!!! note\n```\n');
+  await writeFile(resolve(project, 'docs/admonition.md'), '---\ntitle: Example\n---\n\n!!! note\n    Explanation\n\n=== "Tab"\n    Text\n');
+  await writeFile(resolve(project, 'docs/invalid.md'), '---\ntitle: [\n---\n');
+  await writeFile(resolve(project, 'docs/file.bin'), 'unknown');
+  await writeFile(resolve(project, 'docs/guide.md'), '# Guide\n');
+  await mkdir(resolve(project, 'docs/guide'));
+  await writeFile(resolve(project, 'docs/guide/index.md'), '# Guide\n');
+  await writeFile(resolve(project, 'mkdocs.yml'), 'site_name: Example\n');
+  const first = await inspectProject(project);
+  assert.deepEqual(await inspectProject(project), first);
+  assert.deepEqual(first.inputs.map((input) => input.path), ['admonition.md', 'file.bin', 'guide.md', 'guide/index.md', 'index.md', 'invalid.md']);
+  assert.ok(first.diagnostics.some((item) => item.code === 'CONFIG_UNSUPPORTED'));
+  assert.ok(first.diagnostics.some((item) => item.code === 'DOCUMENT_SYNTAX' && item.path === 'admonition.md' && item.line === 5));
+  assert.ok(first.diagnostics.some((item) => item.code === 'DOCUMENT_SYNTAX' && item.path === 'admonition.md' && item.line === 8));
+  assert.ok(first.diagnostics.some((item) => item.code === 'DOCUMENT_METADATA' && item.path === 'invalid.md'));
+  assert.ok(first.diagnostics.some((item) => item.code === 'INPUT_UNRESOLVED' && item.path === 'file.bin'));
+  assert.ok(first.diagnostics.some((item) => item.code === 'DOCUMENT_ROUTE_COLLISION'));
+  assert.ok(!first.diagnostics.some((item) => item.path === 'index.md'));
+  const cli = spawnSync(process.execPath, ['packages/cli/dist/index.js', 'inspect', '--project', project, '--source', 'docs'], { encoding: 'utf8' });
+  assert.equal(cli.status, 1);
+  assert.deepEqual(JSON.parse(cli.stdout), first);
+  assert.match(cli.stderr, /No site was built/);
+  await writeFile(resolve(project, 'docs/index.md'), '# Changed\n');
+  assert.notEqual((await inspectProject(project)).fingerprint, first.fingerprint);
+  await writeFile(resolve(project, 'docs/index.md'), '# Example\n\n```text\n!!! note\n```\n');
+  await writeFile(resolve(project, 'mkdocs.yml'), 'site_name: Changed\n');
+  assert.notEqual((await inspectProject(project)).fingerprint, first.fingerprint);
+  await symlink('index.md', resolve(project, 'docs/link.md'));
+  const withLink = await inspectProject(project);
+  assert.ok(withLink.diagnostics.some((item) => item.code === 'SOURCE_SYMLINK' && item.path === 'link.md'));
+  await rm(resolve(project, 'docs/link.md'));
+  await symlink('invalid.md', resolve(project, 'docs/link.md'));
+  assert.notEqual((await inspectProject(project)).fingerprint, withLink.fingerprint);
+  await assert.rejects(inspectProject(project, '../outside'), /without traversal/);
+});
+
+test('reference inspection binds results to a clean requested revision', async () => {
+  const project = await fixture();
+  const git = (...args: string[]): string => execFileSync('git', ['-C', project, ...args], { encoding: 'utf8' }).trim();
+  git('init', '-q');
+  git('add', 'docs/index.md');
+  git('-c', 'user.name=Example', '-c', 'user.email=example@example.invalid', 'commit', '-qm', 'fixture');
+  const revision = git('rev-parse', 'HEAD');
+  const run = (head: string) => spawnSync(process.execPath, ['tooling/inspect-corpus.ts', project, head, 'docs'], { encoding: 'utf8' });
+  const valid = run(revision);
+  assert.equal(valid.status, 0, valid.stderr);
+  assert.equal((JSON.parse(valid.stdout) as { revision: string }).revision, revision);
+  assert.notEqual(run('0'.repeat(40)).status, 0);
+  await writeFile(resolve(project, 'docs/index.md'), '# Modified\n');
+  assert.notEqual(run(revision).status, 0);
+});
 
 test('builds a site and rejects stale or altered output', async () => {
   const project = await fixture();

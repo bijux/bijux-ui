@@ -48,25 +48,34 @@ function useTableAlignment(engine: MarkdownIt): MarkdownIt {
 
 const markdown = addFootnotes(new MarkdownIt({ html: false, linkify: false, typographer: false }));
 const inspection = useTableAlignment(addFootnotes(new MarkdownIt({ html: true })));
-/** Refuse known site features that would otherwise be rendered incorrectly. */
-export function validateSiteMarkdown(source: string): void {
+/** Locate known unsupported site constructs while preserving code-fence boundaries. */
+export function siteMarkdownDiagnostics(source: string): { line: number | null; message: string }[] {
   const tokens = inspection.parse(source, {});
   let diagrams = 0;
+  const diagnostics: { line: number | null; message: string }[] = [];
   for (const [index, token] of tokens.entries()) {
+    const report = (message: string): void => { diagnostics.push({ line: token.map ? token.map[0] + 1 : null, message }); };
     if (token.type === 'inline' && tokens[index - 1]?.type === 'paragraph_open') {
-      if (/^={3}\s+["']/m.test(token.content)) throw new Error('unsupported documentation extension: content tabs');
-      if (/^(?:!{3}|\?{3}\+?)\s+[A-Za-z][\w-]*/m.test(token.content)) throw new Error('unsupported documentation extension: admonitions');
+      if (/^={3}\s+["']/m.test(token.content)) report('unsupported documentation extension: content tabs');
+      if (/^(?:!{3}|\?{3}\+?)\s+[A-Za-z][\w-]*/m.test(token.content)) report('unsupported documentation extension: admonitions');
     }
     if (token.type === 'html_block' && /(?:\*\*|__|`|!?\[[^\]]+\]\()/.test(token.content)) {
-      throw new Error('Markdown inside HTML blocks is not yet supported');
+      report('Markdown inside HTML blocks is not yet supported');
     }
     if (isDiagram(token.type, token.info)) {
       diagrams += 1;
       if (diagrams > 20 || !isAdmittedDiagram(token.content)) {
-        throw new Error('diagram exceeds limits or uses unsupported syntax or directives');
+        report('diagram exceeds limits or uses unsupported syntax or directives');
       }
     }
   }
+  return diagnostics;
+}
+
+/** Refuse known site features that would otherwise be rendered incorrectly. */
+export function validateSiteMarkdown(source: string): void {
+  const first = siteMarkdownDiagnostics(source)[0];
+  if (first) throw new Error(first.message);
 }
 
 const isDiagram = (type: string, info: string): boolean =>

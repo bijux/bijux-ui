@@ -2,6 +2,13 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#41](https://github.com/bijux/bijux-ui/pull/41) — documentation corpus inspection
+
+- Inspect documentation inputs and configuration with stable hashes and source-located diagnostics.
+- Bind reference reports to a clean, explicitly selected Git revision.
+- Check pull request integration alongside the exact submitted head.
+- Report unresolved assets and configuration without claiming site compatibility.
+
 ### [#40](https://github.com/bijux/bijux-ui/pull/40) — legacy configuration admission
 
 - Reject default MkDocs configurations until their settings can be migrated explicitly.
