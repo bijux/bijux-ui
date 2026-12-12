@@ -2,6 +2,12 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#19](https://github.com/bijux/bijux-ui/pull/19) — OCI candidate qualification
+
+- Stage images from verified main commits and test the exact image digest.
+- Attach provenance and an SPDX inventory before checking public access and promotion.
+- Keep candidate publication manual until release and consumer contracts are qualified.
+
 ### [#18](https://github.com/bijux/bijux-ui/pull/18) — OCI build contract
 
 - Build a non-root Linux CLI image from a digest-pinned Node base.

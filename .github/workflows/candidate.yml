@@ -1,0 +1,80 @@
+name: OCI candidate
+on:
+  workflow_dispatch:
+concurrency:
+  group: oci-candidate
+  cancel-in-progress: false
+permissions: {}
+jobs:
+  candidate:
+    if: github.repository == 'bijux/bijux-ui' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+      packages: write
+      attestations: write
+      id-token: write
+    env:
+      BIJUX_EXPECTED_COMMIT: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: node tooling/admit-candidate.ts
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc
+        id: image
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          tags: ghcr.io/bijux/bijux-ui:staging-${{ github.run_id }}-${{ github.run_attempt }}
+          build-args: VCS_REF=${{ github.sha }}
+      - run: npm run test:oci
+        env:
+          BIJUX_OCI_IMAGE: ghcr.io/bijux/bijux-ui@${{ steps.image.outputs.digest }}
+      - uses: anchore/sbom-action@e22c389904149dbc22b58101806040fa8d37a610
+        with:
+          image: ghcr.io/bijux/bijux-ui@${{ steps.image.outputs.digest }}
+          format: spdx-json
+          output-file: artifacts/candidate-sbom.spdx.json
+          syft-version: v1.57.2
+          registry-username: ${{ github.actor }}
+          registry-password: ${{ secrets.GITHUB_TOKEN }}
+          upload-release-assets: false
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
+        with:
+          subject-name: ghcr.io/bijux/bijux-ui
+          subject-digest: ${{ steps.image.outputs.digest }}
+          push-to-registry: true
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
+        with:
+          subject-name: ghcr.io/bijux/bijux-ui
+          subject-digest: ${{ steps.image.outputs.digest }}
+          sbom-path: artifacts/candidate-sbom.spdx.json
+          push-to-registry: true
+      - run: node tooling/verify-candidate.ts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BIJUX_OCI_IMAGE: ghcr.io/bijux/bijux-ui@${{ steps.image.outputs.digest }}
+      - run: node tooling/admit-candidate.ts
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: node tooling/promote-candidate.ts
+        env:
+          BIJUX_OCI_IMAGE: ghcr.io/bijux/bijux-ui@${{ steps.image.outputs.digest }}
