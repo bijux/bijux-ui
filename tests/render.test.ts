@@ -95,10 +95,25 @@ test('validates and escapes a package title and detects configuration changes', 
   await checkSite(project, 'artifacts/site');
   await writeFile(manifest, JSON.stringify({ bijux: { docs: { title: 'Changed' } } }));
   await assert.rejects(checkSite(project, 'artifacts/site'), /stale/);
-  await writeFile(manifest, JSON.stringify({ bijux: { docs: { base_path: '/docs/' } } }));
+  await writeFile(manifest, JSON.stringify({ bijux: { docs: { search: true } } }));
   await assert.rejects(buildSite(project, 'artifacts/unsupported'), /unsupported package\.json:bijux\.docs fields/);
   await writeFile(manifest, JSON.stringify({ bijux: { docs: { title: 123 } } }));
   await assert.rejects(buildSite(project, 'artifacts/invalid'), /title must be/);
+});
+
+test('validates base paths and binds them to the built site', async () => {
+  const project = await fixture();
+  const manifest = resolve(project, 'bijux.toml');
+  await writeFile(manifest, '[docs]\nbase_path = "/preview/"\n');
+  await buildSite(project, 'artifacts/site');
+  await checkSite(project, 'artifacts/site');
+  assert.match(await readFile(resolve(project, 'artifacts/site/index.html'), 'utf8'), /name="bijux:base-path" content="\/preview\/"/);
+  await writeFile(manifest, '[docs]\nbase_path = "/other/"\n');
+  await assert.rejects(checkSite(project, 'artifacts/site'), /stale/);
+  for (const invalid of ['relative', '/no-trailing', '//host/', '/a/../', '/a/?q/']) {
+    await writeFile(manifest, `[docs]\nbase_path = ${JSON.stringify(invalid)}\n`);
+    await assert.rejects(buildSite(project, 'artifacts/invalid'), /base_path/);
+  }
 });
 
 test('reads one TOML authority and rejects ambiguity and duplicate keys', async () => {

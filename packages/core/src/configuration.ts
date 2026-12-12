@@ -53,6 +53,7 @@ function lookup(root: unknown, path: string[], label: string): unknown | undefin
 export interface SiteSettings {
   title: string;
   source: string;
+  basePath: string;
 }
 
 /** Read one unambiguous declarative documentation authority without executing it. */
@@ -75,9 +76,9 @@ export async function siteSettings(project: string): Promise<SiteSettings> {
   }
   if (found.length > 1) throw new Error(`multiple documentation authorities: ${found.map((item) => item.label).join(', ')}`);
   const authority = found[0];
-  if (authority === undefined) return { title: 'Documentation', source: 'docs' };
+  if (authority === undefined) return { title: 'Documentation', source: 'docs', basePath: '/' };
   if (!isRecord(authority.value)) throw new Error(`${authority.label} must be an object`);
-  const unsupported = Object.keys(authority.value).filter((key) => key !== 'title' && key !== 'source');
+  const unsupported = Object.keys(authority.value).filter((key) => key !== 'title' && key !== 'source' && key !== 'base_path');
   if (unsupported.length) throw new Error(`unsupported ${authority.label} fields: ${unsupported.join(', ')}`);
   const title = authority.value.title === undefined ? 'Documentation' : authority.value.title;
   if (typeof title !== 'string' || title.trim() === '' || title.length > 200) {
@@ -88,5 +89,10 @@ export async function siteSettings(project: string): Promise<SiteSettings> {
       || source.split('/').some((part) => part === '' || part === '.' || part === '..' || part.includes(':'))) {
     throw new Error(`${authority.label}.source must be a relative directory without traversal`);
   }
-  return { title, source };
+  const basePath = authority.value.base_path === undefined ? '/' : authority.value.base_path;
+  if (typeof basePath !== 'string' || basePath.length > 1024 || !/^\/(?:[A-Za-z0-9._~-]+\/)*$/.test(basePath)
+      || basePath.split('/').some((part) => part === '.' || part === '..')) {
+    throw new Error(`${authority.label}.base_path must be an absolute directory URL without traversal`);
+  }
+  return { title, source, basePath };
 }

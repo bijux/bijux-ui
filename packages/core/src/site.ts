@@ -16,12 +16,12 @@ function contains(root: string, child: string): boolean {
 
 const escapeHtml = (value: string): string => value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
 
-function page(markdown: string, title: string, metadata: Metadata, stylesheet: string): string {
+function page(markdown: string, title: string, metadata: Metadata, stylesheet: string, basePath: string): string {
   const safeTitle = escapeHtml(title);
   const pageTitle = escapeHtml(metadata.title ?? title);
   const fields = (['description', 'audience', 'type', 'status', 'owner', 'last_reviewed'] as const)
     .map((key) => metadata[key] === undefined ? '' : `<meta name="bijux:${key}" content="${escapeHtml(metadata[key])}">`).join('');
-  return `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${pageTitle}</title>${fields}<link rel="stylesheet" href="${stylesheet}"></head><body><a class="skip-link" href="#bijux-main-content">Skip to content</a><header class="site-header">${safeTitle}</header><main id="bijux-main-content" tabindex="-1">\n${renderSiteMarkdown(markdown)}</main></body></html>\n`;
+  return `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="bijux:base-path" content="${escapeHtml(basePath)}"><title>${pageTitle}</title>${fields}<link rel="stylesheet" href="${stylesheet}"></head><body><a class="skip-link" href="#bijux-main-content">Skip to content</a><header class="site-header">${safeTitle}</header><main id="bijux-main-content" tabindex="-1">\n${renderSiteMarkdown(markdown)}</main></body></html>\n`;
 }
 
 const theme = (): Promise<string> => readFile(new URL('../styles/theme.css', import.meta.url), 'utf8');
@@ -47,9 +47,9 @@ async function prepare(project: string): Promise<{ files: Map<string, string | B
     const document = parseSiteDocument(source.content);
     validateSiteMarkdown(document.body);
     const stylesheet = posix.relative(posix.dirname(source.output), 'theme.css');
-    return { source: source.path, output: source.output, html: page(document.body, settings.title, document.metadata, stylesheet) };
+    return { source: source.path, output: source.output, html: page(document.body, settings.title, document.metadata, stylesheet, settings.basePath) };
   });
-  const resolved = resolveSiteLinks(pages, images.map((image) => image.path));
+  const resolved = resolveSiteLinks(pages, images.map((image) => image.path), settings.basePath);
   const css = await theme();
   const files = new Map<string, string | Buffer>([['theme.css', css], ...resolved.map((item): [string, string] => [item.output, item.html]), ...images.map((image): [string, Buffer] => [image.path, image.content])]);
   const receipt = JSON.stringify({
