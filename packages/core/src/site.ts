@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { lstat, mkdir, readFile, readdir, realpath, writeFile } from 'node:fs/promises';
 import { dirname, isAbsolute, relative, resolve, sep, posix } from 'node:path';
-import { hasDiagrams, renderSiteMarkdown, validateSiteMarkdown } from './markdown.js';
+import { firstHeading, hasDiagrams, renderSiteMarkdown, validateSiteMarkdown } from './markdown.js';
 import { resolveSiteLinks } from './links.js';
 import { discoverContent } from './content.js';
 import { siteSettings } from './configuration.js';
@@ -28,6 +28,17 @@ function page(markdown: string, title: string, metadata: Metadata, stylesheet: s
 
 const theme = (): Promise<string> => readFile(new URL('../styles/theme.css', import.meta.url), 'utf8');
 
+function navigation(output: string): string {
+  const from = posix.dirname(output);
+  const home = `${posix.relative(from, '.') || '.'}/`;
+  const index = posix.relative(from, 'site-index.html');
+  return `<nav class="site-nav" aria-label="Site"><a href="${home}">Home</a><a href="${index}">All pages</a></nav>`;
+}
+
+function withNavigation(html: string, output: string): string {
+  return html.replace('<main id="bijux-main-content"', `${navigation(output)}<main id="bijux-main-content"`);
+}
+
 async function destination(project: string, output: string): Promise<string> {
   const root = await realpath(project);
   const artifacts = resolve(root, 'artifacts');
@@ -51,11 +62,22 @@ async function prepare(project: string): Promise<{ files: Map<string, string | B
     const stylesheet = posix.relative(posix.dirname(source.output), 'theme.css');
     const diagram = hasDiagrams(document.body);
     const script = diagram ? posix.relative(posix.dirname(source.output), 'diagram-runtime.js') : undefined;
-    return { source: source.path, output: source.output, html: page(document.body, settings.title, document.metadata, stylesheet, settings.basePath, script), diagram };
+    return { source: source.path, output: source.output, label: document.metadata.title ?? firstHeading(document.body) ?? source.path, html: page(document.body, settings.title, document.metadata, stylesheet, settings.basePath, script), diagram };
   });
   const resolved = resolveSiteLinks(pages, images.map((image) => image.path), settings.basePath);
   const css = await theme();
-  const files = new Map<string, string | Buffer>([['theme.css', css], ...resolved.map((item): [string, string] => [item.output, item.html]), ...images.map((image): [string, Buffer] => [image.path, image.content])]);
+  const entries = pages.map((item) => {
+    const directory = posix.dirname(item.output);
+    const href = directory === '.' ? './' : `${directory}/`;
+    return `<li><a href="${href}">${escapeHtml(item.label)}</a></li>`;
+  }).join('');
+  const index = page('# All pages\n', settings.title, { title: 'All pages' }, 'theme.css', settings.basePath, undefined)
+    .replace('</main>', `<ul>${entries}</ul></main>`);
+  const files = new Map<string, string | Buffer>([
+    ['theme.css', css], ['site-index.html', withNavigation(index, 'site-index.html')],
+    ...resolved.map((item): [string, string] => [item.output, withNavigation(item.html, item.output)]),
+    ...images.map((image): [string, Buffer] => [image.path, image.content]),
+  ]);
   if (pages.some((item) => item.diagram)) {
     files.set('diagram-runtime.js', await readFile(new URL('./browser/diagram-runtime.js', import.meta.url)));
   }

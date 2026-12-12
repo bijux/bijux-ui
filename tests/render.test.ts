@@ -237,11 +237,25 @@ test('builds nested pages and resolves cross-page links and anchors', async () =
   assert.match(home, /href="guide\/#details"/);
   assert.match(guide, /href="\.\.\/"/);
   assert.match(guide, /href="\.\.\/theme\.css"/);
+  assert.match(guide, /href="\.\.\/site-index\.html">All pages/);
+  const index = await readFile(resolve(project, 'artifacts/site/site-index.html'), 'utf8');
+  assert.match(index, /href="\.\/">Home<\/a>/);
+  assert.match(index, /href="guide\/">Guide<\/a>/);
   await writeFile(resolve(project, 'docs/index.md'), '# Home\n\n[Guide](guide/index.md#missing)\n');
   await assert.rejects(buildSite(project, 'artifacts/missing-anchor'), /missing anchor/);
   await writeFile(resolve(project, 'docs/index.md'), '# Home\n\n[Guide](guide/index.md#details)\n');
   await writeFile(resolve(project, 'docs/guide/index.md'), '# Changed\n');
   await assert.rejects(checkSite(project, 'artifacts/site'), /missing anchor|stale/);
+});
+
+test('escapes page labels in the generated index', async () => {
+  const project = await fixture();
+  await writeFile(resolve(project, 'docs/index.md'), '---\ntitle: "<Home & notes>"\n---\n# Example\n');
+  await buildSite(project, 'artifacts/site');
+  const index = await readFile(resolve(project, 'artifacts/site/site-index.html'), 'utf8');
+  assert.match(index, /&lt;Home &amp; notes&gt;/);
+  assert.doesNotMatch(index, /<Home/);
+  await checkSite(project, 'artifacts/site');
 });
 
 test('refuses colliding routes, traversal links and unexpected output', async () => {

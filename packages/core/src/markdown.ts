@@ -29,6 +29,16 @@ export function hasDiagrams(source: string): boolean {
   return inspection.parse(source, {}).some((token) => isDiagram(token.type, token.info));
 }
 
+/** Use the first level-one heading as a plain-text page label when available. */
+export function firstHeading(source: string): string | undefined {
+  const tokens = inspection.parse(source, {});
+  const index = tokens.findIndex((token) => token.type === 'heading_open' && token.tag === 'h1');
+  if (index < 0) return undefined;
+  const label = tokens[index + 1]?.children?.filter((child) => child.type === 'text' || child.type === 'code_inline' || child.type === 'image')
+    .map((child) => child.content).join('').trim();
+  return label || undefined;
+}
+
 /** Render an isolated Markdown document without allowing authored HTML. */
 export function renderMarkdown(source: string): string {
   return render(source, markdown, false);

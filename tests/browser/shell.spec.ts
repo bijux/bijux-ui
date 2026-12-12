@@ -24,7 +24,7 @@ test.beforeAll(async () => {
   await buildSite(project, 'artifacts/site');
   await checkSite(project, 'artifacts/site');
   const site = resolve(project, 'artifacts/site');
-  const routes = new Map([['/preview/', 'index.html'], ['/preview/guide/', 'guide/index.html'], ['/preview/unsafe/', 'unsafe/index.html'], ['/preview/theme.css', 'theme.css'], ['/preview/diagram-runtime.js', 'diagram-runtime.js'], ['/preview/images/dot.png', 'images/dot.png']]);
+  const routes = new Map([['/preview/', 'index.html'], ['/preview/guide/', 'guide/index.html'], ['/preview/unsafe/', 'unsafe/index.html'], ['/preview/site-index.html', 'site-index.html'], ['/preview/theme.css', 'theme.css'], ['/preview/diagram-runtime.js', 'diagram-runtime.js'], ['/preview/images/dot.png', 'images/dot.png']]);
   server = createServer((request, response) => {
     const file = routes.get(request.url ?? '');
     if (!file) { response.writeHead(404).end(); return; }
@@ -69,6 +69,23 @@ test('ordinary links navigate between generated pages and support back', async (
   await expect(page).toHaveURL(/\/guide\/#section$/);
   await expect(page.getByRole('heading', { name: 'Section' })).toBeVisible();
   await page.goBack();
+  await expect(page.getByRole('heading', { name: 'Example' })).toBeVisible();
+});
+
+test('the page index makes generated pages reachable by keyboard', async ({ page }, testInfo) => {
+  const tab = testInfo.project.name === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
+  await page.goto(pageUrl);
+  for (let count = 0; count < 3; count += 1) await page.keyboard.press(tab);
+  await expect(page.getByRole('link', { name: 'All pages' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: 'All pages' })).toBeVisible();
+  for (let count = 0; count < 4; count += 1) await page.keyboard.press(tab);
+  await expect(page.getByRole('link', { name: 'Guide' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: 'Section' })).toBeVisible();
+  for (let count = 0; count < 2; count += 1) await page.keyboard.press(tab);
+  await expect(page.getByRole('navigation', { name: 'Site' }).getByRole('link', { name: 'Home' })).toBeFocused();
+  await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: 'Example' })).toBeVisible();
 });
 

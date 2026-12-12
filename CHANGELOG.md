@@ -2,6 +2,12 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#23](https://github.com/bijux/bijux-ui/pull/23) — script-free page discovery
+
+- Add Home and All pages links and generate an index of discovered pages.
+- Derive and escape page labels from metadata, headings or source paths.
+- Exercise keyboard navigation across three browser engines under a deployment prefix.
+
 ### [#22](https://github.com/bijux/bijux-ui/pull/22) — diagram browser admission
 
 - Apply the same bounded syntax check before browser diagram rendering.
