@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
 import { sourceViolation } from '../tooling/source-policy.js';
+import { checkCoreOutput } from '../tooling/output-integrity.js';
 
 const bytes = (value: string): Uint8Array => new TextEncoder().encode(value);
 
@@ -15,4 +18,20 @@ test('rejects disguised shebangs and accepts TypeScript and native styles', () =
   assert.equal(sourceViolation('tooling/runner.ts', bytes('#!/usr/bin/env node\n')), undefined);
   assert.equal(sourceViolation('styles/theme.css', bytes('body { color: black; }')), undefined);
   assert.equal(sourceViolation('assets/logo.svg', bytes('<svg/>')), undefined);
+});
+
+test('detects stale core output without removing it', async () => {
+  await mkdir('artifacts/output-integrity-tests', { recursive: true });
+  const root = await mkdtemp(resolve('artifacts/output-integrity-tests/check-'));
+  const source = resolve(root, 'src');
+  const output = resolve(root, 'dist');
+  await mkdir(resolve(source, 'domain'), { recursive: true });
+  await mkdir(resolve(output, 'domain'), { recursive: true });
+  await writeFile(resolve(source, 'domain/current.ts'), 'export const value = 1;\n');
+  await writeFile(resolve(output, 'domain/current.js'), 'export const value = 1;\n');
+  await checkCoreOutput(source, output);
+  const stale = resolve(output, 'old.js');
+  await writeFile(stale, 'preserve this file\n');
+  await assert.rejects(checkCoreOutput(source, output), /stale or unexpected core output: old\.js/);
+  assert.equal(await readFile(stale, 'utf8'), 'preserve this file\n');
 });

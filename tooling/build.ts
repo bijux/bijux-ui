@@ -22,3 +22,4 @@ await build({
   minify: true,
   legalComments: 'inline',
 });
+execFileSync(process.execPath, ['tooling/output-integrity.ts'], { stdio: 'inherit' });
