@@ -3,6 +3,7 @@ import { lstat, mkdir, readFile, realpath, writeFile } from 'node:fs/promises';
 import { dirname, isAbsolute, relative, resolve, sep } from 'node:path';
 import { renderMarkdown } from './markdown.js';
 import { checkPageLinks } from './links.js';
+import { siteTitle } from './configuration.js';
 
 const digest = (content: string): string => createHash('sha256').update(content).digest('hex');
 
@@ -21,8 +22,9 @@ async function source(project: string): Promise<string> {
   return readFile(resolved, 'utf8');
 }
 
-function page(markdown: string): string {
-  return `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Documentation</title><link rel="stylesheet" href="theme.css"></head><body><a class="skip-link" href="#bijux-main-content">Skip to content</a><header class="site-header">Documentation</header><main id="bijux-main-content" tabindex="-1">\n${renderMarkdown(markdown)}</main></body></html>\n`;
+function page(markdown: string, title: string): string {
+  const safeTitle = title.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
+  return `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${safeTitle}</title><link rel="stylesheet" href="theme.css"></head><body><a class="skip-link" href="#bijux-main-content">Skip to content</a><header class="site-header">${safeTitle}</header><main id="bijux-main-content" tabindex="-1">\n${renderMarkdown(markdown)}</main></body></html>\n`;
 }
 
 const theme = (): Promise<string> => readFile(new URL('../styles/theme.css', import.meta.url), 'utf8');
@@ -44,9 +46,10 @@ async function destination(project: string, output: string): Promise<string> {
 /** Build a new site without replacing an existing output directory. */
 export async function buildSite(project: string, output: string): Promise<void> {
   const input = await source(project);
+  const title = await siteTitle(project);
   const target = await destination(project, output);
   await mkdir(target);
-  const html = page(input);
+  const html = page(input, title);
   const css = await theme();
   await writeFile(resolve(target, 'index.html'), html, { flag: 'wx' });
   await writeFile(resolve(target, 'theme.css'), css, { flag: 'wx' });
@@ -56,6 +59,7 @@ export async function buildSite(project: string, output: string): Promise<void> 
 /** Verify that the site was completed and matches the current source. */
 export async function checkSite(project: string, output: string): Promise<void> {
   const input = await source(project);
+  const title = await siteTitle(project);
   const target = await destination(project, output);
   if (!(await lstat(target)).isDirectory() || await realpath(target) !== target) throw new Error('site must be a real directory');
   for (const name of ['index.html', 'theme.css', 'build.json']) {
@@ -64,7 +68,7 @@ export async function checkSite(project: string, output: string): Promise<void> 
   const html = await readFile(resolve(target, 'index.html'), 'utf8');
   const css = await readFile(resolve(target, 'theme.css'), 'utf8');
   const receipt: unknown = JSON.parse(await readFile(resolve(target, 'build.json'), 'utf8'));
-  const expected = { source: digest(input), html: digest(page(input)), css: digest(await theme()) };
+  const expected = { source: digest(input), html: digest(page(input, title)), css: digest(await theme()) };
   if (typeof receipt !== 'object' || receipt === null || !('source' in receipt) || !('html' in receipt) || !('css' in receipt)
       || receipt.source !== expected.source || receipt.html !== expected.html || receipt.css !== expected.css
       || digest(html) !== expected.html || digest(css) !== expected.css) {
