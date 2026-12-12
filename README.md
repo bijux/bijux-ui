@@ -22,6 +22,8 @@ Projects containing `mkdocs.yml` or `mkdocs.yaml` are rejected until an explicit
 
 `bijux-ui inspect --project <dir> --source docs` produces a JSON inventory with content hashes and diagnostics across the source tree. It exits nonzero when an input or configuration needs attention; assets are conservatively reported as unverified until a full build checks them. Inspection does not produce a site, establish publication scope or replace build and browser checks.
 
+Site building and inspection share the same parsed Markdown result for syntax checks, headings, diagrams and sanitized rendering. Inspection exposes source-located headings, selected block types and Markdown link/image tokens; it does not yet inventory authored HTML references or all extension nodes. Search text is still derived from the rendered site; this is not yet a complete structured-content model.
+
 For a clean, pinned Git checkout, `node tooling/inspect-corpus.ts <checkout> <full-commit-sha> docs` verifies the revision and tracked/untracked state before and after inspection. Keep the checkout and diagnostic output separate; ignored files are not covered by Git status, so use a fresh checkout when establishing reference evidence.
 
 `bijux-ui migrate --dry-run --project <dir>` analyzes `mkdocs.yml` and its local inheritance as data. It reports source hashes, effective field origins and a limited native proposal without running configuration code or changing files. Only the site title and source directory are mapped; all other settings remain pending, and the command exits nonzero. The report does not authorize a build with legacy configuration or establish migration equivalence.

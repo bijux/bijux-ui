@@ -4,8 +4,9 @@ import { lstat, readFile, readdir, readlink, realpath } from 'node:fs/promises';
 import { isAbsolute, posix, relative, resolve, sep } from 'node:path';
 import { siteSettings } from '../configuration/settings.js';
 import { analyzeLegacyConfiguration } from '../configuration/legacy-analysis.js';
-import { renderSiteMarkdown, siteMarkdownDiagnostics } from '../rendering/markdown.js';
-import { parseSiteDocument } from './front-matter.js';
+import { compileSiteDocument, DocumentMetadataError } from './compiler.js';
+import type { MarkdownBlock, MarkdownHeading, MarkdownReference } from '../rendering/markdown.js';
+import type { Metadata } from './front-matter.js';
 
 export interface InspectionDiagnostic {
   code: string;
@@ -28,11 +29,20 @@ export interface InspectedNavigationTarget {
   status: 'found' | 'missing' | 'excluded' | 'external' | 'unresolved';
 }
 
+export interface InspectedDocument {
+  path: string;
+  metadata: Metadata;
+  headings: MarkdownHeading[];
+  references: MarkdownReference[];
+  blocks: MarkdownBlock[];
+}
+
 export interface ProjectInspection {
   schema: 1;
   source: string;
   configuration: InspectedInput[];
   inputs: InspectedInput[];
+  documents: InspectedDocument[];
   navigation: InspectedNavigationTarget[];
   diagnostics: InspectionDiagnostic[];
   fingerprint: string;
@@ -60,6 +70,7 @@ export async function inspectProject(project: string, source = 'docs'): Promise<
     throw new Error('inspection source must be a real directory inside the project');
   }
   const inputs: InspectedInput[] = [];
+  const documents: InspectedDocument[] = [];
   const configuration: InspectedInput[] = [];
   const diagnostics: InspectionDiagnostic[] = [];
   let entriesSeen = 0;
@@ -171,15 +182,25 @@ export async function inspectProject(project: string, source = 'docs'): Promise<
         let content: string;
         try { content = new TextDecoder('utf-8', { fatal: true }).decode(documentBytes); }
         catch (error) { report('DOCUMENT_ENCODING', name, error); continue; }
-        let body: string;
-        try { body = parseSiteDocument(content).body; } catch (error) { report('DOCUMENT_METADATA', name, error, 1); continue; }
-        const firstBodyLine = content.slice(0, content.length - body.length).split('\n').length;
+        let document;
+        try { document = compileSiteDocument(content); } catch (error) {
+          report(error instanceof DocumentMetadataError ? 'DOCUMENT_METADATA' : 'DOCUMENT_SYNTAX', name, error, error instanceof DocumentMetadataError ? 1 : null);
+          continue;
+        }
+        const offset = document.firstBodyLine - 1;
+        documents.push({
+          path: name,
+          metadata: document.metadata,
+          headings: document.headings.map((item) => ({ ...item, line: item.line === null ? null : item.line + offset })),
+          references: document.references.map((item) => ({ ...item, line: item.line === null ? null : item.line + offset })),
+          blocks: document.blocks.map((item) => ({ ...item, line: item.line + offset, endLine: item.endLine + offset })),
+        });
         try {
-          for (const issue of siteMarkdownDiagnostics(body)) {
-            report('DOCUMENT_SYNTAX', name, issue.message, issue.line === null ? null : issue.line + firstBodyLine - 1);
+          for (const issue of document.diagnostics) {
+            report('DOCUMENT_SYNTAX', name, issue.message, issue.line === null ? null : issue.line + document.firstBodyLine - 1);
           }
         } catch (error) { report('DOCUMENT_SYNTAX', name, error); }
-        try { renderSiteMarkdown(body); } catch (error) { report('DOCUMENT_MARKUP', name, error); }
+        if (document.markupError) report('DOCUMENT_MARKUP', name, document.markupError);
       } else {
         inputs.push({ path: name, kind: 'unresolved', bytes: 0, sha256: null });
         report('INPUT_UNRESOLVED', name, 'non-regular input is not admitted');
@@ -230,7 +251,8 @@ export async function inspectProject(project: string, source = 'docs'): Promise<
     }
   }
   inputs.sort((a, b) => compare(a.path, b.path));
+  documents.sort((a, b) => compare(a.path, b.path));
   diagnostics.sort((a, b) => compare(a.path, b.path) || compare(a.code, b.code) || compare(a.message, b.message));
   const fingerprint = createHash('sha256').update(JSON.stringify({ source, configuration, inputs })).digest('hex');
-  return { schema: 1, source, configuration, inputs, navigation, diagnostics, fingerprint };
+  return { schema: 1, source, configuration, inputs, documents, navigation, diagnostics, fingerprint };
 }

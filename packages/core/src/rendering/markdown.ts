@@ -1,4 +1,5 @@
 import MarkdownIt from 'markdown-it';
+import type Token from 'markdown-it/lib/token.mjs';
 import footnote from 'markdown-it-footnote';
 import GithubSlugger from 'github-slugger';
 import { admitHtml } from './safe-html.js';
@@ -48,9 +49,7 @@ function useTableAlignment(engine: MarkdownIt): MarkdownIt {
 
 const markdown = addFootnotes(new MarkdownIt({ html: false, linkify: false, typographer: false }));
 const inspection = useTableAlignment(addFootnotes(new MarkdownIt({ html: true })));
-/** Locate known unsupported site constructs while preserving code-fence boundaries. */
-export function siteMarkdownDiagnostics(source: string): { line: number | null; message: string }[] {
-  const tokens = inspection.parse(source, {});
+function diagnosticsForTokens(tokens: Token[]): { line: number | null; message: string }[] {
   let diagrams = 0;
   const diagnostics: { line: number | null; message: string }[] = [];
   for (const [index, token] of tokens.entries()) {
@@ -72,51 +71,79 @@ export function siteMarkdownDiagnostics(source: string): { line: number | null; 
   return diagnostics;
 }
 
-/** Refuse known site features that would otherwise be rendered incorrectly. */
-export function validateSiteMarkdown(source: string): void {
-  const first = siteMarkdownDiagnostics(source)[0];
-  if (first) throw new Error(first.message);
-}
-
 const isDiagram = (type: string, info: string): boolean =>
   type === 'fence' && info.trim().split(/\s+/)[0]?.toLowerCase() === 'mermaid';
 
-export function hasDiagrams(source: string): boolean {
-  return inspection.parse(source, {}).some((token) => isDiagram(token.type, token.info));
-}
-
-/** Use the first level-one heading as a plain-text page label when available. */
-export function firstHeading(source: string): string | undefined {
-  const tokens = inspection.parse(source, {});
-  const index = tokens.findIndex((token) => token.type === 'heading_open' && token.tag === 'h1');
-  if (index < 0) return undefined;
-  const label = tokens[index + 1]?.children?.filter((child) => child.type === 'text' || child.type === 'code_inline' || child.type === 'image')
-    .map((child) => child.content).join('').trim();
-  return label || undefined;
-}
-
 /** Render an isolated Markdown document without allowing authored HTML. */
 export function renderMarkdown(source: string): string {
-  return render(source, markdown, false);
+  const tokens = markdown.parse(source, {});
+  collectHeadings(tokens);
+  return renderTokens(tokens, markdown, false);
 }
 
-/** Render admitted site markup after checking the sanitizer's effective output. */
-export function renderSiteMarkdown(source: string): string {
-  return render(source, inspection, true);
+export interface MarkdownHeading { level: number; id: string; text: string; line: number | null }
+export interface MarkdownReference { kind: 'link' | 'image'; destination: string; line: number | null }
+export interface MarkdownBlock { kind: 'heading' | 'paragraph' | 'code' | 'diagram' | 'html'; line: number; endLine: number }
+
+export interface CompiledMarkdown {
+  heading: string | undefined;
+  headings: MarkdownHeading[];
+  references: MarkdownReference[];
+  blocks: MarkdownBlock[];
+  diagram: boolean;
+  diagnostics: { line: number | null; message: string }[];
+  html: string | undefined;
+  markupError: Error | undefined;
 }
 
-function render(source: string, engine: MarkdownIt, admit: boolean): string {
-  const tokens = engine.parse(source, {});
+/** Parse site Markdown once for diagnostics, page identity and sanitized output. */
+export function compileSiteMarkdown(source: string): CompiledMarkdown {
+  const tokens = inspection.parse(source, {});
+  const headings = collectHeadings(tokens);
+  const heading = headings.find((item) => item.level === 1)?.text || undefined;
+  const diagram = tokens.some((token) => isDiagram(token.type, token.info));
+  const diagnostics = diagnosticsForTokens(tokens);
+  const references: MarkdownReference[] = [];
+  const blocks: MarkdownBlock[] = [];
+  for (const token of tokens) {
+    const line = token.map ? token.map[0] + 1 : null;
+    if (token.map) {
+      const kind = token.type === 'heading_open' ? 'heading' : token.type === 'paragraph_open' ? 'paragraph'
+        : isDiagram(token.type, token.info) ? 'diagram' : ['fence', 'code_block'].includes(token.type) ? 'code'
+          : token.type === 'html_block' ? 'html' : undefined;
+      if (kind) blocks.push({ kind, line: token.map[0] + 1, endLine: token.map[1] });
+    }
+    for (const child of token.children ?? []) {
+      const kind = child.type === 'link_open' ? 'link' : child.type === 'image' ? 'image' : undefined;
+      const destination = kind === 'link' ? child.attrGet('href') : kind === 'image' ? child.attrGet('src') : null;
+      if (kind && destination !== null) references.push({ kind, destination, line });
+    }
+  }
+  let html: string | undefined;
+  let markupError: Error | undefined;
+  try { html = renderTokens(tokens, inspection, true); }
+  catch (error: unknown) { markupError = error instanceof Error ? error : new Error(String(error)); }
+  return { heading, headings, references, blocks, diagram, diagnostics, html, markupError };
+}
+
+function collectHeadings(tokens: Token[]): MarkdownHeading[] {
   const slugger = new GithubSlugger();
   slugger.slug('bijux-main-content');
+  const headings: MarkdownHeading[] = [];
   for (let index = 0; index < tokens.length; index += 1) {
     const token = tokens[index];
     if (token?.type !== 'heading_open') continue;
     const inline = tokens[index + 1];
     const label = inline?.children?.filter((child) => child.type === 'text' || child.type === 'code_inline' || child.type === 'image')
       .map((child) => child.content).join('') ?? '';
-    token.attrSet('id', slugger.slug(label) || slugger.slug('section'));
+    const id = slugger.slug(label) || slugger.slug('section');
+    token.attrSet('id', id);
+    headings.push({ level: Number(token.tag.slice(1)), id, text: label.trim(), line: token.map ? token.map[0] + 1 : null });
   }
+  return headings;
+}
+
+function renderTokens(tokens: Token[], engine: MarkdownIt, admit: boolean): string {
   const result = engine.renderer.render(tokens, engine.options, {});
   return admit ? admitHtml(result) : result;
 }

@@ -93,6 +93,27 @@ test('reference inspection binds results to a clean requested revision', async (
   assert.notEqual(run(revision).status, 0);
 });
 
+test('inspection and build share syntax admission while keeping markup failures visible', async () => {
+  const project = await fixture();
+  await writeFile(resolve(project, 'docs/index.md'), '---\ntitle: Example\nreview_scope: Source audit\n---\n# Example\n\n!!! note\n    Text\n\n<script>alert(1)</script>\n');
+  const report = await inspectProject(project);
+  assert.ok(report.diagnostics.some((item) => item.code === 'DOCUMENT_SYNTAX' && item.line === 7));
+  assert.ok(report.diagnostics.some((item) => item.code === 'DOCUMENT_MARKUP'));
+  await assert.rejects(buildSite(project, 'artifacts/site'), /unsupported documentation extension: admonitions/);
+});
+
+test('compiled inspection preserves heading identities, source lines and Markdown references', async () => {
+  const project = await fixture();
+  await writeFile(resolve(project, 'docs/index.md'), '---\ntitle: Record\nreview_scope: Source audit\n---\n# Record\n\n## Repeat\n\n[Next](next.md) and ![Image](image.png)\n\n```text\n[not a link](ignored.md)\n```\n\n## Repeat\n');
+  const report = await inspectProject(project);
+  const document = report.documents.find((item) => item.path === 'index.md');
+  assert.ok(document);
+  assert.equal(document.metadata.review_scope, 'Source audit');
+  assert.deepEqual(document.headings.map((item) => [item.id, item.line]), [['record', 5], ['repeat', 7], ['repeat-1', 15]]);
+  assert.deepEqual(document.references.map((item) => [item.kind, item.destination, item.line]), [['link', 'next.md', 9], ['image', 'image.png', 9]]);
+  assert.ok(document.blocks.some((item) => item.kind === 'code' && item.line === 11 && item.endLine === 13));
+});
+
 test('inspection records literal legacy exclusions without guessing unsupported patterns', async () => {
   const project = await fixture();
   await mkdir(resolve(project, 'docs/overrides'));

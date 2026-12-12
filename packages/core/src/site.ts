@@ -1,11 +1,10 @@
 import { createHash } from 'node:crypto';
 import { lstat, mkdir, readFile, readdir, realpath, writeFile } from 'node:fs/promises';
 import { dirname, isAbsolute, relative, resolve, sep, posix } from 'node:path';
-import { firstHeading, hasDiagrams, renderSiteMarkdown, validateSiteMarkdown } from './rendering/markdown.js';
 import { resolveSiteLinks } from './navigation/links.js';
 import { discoverContent } from './content/discovery.js';
 import { siteSettings } from './configuration/settings.js';
-import { parseSiteDocument, type Metadata } from './content/front-matter.js';
+import { compileSiteDocument, type CompiledDocument } from './content/compiler.js';
 import { beginBuild, isReservedOutput, successfulBuild } from './verification/build-state.js';
 import { rendererIdentity } from './verification/renderer-identity.js';
 import { searchIndex } from './navigation/search-index.js';
@@ -19,14 +18,19 @@ function contains(root: string, child: string): boolean {
 
 const escapeHtml = (value: string): string => value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
 
-function page(markdown: string, title: string, metadata: Metadata, stylesheet: string, basePath: string, script: string | undefined): string {
+function page(document: CompiledDocument, title: string, stylesheet: string, basePath: string, script: string | undefined): string {
+  const { metadata } = document;
+  const first = document.diagnostics[0];
+  if (first) throw new Error(first.message);
+  if (document.markupError) throw document.markupError;
+  if (document.html === undefined) throw new Error('document rendering did not produce output');
   const safeTitle = escapeHtml(title);
-  const pageTitle = escapeHtml(metadata.title ?? firstHeading(markdown) ?? title);
+  const pageTitle = escapeHtml(metadata.title ?? document.heading ?? title);
   const fields = (['description', 'audience', 'type', 'status', 'owner', 'last_reviewed', 'review_scope'] as const)
     .map((key) => metadata[key] === undefined ? '' : `<meta name="bijux:${key}" content="${escapeHtml(metadata[key])}">`).join('');
   const description = metadata.description === undefined ? '' : `<meta name="description" content="${escapeHtml(metadata.description)}">`;
   const runtime = script === undefined ? '' : `<script type="module" src="${script}"></script>`;
-  return `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="bijux:base-path" content="${escapeHtml(basePath)}"><title>${pageTitle}</title>${description}${fields}<link rel="stylesheet" href="${stylesheet}">${runtime}</head><body><a class="skip-link" href="#bijux-main-content">Skip to content</a><header class="site-header">${safeTitle}</header><main id="bijux-main-content" tabindex="-1">\n${renderSiteMarkdown(markdown)}</main></body></html>\n`;
+  return `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="bijux:base-path" content="${escapeHtml(basePath)}"><title>${pageTitle}</title>${description}${fields}<link rel="stylesheet" href="${stylesheet}">${runtime}</head><body><a class="skip-link" href="#bijux-main-content">Skip to content</a><header class="site-header">${safeTitle}</header><main id="bijux-main-content" tabindex="-1">\n${document.html}</main></body></html>\n`;
 }
 
 const theme = (): Promise<string> => readFile(new URL('../styles/theme.css', import.meta.url), 'utf8');
@@ -62,12 +66,11 @@ async function prepare(project: string): Promise<{ files: Map<string, string | B
   const { documents: sources, images, videos, captions } = await discoverContent(project, settings.source);
   const pages = sources.map((source) => {
     try {
-      const document = parseSiteDocument(source.content);
-      validateSiteMarkdown(document.body);
+      const document = compileSiteDocument(source.content);
       const stylesheet = posix.relative(posix.dirname(source.output), 'theme.css');
-      const diagram = hasDiagrams(document.body);
+      const diagram = document.diagram;
       const script = diagram ? posix.relative(posix.dirname(source.output), 'diagram-runtime.js') : undefined;
-      return { source: source.path, output: source.output, label: document.metadata.title ?? firstHeading(document.body) ?? source.path, html: page(document.body, settings.title, document.metadata, stylesheet, settings.basePath, script), diagram };
+      return { source: source.path, output: source.output, label: document.metadata.title ?? document.heading ?? source.path, html: page(document, settings.title, stylesheet, settings.basePath, script), diagram };
     } catch (error: unknown) {
       throw new Error(`${source.path}: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
     }
@@ -79,9 +82,9 @@ async function prepare(project: string): Promise<{ files: Map<string, string | B
     const href = directory === '.' ? './' : `${directory}/`;
     return `<li><a href="${href}">${escapeHtml(item.label)}</a></li>`;
   }).join('');
-  const index = page('# All pages\n', settings.title, { title: 'All pages' }, 'theme.css', settings.basePath, undefined)
+  const index = page(compileSiteDocument('---\ntitle: All pages\n---\n# All pages\n'), settings.title, 'theme.css', settings.basePath, undefined)
     .replace('</main>', `<ul>${entries}</ul></main>`);
-  const search = page('# Search\n', settings.title, { title: 'Search' }, 'theme.css', settings.basePath, 'search-runtime.js')
+  const search = page(compileSiteDocument('---\ntitle: Search\n---\n# Search\n'), settings.title, 'theme.css', settings.basePath, 'search-runtime.js')
     .replace('</main>', '<p>Search requires JavaScript. Use the all-pages index instead if scripts are unavailable.</p><form id="site-search-form" role="search"><label for="site-search-query">Search the site</label> <input id="site-search-query" type="search" maxlength="100"></form><p id="site-search-status" role="status">Enter words to search the site.</p><ol id="site-search-results"></ol></main>');
   const labels = new Map(pages.map((item) => [item.source, item.label]));
   const searchData = searchIndex(resolved.map((item) => ({ ...item, label: labels.get(item.source) ?? item.source })));
