@@ -22,7 +22,7 @@ async function source(project: string): Promise<string> {
 }
 
 function page(markdown: string): string {
-  return `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Documentation</title><link rel="stylesheet" href="theme.css"></head><body><a class="skip-link" href="#content">Skip to content</a><header class="site-header">Documentation</header><main id="content" tabindex="-1">\n${renderMarkdown(markdown)}</main></body></html>\n`;
+  return `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Documentation</title><link rel="stylesheet" href="theme.css"></head><body><a class="skip-link" href="#bijux-main-content">Skip to content</a><header class="site-header">Documentation</header><main id="bijux-main-content" tabindex="-1">\n${renderMarkdown(markdown)}</main></body></html>\n`;
 }
 
 const theme = (): Promise<string> => readFile(new URL('../styles/theme.css', import.meta.url), 'utf8');

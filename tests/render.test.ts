@@ -44,7 +44,7 @@ test('builds a site and rejects stale or altered output', async () => {
   await checkSite(project, 'artifacts/site');
   const html = await readFile(resolve(project, 'artifacts/site/index.html'), 'utf8');
   assert.match(html, /<h1 id="example">Example<\/h1>/);
-  assert.match(html, /href="#content">Skip to content/);
+  assert.match(html, /href="#bijux-main-content">Skip to content/);
   assert.match(await readFile(resolve(project, 'artifacts/site/theme.css'), 'utf8'), /focus-visible/);
   await assert.rejects(buildSite(project, 'artifacts/site'));
   await writeFile(resolve(project, 'docs/index.md'), '# Changed\n');
@@ -84,16 +84,17 @@ test('CLI builds and checks a site from its arguments', async () => {
 });
 
 test('headings receive stable unique anchors', () => {
-  const output = renderMarkdown('# Hello world\n\n# Hello world\n');
+  const output = renderMarkdown('# Hello world\n\n# Hello world\n\n# Bijux main content\n');
   assert.match(output, /id="hello-world"/);
   assert.match(output, /id="hello-world-1"/);
+  assert.match(output, /id="bijux-main-content-1"/);
   assert.equal(renderMarkdown('# Hello world\n'), renderMarkdown('# Hello world\n'));
 });
 
 test('checks same-page anchors and refuses unsupported local links', async () => {
   const project = await fixture();
   const file = resolve(project, 'docs/index.md');
-  await writeFile(file, '# Example\n\n[Good](#example)\n');
+  await writeFile(file, '# Example\n\n# Bijux main content\n\n[Good](#example)\n');
   await buildSite(project, 'artifacts/good');
   await checkSite(project, 'artifacts/good');
   await writeFile(file, '# Example\n\n[Missing](#missing)\n');
