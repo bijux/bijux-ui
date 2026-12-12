@@ -2,6 +2,12 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#25](https://github.com/bijux/bijux-ui/pull/25) — Markdown footnotes
+
+- Render footnotes with repeated references and backlinks.
+- Reject conflicting IDs and unsafe authored HTML within notes.
+- Exercise footnote navigation across three browser engines.
+
 ### [#24](https://github.com/bijux/bijux-ui/pull/24) — unsupported extension detection
 
 - Reject recognized content-tab and admonition directives until their behavior is supported.
