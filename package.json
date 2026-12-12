@@ -13,6 +13,7 @@
     "build": "node tooling/build.ts",
     "test": "node --test artifacts/build/tests/render.test.js artifacts/build/tests/source-policy.test.js",
     "test:browser": "playwright test",
+    "test:oci": "node tooling/test-oci.ts",
     "check:source": "node artifacts/build/tooling/source-policy.js"
   },
   "devDependencies": {
@@ -20,7 +21,9 @@
     "@types/markdown-it": "14.1.2",
     "@types/node": "24.10.1",
     "@types/sanitize-html": "2.16.2",
+    "dompurify": "3.5.1",
     "esbuild": "0.28.2",
+    "mermaid": "12.4.1",
     "type-fest": "4.41.0",
     "typescript": "5.9.3"
   }

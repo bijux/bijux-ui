@@ -22,4 +22,5 @@ jobs:
       - run: npm test
       - run: npx playwright install --with-deps chromium firefox webkit
       - run: npm run test:browser
+      - run: npm run test:oci
       - run: npm audit --omit=dev
