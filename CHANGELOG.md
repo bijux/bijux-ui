@@ -2,6 +2,12 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#20](https://github.com/bijux/bijux-ui/pull/20) — installed package contracts
+
+- Pack only runtime files and the owned theme for the core and CLI workspaces.
+- Exercise the installed core export, CLI, generated site and stale-output check in an isolated consumer.
+- Verify the browser dependency graph rejects Node built-ins; packages remain private.
+
 ### [#19](https://github.com/bijux/bijux-ui/pull/19) — OCI candidate qualification
 
 - Stage images from verified main commits and test the exact image digest.
