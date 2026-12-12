@@ -7,7 +7,7 @@ const digest = (data: string | Uint8Array): string => createHash('sha256').updat
 
 /** Identify the installed core runtime and its declared direct dependencies. */
 export async function rendererIdentity(): Promise<string> {
-  const root = fileURLToPath(new URL('.', import.meta.url));
+  const root = fileURLToPath(new URL('../', import.meta.url));
   const files: { path: string; hash: string }[] = [];
   const walk = async (directory: string): Promise<void> => {
     const entries = await readdir(directory, { withFileTypes: true });
@@ -22,6 +22,6 @@ export async function rendererIdentity(): Promise<string> {
     }
   };
   await walk(root);
-  const manifest = await readFile(new URL('../package.json', import.meta.url));
+  const manifest = await readFile(new URL('../../package.json', import.meta.url));
   return digest(JSON.stringify({ schema: 1, node: process.version, platform: process.platform, arch: process.arch, manifest: digest(manifest), files }));
 }
