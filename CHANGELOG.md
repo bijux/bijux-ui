@@ -5,7 +5,7 @@ Repository changes are recorded by pull request, newest merge first.
 ### [#6](https://github.com/bijux/bijux-ui/pull/6) — browser shell checks
 
 - Exercise keyboard navigation and narrow-screen layout in Chromium, Firefox and WebKit.
-- Run the browser engines in CI; full accessibility and visual qualification remain open.
+- Run the browser engines in CI and use pinned Node 24-compatible actions; full accessibility and visual qualification remain open.
 
 ### [#5](https://github.com/bijux/bijux-ui/pull/5) — documentation theme and shell
 
