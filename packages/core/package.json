@@ -8,6 +8,8 @@
   },
   "types": "./dist/index.d.ts",
   "dependencies": {
-    "markdown-it": "14.3.3"
+    "github-slugger": "2.0.0",
+    "markdown-it": "14.3.3",
+    "parse5": "8.1.1"
   }
 }

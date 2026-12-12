@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { lstat, mkdir, readFile, realpath, writeFile } from 'node:fs/promises';
 import { dirname, isAbsolute, relative, resolve, sep } from 'node:path';
 import { renderMarkdown } from './markdown.js';
+import { checkPageLinks } from './links.js';
 
 const digest = (content: string): string => createHash('sha256').update(content).digest('hex');
 
@@ -63,4 +64,5 @@ export async function checkSite(project: string, output: string): Promise<void> 
       || receipt.source !== expected.source || receipt.html !== expected.html || digest(html) !== expected.html) {
     throw new Error('site is incomplete, stale or modified');
   }
+  checkPageLinks(html);
 }
