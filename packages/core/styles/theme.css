@@ -15,6 +15,8 @@ body { margin: 0; }
   font-weight: 700;
 }
 
+.site-nav { display: flex; gap: 1.25rem; max-width: 68rem; margin: 0 auto; padding: 0.75rem 1.25rem; }
+
 main { max-width: 68rem; margin: 0 auto; padding: 2rem 1.25rem; overflow-wrap: anywhere; }
 a { color: #14539b; }
 pre { overflow-x: auto; padding: 1rem; background: #e8edf5; border-radius: 0.4rem; }
