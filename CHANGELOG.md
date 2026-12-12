@@ -2,6 +2,12 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#46](https://github.com/bijux/bijux-ui/pull/46) — incomplete corpus preview
+
+- Preview supported documents from an incomplete source tree without writing a site or receipt.
+- Show omitted inputs and diagnostics with an explicit non-publication warning.
+- Restrict preview content and bound the number and size of rendered pages.
+
 ### [#45](https://github.com/bijux/bijux-ui/pull/45) — verified local preview
 
 - Serve a checked site on loopback with subpath and byte-range support.
