@@ -4,6 +4,7 @@ import { dirname, isAbsolute, relative, resolve, sep } from 'node:path';
 import { renderMarkdown, validateSiteMarkdown } from './markdown.js';
 import { checkPageLinks } from './links.js';
 import { siteSettings } from './configuration.js';
+import { parseSiteDocument, type Metadata } from './metadata.js';
 
 const digest = (content: string): string => createHash('sha256').update(content).digest('hex');
 
@@ -22,9 +23,14 @@ async function source(project: string, directory: string): Promise<string> {
   return readFile(resolved, 'utf8');
 }
 
-function page(markdown: string, title: string): string {
-  const safeTitle = title.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
-  return `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${safeTitle}</title><link rel="stylesheet" href="theme.css"></head><body><a class="skip-link" href="#bijux-main-content">Skip to content</a><header class="site-header">${safeTitle}</header><main id="bijux-main-content" tabindex="-1">\n${renderMarkdown(markdown)}</main></body></html>\n`;
+const escapeHtml = (value: string): string => value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
+
+function page(markdown: string, title: string, metadata: Metadata): string {
+  const safeTitle = escapeHtml(title);
+  const pageTitle = escapeHtml(metadata.title ?? title);
+  const fields = (['description', 'audience', 'type', 'status', 'owner', 'last_reviewed'] as const)
+    .map((key) => metadata[key] === undefined ? '' : `<meta name="bijux:${key}" content="${escapeHtml(metadata[key])}">`).join('');
+  return `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${pageTitle}</title>${fields}<link rel="stylesheet" href="theme.css"></head><body><a class="skip-link" href="#bijux-main-content">Skip to content</a><header class="site-header">${safeTitle}</header><main id="bijux-main-content" tabindex="-1">\n${renderMarkdown(markdown)}</main></body></html>\n`;
 }
 
 const theme = (): Promise<string> => readFile(new URL('../styles/theme.css', import.meta.url), 'utf8');
@@ -47,8 +53,9 @@ async function destination(project: string, output: string): Promise<string> {
 export async function buildSite(project: string, output: string): Promise<void> {
   const settings = await siteSettings(project);
   const input = await source(project, settings.source);
-  validateSiteMarkdown(input);
-  const html = page(input, settings.title);
+  const document = parseSiteDocument(input);
+  validateSiteMarkdown(document.body);
+  const html = page(document.body, settings.title, document.metadata);
   checkPageLinks(html);
   const target = await destination(project, output);
   await mkdir(target);
@@ -62,7 +69,8 @@ export async function buildSite(project: string, output: string): Promise<void> 
 export async function checkSite(project: string, output: string): Promise<void> {
   const settings = await siteSettings(project);
   const input = await source(project, settings.source);
-  validateSiteMarkdown(input);
+  const document = parseSiteDocument(input);
+  validateSiteMarkdown(document.body);
   const target = await destination(project, output);
   if (!(await lstat(target)).isDirectory() || await realpath(target) !== target) throw new Error('site must be a real directory');
   for (const name of ['index.html', 'theme.css', 'build.json']) {
@@ -71,7 +79,7 @@ export async function checkSite(project: string, output: string): Promise<void> 
   const html = await readFile(resolve(target, 'index.html'), 'utf8');
   const css = await readFile(resolve(target, 'theme.css'), 'utf8');
   const receipt: unknown = JSON.parse(await readFile(resolve(target, 'build.json'), 'utf8'));
-  const expected = { source: digest(input), config: digest(JSON.stringify(settings)), html: digest(page(input, settings.title)), css: digest(await theme()) };
+  const expected = { source: digest(input), config: digest(JSON.stringify(settings)), html: digest(page(document.body, settings.title, document.metadata)), css: digest(await theme()) };
   if (typeof receipt !== 'object' || receipt === null || !('source' in receipt) || !('config' in receipt) || !('html' in receipt) || !('css' in receipt)
       || receipt.source !== expected.source || receipt.config !== expected.config || receipt.html !== expected.html || receipt.css !== expected.css
       || digest(html) !== expected.html || digest(css) !== expected.css) {

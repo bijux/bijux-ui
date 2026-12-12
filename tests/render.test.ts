@@ -174,7 +174,6 @@ test('rejects known unsupported features before creating site output', async () 
   const project = await fixture();
   const file = resolve(project, 'docs/index.md');
   const samples = [
-    ['---\ntitle: Example\n---\n# Example\n', /front matter/],
     ['# Example\n\n<div>content</div>\n', /authored HTML/],
     ['# Example\n\n```mermaid\ngraph TD\n```\n', /Mermaid/],
     ['# Example\n\n![Image](local.png)\n', /unsupported image/],
@@ -186,4 +185,27 @@ test('rejects known unsupported features before creating site output', async () 
   await writeFile(file, '# Example\n\n```html\n<div>example</div>\n```\n');
   await buildSite(project, 'artifacts/site');
   await checkSite(project, 'artifacts/site');
+});
+
+test('preserves supported front matter and rejects ambiguous or unsupported metadata', async () => {
+  const project = await fixture();
+  const file = resolve(project, 'docs/index.md');
+  await writeFile(file, '---\ntitle: "<Research>"\naudience: reader\ntype: index\nstatus: canonical\nowner: example\nlast_reviewed: 2026-07-22\n---\n# Example\n');
+  await buildSite(project, 'artifacts/site');
+  await checkSite(project, 'artifacts/site');
+  const html = await readFile(resolve(project, 'artifacts/site/index.html'), 'utf8');
+  assert.match(html, /<title>&lt;Research&gt;<\/title>/);
+  assert.match(html, /name="bijux:last_reviewed" content="2026-07-22"/);
+  assert.doesNotMatch(html, /title:.*Research/);
+  for (const frontMatter of [
+    'title: One\ntitle: Two',
+    'unknown: value',
+    'title: [nested]',
+    'title: &name Example\nowner: *name',
+  ]) {
+    await writeFile(file, `---\n${frontMatter}\n---\n# Example\n`);
+    await assert.rejects(buildSite(project, 'artifacts/invalid'));
+  }
+  await writeFile(file, '---\ntitle: Missing close\n');
+  await assert.rejects(buildSite(project, 'artifacts/invalid'), /unterminated/);
 });
