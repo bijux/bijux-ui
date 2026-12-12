@@ -2,6 +2,12 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#18](https://github.com/bijux/bijux-ui/pull/18) — OCI build contract
+
+- Build a non-root Linux CLI image from a digest-pinned Node base.
+- Exercise read-only source, offline execution and stale-output refusal in hosted Docker.
+- Keep image publication, provenance and consumer qualification open.
+
 ### [#17](https://github.com/bijux/bijux-ui/pull/17) — flowchart labels
 
 - Fix Mermaid configuration so sanitized diagrams retain their SVG node labels.
