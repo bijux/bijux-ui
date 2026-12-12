@@ -26,7 +26,7 @@ Supported raster images are limited to 10 MiB each and 50 MiB in total per site.
 
 Figure markup may contain local MP4 video, with controls and an accessible name required. Local WebVTT caption and subtitle tracks require a kind, language and label; only one track may be default, and the host must serve WebVTT as `text/vtt`. MP4 files are limited to 10 MiB each and 50 MiB in total; WebVTT files are limited to 1 MiB each and 10 MiB in total. Basic signatures and UTF-8 checks do not validate media decoding, caption timing or accuracy. Remote media, autoplay and other formats are not supported. An accessible name or a caption file alone does not establish accessibility.
 
-Flowcharts may declare standalone nodes, and quoted labels may contain bounded angle-bracket placeholders alongside ordinary text. Brackets are restored as SVG text after sanitization; labels that cannot be matched reliably to their source retain the source fallback. This does not support general HTML or arbitrary Mermaid syntax.
+Flowcharts may declare standalone nodes and balanced subgraphs up to five levels deep; quoted labels may contain bounded angle-bracket placeholders alongside ordinary text. Brackets are restored as SVG text after sanitization; labels that cannot be matched reliably to their source retain the source fallback. This does not support general HTML or arbitrary Mermaid syntax.
 
 Build receipts include an identity for the installed core JavaScript, its package manifest, Node version and platform. A changed identity invalidates an existing output even when its visible HTML is unchanged. This identity records declared direct dependencies; it does not hash installed transitive dependency bytes or protect against a malicious writer.
 
