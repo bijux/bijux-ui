@@ -2,6 +2,12 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#7](https://github.com/bijux/bijux-ui/pull/7) — site title and CLI contract
+
+- Validate and escape an optional documentation title from `package.json`.
+- Add `--version` and use `check --site`; unsupported settings fail explicitly.
+- Keep TOML manifests and additional configuration fields out of scope for now.
+
 ### [#6](https://github.com/bijux/bijux-ui/pull/6) — browser shell checks
 
 - Exercise keyboard navigation and narrow-screen layout in Chromium, Firefox and WebKit.
