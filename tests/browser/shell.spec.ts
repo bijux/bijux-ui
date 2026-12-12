@@ -16,15 +16,15 @@ test.beforeAll(async () => {
   await mkdir(resolve(project, 'docs/images'));
   await writeFile(resolve(project, 'docs/images/dot.png'), Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64'));
   await writeFile(resolve(project, 'docs/index.md'), '# Example\n\n[Jump](#details)\n\n[Guide](/preview/guide/#section)\n\n![Dot](/preview/images/dot.png)\n\n## Details\n\n```\n' + 'x'.repeat(200) + '\n```\n');
-  await writeFile(resolve(project, 'docs/guide/index.md'), '# Guide\n\n## Section\n\n[Home](../index.md)\n');
+  await writeFile(resolve(project, 'docs/guide/index.md'), '# Guide\n\n## Section\n\n[Home](../index.md)\n\n```mermaid\nflowchart LR\nA --> B\n```\n');
   await buildSite(project, 'artifacts/site');
   await checkSite(project, 'artifacts/site');
   const site = resolve(project, 'artifacts/site');
-  const routes = new Map([['/preview/', 'index.html'], ['/preview/guide/', 'guide/index.html'], ['/preview/theme.css', 'theme.css'], ['/preview/images/dot.png', 'images/dot.png']]);
+  const routes = new Map([['/preview/', 'index.html'], ['/preview/guide/', 'guide/index.html'], ['/preview/theme.css', 'theme.css'], ['/preview/diagram-runtime.js', 'diagram-runtime.js'], ['/preview/images/dot.png', 'images/dot.png']]);
   server = createServer((request, response) => {
     const file = routes.get(request.url ?? '');
     if (!file) { response.writeHead(404).end(); return; }
-    response.setHeader('content-type', file.endsWith('.css') ? 'text/css' : file.endsWith('.png') ? 'image/png' : 'text/html');
+    response.setHeader('content-type', file.endsWith('.css') ? 'text/css' : file.endsWith('.png') ? 'image/png' : file.endsWith('.js') ? 'text/javascript' : 'text/html');
     readFile(resolve(site, file)).then((content) => response.end(content)).catch(() => response.writeHead(500).end());
   });
   await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
@@ -73,4 +73,27 @@ test('local images load from the generated site', async ({ page }) => {
   const image = page.getByRole('img', { name: 'Dot' });
   await expect(image).toBeVisible();
   await expect.poll(() => image.evaluate((element: HTMLImageElement) => element.naturalWidth)).toBe(1);
+});
+
+test('renders a diagram and retains its source', async ({ page }) => {
+  const externalRequests: string[] = [];
+  page.on('request', (request) => {
+    if (/^https?:/i.test(request.url()) && new URL(request.url()).origin !== new URL(pageUrl).origin) externalRequests.push(request.url());
+  });
+  await page.goto(`${pageUrl}guide/`);
+  await expect(page.locator('pre[data-bijux-diagram-status="rendered"]')).toBeVisible();
+  await expect(page.locator('.diagram-preview svg')).toBeVisible();
+  await expect(page.locator('.diagram-preview svg')).toContainText('A');
+  await expect(page.locator('.diagram-preview svg')).toContainText('B');
+  await expect(page.locator('pre code.language-mermaid')).toContainText('A --> B');
+  await expect(page.locator('.diagram-preview script, .diagram-preview foreignObject')).toHaveCount(0);
+  expect(externalRequests).toEqual([]);
+});
+
+test('keeps diagram source readable when the runtime is unavailable', async ({ page }) => {
+  await page.route('**/diagram-runtime.js', (route) => route.abort());
+  await page.goto(`${pageUrl}guide/`);
+  await expect(page.locator('pre code.language-mermaid')).toBeVisible();
+  await expect(page.locator('pre code.language-mermaid')).toContainText('A --> B');
+  await expect(page.locator('.diagram-preview')).toHaveCount(0);
 });

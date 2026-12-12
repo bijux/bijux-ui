@@ -12,10 +12,24 @@ export function validateSiteMarkdown(source: string): void {
     if (token.type === 'html_block' && /(?:\*\*|__|`|!?\[[^\]]+\]\()/.test(token.content)) {
       throw new Error('Markdown inside HTML blocks is not yet supported');
     }
-    if (token.type === 'fence' && token.info.trim().split(/\s+/)[0]?.toLowerCase() === 'mermaid') {
-      throw new Error('Mermaid diagrams are not yet supported');
+    if (isDiagram(token.type, token.info)) {
+      const lines = token.content.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+      const heading = lines[0] ?? '';
+      const edges = lines.slice(1);
+      if (token.content.length > 50_000 || !/^(?:graph|flowchart)\s+(?:LR|RL|TB|TD|BT)$/.test(heading)
+          || edges.length === 0 || edges.length > 500
+          || edges.some((line) => !/^[A-Za-z][A-Za-z0-9_]*\s*(?:-->|---)\s*[A-Za-z][A-Za-z0-9_]*$/.test(line))) {
+        throw new Error('diagram exceeds limits or uses unsupported syntax or directives');
+      }
     }
   }
+}
+
+const isDiagram = (type: string, info: string): boolean =>
+  type === 'fence' && info.trim().split(/\s+/)[0]?.toLowerCase() === 'mermaid';
+
+export function hasDiagrams(source: string): boolean {
+  return inspection.parse(source, {}).some((token) => isDiagram(token.type, token.info));
 }
 
 /** Render an isolated Markdown document without allowing authored HTML. */

@@ -1,0 +1,40 @@
+import mermaid from 'mermaid';
+import DOMPurify from 'dompurify';
+
+mermaid.initialize({
+  startOnLoad: false,
+  securityLevel: 'strict',
+  maxTextSize: 50_000,
+  maxEdges: 500,
+  suppressErrorRendering: true,
+  flowchart: { htmlLabels: false },
+});
+
+const blocks = document.querySelectorAll('pre > code.language-mermaid');
+for (const [index, block] of [...blocks].entries()) {
+  const source = block.textContent ?? '';
+  const pre = block.parentElement;
+  if (!pre) continue;
+  try {
+    const result = await mermaid.render(`bijux-diagram-${index}`, source);
+    const clean = DOMPurify.sanitize(result.svg, {
+      USE_PROFILES: { svg: true, svgFilters: true },
+      FORBID_TAGS: ['foreignObject', 'image', 'use', 'script'],
+    });
+    const template = document.createElement('template');
+    template.innerHTML = clean;
+    const svg = template.content.querySelector('svg');
+    if (!svg) throw new Error('diagram output is empty');
+    const figure = document.createElement('figure');
+    figure.setAttribute('aria-label', 'Diagram');
+    figure.className = 'diagram-preview';
+    figure.append(svg);
+    pre.before(figure);
+    pre.dataset.bijuxDiagramStatus = 'rendered';
+  } catch {
+    pre.dataset.bijuxDiagramStatus = 'error';
+    const message = document.createElement('p');
+    message.textContent = 'Diagram could not be rendered. Its source follows.';
+    pre.before(message);
+  }
+}

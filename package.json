@@ -10,7 +10,7 @@
     "packages/cli"
   ],
   "scripts": {
-    "build": "tsc -b",
+    "build": "node tooling/build.ts",
     "test": "node --test artifacts/build/tests/render.test.js artifacts/build/tests/source-policy.test.js",
     "test:browser": "playwright test",
     "check:source": "node artifacts/build/tooling/source-policy.js"
@@ -20,6 +20,8 @@
     "@types/markdown-it": "14.1.2",
     "@types/node": "24.10.1",
     "@types/sanitize-html": "2.16.2",
+    "esbuild": "0.28.2",
+    "type-fest": "4.41.0",
     "typescript": "5.9.3"
   }
 }
