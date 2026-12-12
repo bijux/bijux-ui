@@ -20,6 +20,8 @@ The generated pages include a small native CSS theme and a skip link. Front matt
 
 Each page links to a generated, script-free index of discovered pages. Labels use front-matter titles, then the first level-one heading, then the source path. This deterministic source-tree ordering is an initial discovery mechanism; configured navigation, search and legacy shell behavior are not yet supported.
 
+Site builds reject recognized content-tab and admonition directives instead of presenting them as ordinary prose. This check is deliberately partial and does not detect every unsupported Markdown extension; syntax shown inside code remains literal.
+
 Browser tests run separately with `npm run test:browser` after installing the Playwright Chromium, Firefox and WebKit runtimes. They exercise keyboard navigation and a narrow layout; they do not establish full accessibility or visual parity.
 
 The diagram runtime rechecks every matching code block, including authored HTML, against the same bounded syntax and page limit before rendering. Rejected blocks remain visible as source with an explanatory message.

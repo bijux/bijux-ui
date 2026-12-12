@@ -9,7 +9,11 @@ const inspection = new MarkdownIt({ html: true });
 export function validateSiteMarkdown(source: string): void {
   const tokens = inspection.parse(source, {});
   let diagrams = 0;
-  for (const token of tokens) {
+  for (const [index, token] of tokens.entries()) {
+    if (token.type === 'inline' && tokens[index - 1]?.type === 'paragraph_open') {
+      if (/^={3}\s+["']/m.test(token.content)) throw new Error('unsupported documentation extension: content tabs');
+      if (/^(?:!{3}|\?{3}\+?)\s+[A-Za-z][\w-]*/m.test(token.content)) throw new Error('unsupported documentation extension: admonitions');
+    }
     if (token.type === 'html_block' && /(?:\*\*|__|`|!?\[[^\]]+\]\()/.test(token.content)) {
       throw new Error('Markdown inside HTML blocks is not yet supported');
     }
