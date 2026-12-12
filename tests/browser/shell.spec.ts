@@ -76,6 +76,10 @@ test('local images load from the generated site', async ({ page }) => {
 });
 
 test('renders a diagram and retains its source', async ({ page }) => {
+  const externalRequests: string[] = [];
+  page.on('request', (request) => {
+    if (/^https?:/i.test(request.url()) && new URL(request.url()).origin !== new URL(pageUrl).origin) externalRequests.push(request.url());
+  });
   await page.goto(`${pageUrl}guide/`);
   await expect(page.locator('pre[data-bijux-diagram-status="rendered"]')).toBeVisible();
   await expect(page.locator('.diagram-preview svg')).toBeVisible();
@@ -83,6 +87,7 @@ test('renders a diagram and retains its source', async ({ page }) => {
   await expect(page.locator('.diagram-preview svg')).toContainText('B');
   await expect(page.locator('pre code.language-mermaid')).toContainText('A --> B');
   await expect(page.locator('.diagram-preview script, .diagram-preview foreignObject')).toHaveCount(0);
+  expect(externalRequests).toEqual([]);
 });
 
 test('keeps diagram source readable when the runtime is unavailable', async ({ page }) => {
