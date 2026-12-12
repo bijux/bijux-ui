@@ -2,6 +2,12 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#44](https://github.com/bijux/bijux-ui/pull/44) — shared document compilation
+
+- Compile Markdown once for site rendering, validation and inspection.
+- Expose source-located headings, selected blocks and Markdown link and image references.
+- Preserve existing admission and sanitized output for supported documents.
+
 ### [#43](https://github.com/bijux/bijux-ui/pull/43) — documentation scope inspection
 
 - Identify literal legacy exclusions while leaving unsupported publication rules unresolved.
