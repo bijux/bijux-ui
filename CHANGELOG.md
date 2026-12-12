@@ -2,6 +2,12 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#37](https://github.com/bijux/bijux-ui/pull/37) — literal diagram placeholders
+
+- Support standalone flowchart nodes and bounded angle-bracket placeholders in quoted labels.
+- Restore placeholder text after SVG sanitization and preserve verified wrapped-label boundaries.
+- Check rendered text, source fallback and local-only behavior across three browser engines.
+
 ### [#36](https://github.com/bijux/bijux-ui/pull/36) — core module boundaries
 
 - Group core modules by configuration, content, rendering, navigation and verification responsibility.
