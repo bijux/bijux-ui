@@ -167,7 +167,44 @@ test('checks same-page anchors and refuses unsupported local links', async () =>
   await writeFile(file, '# Example\n\n[Missing](#missing)\n');
   await assert.rejects(buildSite(project, 'artifacts/missing'), /missing anchor/);
   await writeFile(file, '# Example\n\n[Other](other.md)\n');
-  await assert.rejects(buildSite(project, 'artifacts/unsupported'), /unsupported link/);
+  await assert.rejects(buildSite(project, 'artifacts/unsupported'), /missing or unsupported local page/);
+});
+
+test('builds nested pages and resolves cross-page links and anchors', async () => {
+  const project = await fixture();
+  await mkdir(resolve(project, 'docs/guide'));
+  await writeFile(resolve(project, 'docs/index.md'), '# Home\n\n[Guide](guide/index.md#details)\n');
+  await writeFile(resolve(project, 'docs/guide/index.md'), '# Guide\n\n## Details\n\n[Home](../index.md)\n');
+  await buildSite(project, 'artifacts/site');
+  await checkSite(project, 'artifacts/site');
+  const home = await readFile(resolve(project, 'artifacts/site/index.html'), 'utf8');
+  const guide = await readFile(resolve(project, 'artifacts/site/guide/index.html'), 'utf8');
+  assert.match(home, /href="guide\/#details"/);
+  assert.match(guide, /href="\.\.\/"/);
+  assert.match(guide, /href="\.\.\/theme\.css"/);
+  await writeFile(resolve(project, 'docs/index.md'), '# Home\n\n[Guide](guide/index.md#missing)\n');
+  await assert.rejects(buildSite(project, 'artifacts/missing-anchor'), /missing anchor/);
+  await writeFile(resolve(project, 'docs/index.md'), '# Home\n\n[Guide](guide/index.md#details)\n');
+  await writeFile(resolve(project, 'docs/guide/index.md'), '# Changed\n');
+  await assert.rejects(checkSite(project, 'artifacts/site'), /missing anchor|stale/);
+});
+
+test('refuses colliding routes, traversal links and unexpected output', async () => {
+  const project = await fixture();
+  await mkdir(resolve(project, 'docs/guide'));
+  await writeFile(resolve(project, 'docs/guide.md'), '# Guide\n');
+  await writeFile(resolve(project, 'docs/guide/index.md'), '# Other guide\n');
+  await assert.rejects(buildSite(project, 'artifacts/collision'), /duplicate documentation route/);
+  const separate = await fixture();
+  await writeFile(resolve(separate, 'docs/index.md'), '# Home\n\n[Outside](../outside.md)\n');
+  await assert.rejects(buildSite(separate, 'artifacts/traversal'), /link leaves source/);
+  await writeFile(resolve(separate, 'docs/index.md'), '# Home\n');
+  await buildSite(separate, 'artifacts/site');
+  await writeFile(resolve(separate, 'artifacts/site/extra.html'), 'stale');
+  await assert.rejects(checkSite(separate, 'artifacts/site'), /unexpected files/);
+  const linked = await fixture();
+  await symlink(resolve(linked, 'docs/index.md'), resolve(linked, 'docs/linked.md'));
+  await assert.rejects(buildSite(linked, 'artifacts/site'), /symlink in documentation source/);
 });
 
 test('rejects known unsupported features before creating site output', async () => {
