@@ -1,4 +1,4 @@
-const characters = '[\\p{L}\\p{N} ,._:/()?\\-]';
+const characters = '[\\p{L}\\p{N} ,._:/()?+\\-]';
 const quoted = `"${characters}{1,200}"`;
 const plain = `${characters}{1,200}`;
 const node = `[A-Za-z][A-Za-z0-9_]*(?:\\[(?:${quoted}|${plain})\\]|\\{${quoted}\\})?`;

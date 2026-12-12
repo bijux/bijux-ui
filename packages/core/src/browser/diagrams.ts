@@ -1,6 +1,7 @@
 import mermaid from 'mermaid';
 import DOMPurify from 'dompurify';
 import { isAdmittedDiagram } from '../diagram-syntax.js';
+import { restoreLabelSpacing } from './label-spacing.js';
 
 mermaid.initialize({
   startOnLoad: false,
@@ -33,6 +34,7 @@ for (const [index, block] of [...blocks].entries()) {
     template.innerHTML = clean;
     const svg = template.content.querySelector('svg');
     if (!svg) throw new Error('diagram output is empty');
+    restoreLabelSpacing(svg, source);
     const figure = document.createElement('figure');
     figure.setAttribute('aria-label', 'Diagram');
     figure.className = 'diagram-preview';

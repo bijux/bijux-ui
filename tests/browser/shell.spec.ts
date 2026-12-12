@@ -15,18 +15,20 @@ test.beforeAll(async () => {
   await mkdir(resolve(project, 'docs/guide'));
   await mkdir(resolve(project, 'docs/unsafe'));
   await mkdir(resolve(project, 'docs/notes'));
+  await mkdir(resolve(project, 'docs/unverified'));
   await mkdir(resolve(project, 'docs/images'));
   await writeFile(resolve(project, 'docs/images/dot.png'), Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64'));
   await writeFile(resolve(project, 'docs/index.md'), '# Example\n\n[Jump](#details)\n\n[Guide](/preview/guide/#section)\n\n![Dot](/preview/images/dot.png)\n\n## Details\n\n```\n' + 'x'.repeat(200) + '\n```\n');
-  await writeFile(resolve(project, 'docs/guide/index.md'), '# Guide\n\n## Section\n\n[Home](../index.md)\n\n```mermaid\nflowchart LR\nA --> B\n```\n\n```mermaid\nflowchart LR\nSource["source release"] --> Capture["captured identity"]\nCapture -. "trace backward" .-> Source\n```\n\n```mermaid\nflowchart LR\nContext["pollen and aDNA"] -. interpreted separately .-> Point[Nordic evidens]\nPoint --> Needed{"Ready?"}\nNeeded -->|yes| Region[RAÄ Sweden]\n```\n');
+  await writeFile(resolve(project, 'docs/guide/index.md'), '# Guide\n\n## Section\n\n[Home](../index.md)\n\n```mermaid\nflowchart LR\nA --> B\n```\n\n```mermaid\nflowchart LR\nSource["source release"] --> Capture["captured identity"]\nCapture -. "trace backward" .-> Source\n```\n\n```mermaid\nflowchart LR\nContext["pollen and aDNA"] -. interpreted separately .-> Point[Nordic evidens]\nPoint --> Needed{"Ready?"}\nNeeded -->|yes| Region[RAÄ Sweden + evidence from northern monitoring]\n```\n');
   const untrusted = '<pre><code class="language-mermaid">flowchart LR\nX --&gt; Y\nclick X "https://example.invalid"</code></pre>\n\n';
   const overLimit = '<pre><code class="language-mermaid">flowchart LR\nL --&gt; R</code></pre>\n';
   await writeFile(resolve(project, 'docs/unsafe/index.md'), '# Diagram admission\n\n```mermaid\nflowchart LR\nA --> B\n```\n\n' + untrusted.repeat(19) + overLimit);
   await writeFile(resolve(project, 'docs/notes/index.md'), '# Notes\n\nA cited claim[^source].\n\n[^source]: Source detail.\n');
+  await writeFile(resolve(project, 'docs/unverified/index.md'), '# Wrapped label\n\n```mermaid\nflowchart LR\nA["alpha  beta gamma delta epsilon zeta eta theta iota"] --> B\n```\n');
   await buildSite(project, 'artifacts/site');
   await checkSite(project, 'artifacts/site');
   const site = resolve(project, 'artifacts/site');
-  const routes = new Map([['/preview/', 'index.html'], ['/preview/guide/', 'guide/index.html'], ['/preview/unsafe/', 'unsafe/index.html'], ['/preview/notes/', 'notes/index.html'], ['/preview/site-index.html', 'site-index.html'], ['/preview/theme.css', 'theme.css'], ['/preview/diagram-runtime.js', 'diagram-runtime.js'], ['/preview/images/dot.png', 'images/dot.png']]);
+  const routes = new Map([['/preview/', 'index.html'], ['/preview/guide/', 'guide/index.html'], ['/preview/unsafe/', 'unsafe/index.html'], ['/preview/notes/', 'notes/index.html'], ['/preview/unverified/', 'unverified/index.html'], ['/preview/site-index.html', 'site-index.html'], ['/preview/theme.css', 'theme.css'], ['/preview/diagram-runtime.js', 'diagram-runtime.js'], ['/preview/images/dot.png', 'images/dot.png']]);
   server = createServer((request, response) => {
     const file = routes.get(request.url ?? '');
     if (!file) { response.writeHead(404).end(); return; }
@@ -129,9 +131,17 @@ test('renders a diagram and retains its source', async ({ page }) => {
   for (const label of ['source release', 'captured identity', 'trace backward']) {
     await expect(page.locator('.diagram-preview svg').nth(1).locator('text').filter({ hasText: label })).toHaveCount(1);
   }
-  for (const label of ['pollen and aDNA', 'interpreted separately', 'Nordic evidens', 'Ready?', 'yes', 'RAÄ Sweden']) {
+  for (const label of ['pollen and aDNA', 'interpreted separately', 'Nordic evidens', 'Ready?', 'yes', 'RAÄ Sweden + evidence from northern monitoring']) {
     await expect(page.locator('.diagram-preview svg').last().locator('text').filter({ hasText: label })).toHaveCount(1);
   }
+  const diagram = page.locator('.diagram-preview').last();
+  const wrapped = diagram.locator('svg text').filter({ hasText: 'RAÄ Sweden + evidence from northern monitoring' });
+  expect(await wrapped.ariaSnapshot()).toContain('RAÄ Sweden + evidence from northern monitoring');
+  await expect(wrapped.locator('[data-bijux-label-space]').first()).toHaveCount(1);
+  const withSpace = await diagram.screenshot({ animations: 'disabled' });
+  await wrapped.locator('[data-bijux-label-space]').evaluateAll((elements) => elements.forEach((element) => element.remove()));
+  const withoutSpace = await diagram.screenshot({ animations: 'disabled' });
+  expect(withSpace.equals(withoutSpace)).toBe(true);
   await expect(page.locator('pre code.language-mermaid').first()).toContainText('A --> B');
   await expect(page.locator('.diagram-preview script, .diagram-preview foreignObject')).toHaveCount(0);
   expect(externalRequests).toEqual([]);
@@ -142,6 +152,13 @@ test('keeps diagram source readable when the runtime is unavailable', async ({ p
   await page.goto(`${pageUrl}guide/`);
   await expect(page.locator('pre code.language-mermaid').first()).toBeVisible();
   await expect(page.locator('pre code.language-mermaid').first()).toContainText('A --> B');
+  await expect(page.locator('.diagram-preview')).toHaveCount(0);
+});
+
+test('preserves source if a wrapped label cannot be verified', async ({ page }) => {
+  await page.goto(`${pageUrl}unverified/`);
+  await expect(page.locator('pre[data-bijux-diagram-status="error"]')).toBeVisible();
+  await expect(page.locator('pre code.language-mermaid')).toContainText('alpha  beta');
   await expect(page.locator('.diagram-preview')).toHaveCount(0);
 });
 
