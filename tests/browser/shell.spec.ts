@@ -69,10 +69,13 @@ test('narrow layouts keep long code inside the viewport', async ({ page }) => {
 
 test('ordinary links navigate between generated pages and support back', async ({ page }) => {
   await page.goto(pageUrl);
+  await expect(page).toHaveTitle('Example');
   await page.getByRole('link', { name: 'Guide' }).click();
+  await expect(page).toHaveTitle('Guide');
   await expect(page).toHaveURL(/\/guide\/#section$/);
   await expect(page.getByRole('heading', { name: 'Section' })).toBeVisible();
   await page.goBack();
+  await expect(page).toHaveTitle('Example');
   await expect(page.getByRole('heading', { name: 'Example' })).toBeVisible();
 });
 

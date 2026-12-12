@@ -20,7 +20,7 @@ const escapeHtml = (value: string): string => value.replaceAll('&', '&amp;').rep
 
 function page(markdown: string, title: string, metadata: Metadata, stylesheet: string, basePath: string, script: string | undefined): string {
   const safeTitle = escapeHtml(title);
-  const pageTitle = escapeHtml(metadata.title ?? title);
+  const pageTitle = escapeHtml(metadata.title ?? firstHeading(markdown) ?? title);
   const fields = (['description', 'audience', 'type', 'status', 'owner', 'last_reviewed'] as const)
     .map((key) => metadata[key] === undefined ? '' : `<meta name="bijux:${key}" content="${escapeHtml(metadata[key])}">`).join('');
   const runtime = script === undefined ? '' : `<script type="module" src="${script}"></script>`;

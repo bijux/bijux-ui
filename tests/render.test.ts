@@ -131,7 +131,7 @@ test('validates and escapes a package title and detects configuration changes', 
   await writeFile(manifest, JSON.stringify({ bijux: { docs: { title: '<Research & docs>' } } }));
   await buildSite(project, 'artifacts/site');
   const html = await readFile(resolve(project, 'artifacts/site/index.html'), 'utf8');
-  assert.match(html, /<title>&lt;Research &amp; docs&gt;<\/title>/);
+  assert.match(html, /<header class="site-header">&lt;Research &amp; docs&gt;<\/header>/);
   await checkSite(project, 'artifacts/site');
   await writeFile(manifest, JSON.stringify({ bijux: { docs: { title: 'Changed' } } }));
   await assert.rejects(checkSite(project, 'artifacts/site'), /stale/);
@@ -167,7 +167,7 @@ test('reads one TOML authority and rejects ambiguity and duplicate keys', async 
     await writeFile(resolve(project, file), `[${section}]\ntitle = "Research"\n`);
     await buildSite(project, 'artifacts/site');
     await checkSite(project, 'artifacts/site');
-    assert.match(await readFile(resolve(project, 'artifacts/site/index.html'), 'utf8'), /<title>Research<\/title>/);
+    assert.match(await readFile(resolve(project, 'artifacts/site/index.html'), 'utf8'), /<header class="site-header">Research<\/header>/);
     await writeFile(resolve(project, 'package.json'), JSON.stringify({ bijux: { docs: { title: 'Conflicting' } } }));
     await assert.rejects(buildSite(project, 'artifacts/ambiguous'), /multiple documentation authorities/);
   }
@@ -429,4 +429,17 @@ test('preserves supported front matter and rejects ambiguous or unsupported meta
   }
   await writeFile(file, '---\ntitle: Missing close\n');
   await assert.rejects(buildSite(project, 'artifacts/invalid'), /unterminated/);
+});
+
+test('uses page headings for document titles when front matter has no title', async () => {
+  const project = await fixture();
+  await writeFile(resolve(project, 'bijux.toml'), '[docs]\ntitle = "Example site"\n');
+  await writeFile(resolve(project, 'docs/index.md'), '# A & B\n');
+  await writeFile(resolve(project, 'docs/explicit.md'), '---\ntitle: Explicit\n---\n# Different heading\n');
+  await writeFile(resolve(project, 'docs/untitled.md'), 'Text without a heading.\n');
+  await buildSite(project, 'artifacts/site');
+  await checkSite(project, 'artifacts/site');
+  assert.match(await readFile(resolve(project, 'artifacts/site/index.html'), 'utf8'), /<title>A &amp; B<\/title>/);
+  assert.match(await readFile(resolve(project, 'artifacts/site/explicit/index.html'), 'utf8'), /<title>Explicit<\/title>/);
+  assert.match(await readFile(resolve(project, 'artifacts/site/untitled/index.html'), 'utf8'), /<title>Example site<\/title>/);
 });
