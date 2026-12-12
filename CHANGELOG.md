@@ -2,6 +2,12 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#43](https://github.com/bijux/bijux-ui/pull/43) — documentation scope inspection
+
+- Identify literal legacy exclusions while leaving unsupported publication rules unresolved.
+- Report navigation targets that are missing or excluded from the source tree.
+- Hash and inspect the same captured document bytes.
+
 ### [#42](https://github.com/bijux/bijux-ui/pull/42) — MkDocs migration analysis
 
 - Analyze inherited configuration as data and report effective field origins and source hashes.
