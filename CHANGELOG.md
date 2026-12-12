@@ -2,6 +2,12 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#22](https://github.com/bijux/bijux-ui/pull/22) — diagram browser admission
+
+- Apply the same bounded syntax check before browser diagram rendering.
+- Preserve rejected or excess code blocks as readable source with an explanation.
+- Exercise authored HTML and the page limit in three browser engines.
+
 ### [#21](https://github.com/bijux/bijux-ui/pull/21) — build attempt integrity
 
 - Reject stale output after a failed build attempt while preserving existing site files.
