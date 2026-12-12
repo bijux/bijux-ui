@@ -21,7 +21,7 @@ export function searchIndex(pages: SearchPage[]): string {
     const directory = posix.dirname(page.output);
     return { title: page.label, href: directory === '.' ? './' : `${directory}/`, text: text.join('').replace(/\s+/g, ' ').trim() };
   });
-  const result = JSON.stringify(entries) + '\n';
+  const result = JSON.stringify(entries).replaceAll('&', '\\u0026').replaceAll('<', '\\u003c').replaceAll('>', '\\u003e') + '\n';
   if (Buffer.byteLength(result, 'utf8') > 26_214_400) throw new Error('search index exceeds size limit');
   return result;
 }
