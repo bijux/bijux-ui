@@ -7,6 +7,7 @@ const markdown = new MarkdownIt({ html: false, linkify: false, typographer: fals
 export function renderMarkdown(source: string): string {
   const tokens = markdown.parse(source, {});
   const slugger = new GithubSlugger();
+  slugger.slug('bijux-main-content');
   for (let index = 0; index < tokens.length; index += 1) {
     const token = tokens[index];
     if (token?.type !== 'heading_open') continue;

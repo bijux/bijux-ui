@@ -1,0 +1,30 @@
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, sans-serif;
+  line-height: 1.6;
+  color: #172334;
+  background: #f7f9fc;
+}
+
+body { margin: 0; }
+
+.site-header {
+  padding: 1rem max(1.25rem, calc((100% - 68rem) / 2));
+  color: #fff;
+  background: #17345b;
+  font-weight: 700;
+}
+
+main { max-width: 68rem; margin: 0 auto; padding: 2rem 1.25rem; overflow-wrap: anywhere; }
+a { color: #14539b; }
+pre { overflow-x: auto; padding: 1rem; background: #e8edf5; border-radius: 0.4rem; }
+:focus-visible { outline: 3px solid #d27b00; outline-offset: 3px; }
+.skip-link { position: absolute; left: 1rem; top: -5rem; padding: 0.5rem; background: #fff; }
+.skip-link:focus { top: 0.5rem; z-index: 1; }
+
+@media (prefers-color-scheme: dark) {
+  :root { color: #ecf1f8; background: #151d29; }
+  a { color: #a7ceff; }
+  pre { background: #263345; }
+  .skip-link { color: #101927; }
+}

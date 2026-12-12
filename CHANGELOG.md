@@ -2,6 +2,11 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#5](https://github.com/bijux/bijux-ui/pull/5) — documentation theme and shell
+
+- Add a native CSS theme, semantic page shell and skip link.
+- Check the generated stylesheet against the build receipt; browser and accessibility qualification remain open.
+
 ### [#4](https://github.com/bijux/bijux-ui/pull/4) — heading anchors and link checks
 
 - Generate stable, unique heading anchors and check same-page destinations.
