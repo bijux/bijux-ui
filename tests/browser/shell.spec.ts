@@ -14,6 +14,7 @@ test.beforeAll(async () => {
   await mkdir(resolve(project, 'docs'));
   await mkdir(resolve(project, 'docs/guide'));
   await mkdir(resolve(project, 'docs/unsafe'));
+  await mkdir(resolve(project, 'docs/notes'));
   await mkdir(resolve(project, 'docs/images'));
   await writeFile(resolve(project, 'docs/images/dot.png'), Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64'));
   await writeFile(resolve(project, 'docs/index.md'), '# Example\n\n[Jump](#details)\n\n[Guide](/preview/guide/#section)\n\n![Dot](/preview/images/dot.png)\n\n## Details\n\n```\n' + 'x'.repeat(200) + '\n```\n');
@@ -21,10 +22,11 @@ test.beforeAll(async () => {
   const untrusted = '<pre><code class="language-mermaid">flowchart LR\nX --&gt; Y\nclick X "https://example.invalid"</code></pre>\n\n';
   const overLimit = '<pre><code class="language-mermaid">flowchart LR\nL --&gt; R</code></pre>\n';
   await writeFile(resolve(project, 'docs/unsafe/index.md'), '# Diagram admission\n\n```mermaid\nflowchart LR\nA --> B\n```\n\n' + untrusted.repeat(19) + overLimit);
+  await writeFile(resolve(project, 'docs/notes/index.md'), '# Notes\n\nA cited claim[^source].\n\n[^source]: Source detail.\n');
   await buildSite(project, 'artifacts/site');
   await checkSite(project, 'artifacts/site');
   const site = resolve(project, 'artifacts/site');
-  const routes = new Map([['/preview/', 'index.html'], ['/preview/guide/', 'guide/index.html'], ['/preview/unsafe/', 'unsafe/index.html'], ['/preview/site-index.html', 'site-index.html'], ['/preview/theme.css', 'theme.css'], ['/preview/diagram-runtime.js', 'diagram-runtime.js'], ['/preview/images/dot.png', 'images/dot.png']]);
+  const routes = new Map([['/preview/', 'index.html'], ['/preview/guide/', 'guide/index.html'], ['/preview/unsafe/', 'unsafe/index.html'], ['/preview/notes/', 'notes/index.html'], ['/preview/site-index.html', 'site-index.html'], ['/preview/theme.css', 'theme.css'], ['/preview/diagram-runtime.js', 'diagram-runtime.js'], ['/preview/images/dot.png', 'images/dot.png']]);
   server = createServer((request, response) => {
     const file = routes.get(request.url ?? '');
     if (!file) { response.writeHead(404).end(); return; }
@@ -94,6 +96,23 @@ test('local images load from the generated site', async ({ page }) => {
   const image = page.getByRole('img', { name: 'Dot' });
   await expect(image).toBeVisible();
   await expect.poll(() => image.evaluate((element: HTMLImageElement) => element.naturalWidth)).toBe(1);
+});
+
+test('footnote references and backlinks navigate within the page', async ({ page }, testInfo) => {
+  const tab = testInfo.project.name === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
+  await page.goto(`${pageUrl}notes/`);
+  for (let count = 0; count < 4; count += 1) await page.keyboard.press(tab);
+  const reference = page.locator('a#fnref1');
+  await expect(reference).toBeFocused();
+  await expect(reference).toHaveAttribute('role', 'doc-noteref');
+  await expect(reference).toHaveAttribute('aria-label', 'Footnote 1');
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/#fn1$/);
+  await expect(page.locator('#fn1')).toContainText('Source detail.');
+  const backlink = page.locator('a.footnote-backref');
+  await expect(backlink).toHaveAttribute('aria-label', 'Back to reference 1');
+  await backlink.click();
+  await expect(page).toHaveURL(/#fnref1$/);
 });
 
 test('renders a diagram and retains its source', async ({ page }) => {
