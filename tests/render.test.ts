@@ -181,6 +181,23 @@ test('reads one TOML authority and rejects ambiguity and duplicate keys', async 
   await assert.rejects(buildSite(jsonProject, 'artifacts/oversize'), /manifest limit/);
 });
 
+test('does not silently ignore legacy MkDocs configuration', async () => {
+  const project = await fixture();
+  await writeFile(resolve(project, 'bijux.toml'), '[docs]\ntitle = "Example"\n');
+  await buildSite(project, 'artifacts/site');
+  await checkSite(project, 'artifacts/site');
+  const legacy = resolve(project, 'mkdocs.yml');
+  await writeFile(legacy, 'site_name: Legacy\nplugins:\n  - search\n');
+  await assert.rejects(checkSite(project, 'artifacts/site'), /MkDocs configuration.*not supported/);
+  await assert.rejects(buildSite(project, 'artifacts/legacy'), /MkDocs configuration.*not supported/);
+  await rm(legacy);
+  await writeFile(resolve(project, 'mkdocs.yaml'), 'site_name: Legacy\n');
+  await assert.rejects(buildSite(project, 'artifacts/legacy-yaml'), /MkDocs configuration.*not supported/);
+  await rm(resolve(project, 'mkdocs.yaml'));
+  await symlink(resolve(project, 'docs/index.md'), legacy);
+  await assert.rejects(buildSite(project, 'artifacts/legacy-link'), /MkDocs configuration.*not supported/);
+});
+
 test('uses a configured source and binds its identity to the receipt', async () => {
   const project = await fixture();
   await mkdir(resolve(project, 'manual'));
