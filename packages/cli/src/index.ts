@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { readFile } from 'node:fs/promises';
-import { buildSite, checkSite, inspectProject, renderMarkdown } from '@bijux/ui-core';
+import { analyzeLegacyConfiguration, buildSite, checkSite, inspectProject, renderMarkdown } from '@bijux/ui-core';
 
 async function main(args: string[]): Promise<void> {
   if (args.length === 1 && args[0] === '--version') {
@@ -24,13 +24,20 @@ async function main(args: string[]): Promise<void> {
     if (result.diagnostics.length) process.exitCode = 1;
     return;
   }
+  if (args.length === 4 && args[0] === 'migrate' && args[1] === '--dry-run' && args[2] === '--project' && args[3]) {
+    const result = await analyzeLegacyConfiguration(args[3]);
+    process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
+    process.stderr.write('Legacy configuration analysis is incomplete; no files were changed.\n');
+    process.exitCode = 1;
+    return;
+  }
   if (args.length === 5 && (args[0] === 'build' || args[0] === 'check')
       && args[1] === '--project' && args[2]
       && args[3] === (args[0] === 'build' ? '--output' : '--site') && args[4]) {
     await (args[0] === 'build' ? buildSite : checkSite)(args[2], args[4]);
     return;
   }
-  throw new Error('Usage: bijux-ui --version | render <file> | inspect --project <dir> --source <dir> | build --project <dir> --output <dir> | check --project <dir> --site <dir>');
+  throw new Error('Usage: bijux-ui --version | render <file> | inspect --project <dir> --source <dir> | migrate --dry-run --project <dir> | build --project <dir> --output <dir> | check --project <dir> --site <dir>');
 }
 
 main(process.argv.slice(2)).catch((error: unknown) => {

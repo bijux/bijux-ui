@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { test } from 'node:test';
-import { buildSite, checkSite, inspectProject, renderMarkdown } from '@bijux/ui-core';
+import { analyzeLegacyConfiguration, buildSite, checkSite, inspectProject, renderMarkdown } from '@bijux/ui-core';
 
 test('renders Markdown and escapes raw HTML', () => {
   const result = renderMarkdown('# Hello\n\n<script>alert(1)</script>\n');
@@ -91,6 +91,40 @@ test('reference inspection binds results to a clean requested revision', async (
   assert.notEqual(run('0'.repeat(40)).status, 0);
   await writeFile(resolve(project, 'docs/index.md'), '# Modified\n');
   assert.notEqual(run(revision).status, 0);
+});
+
+test('legacy analysis merges inherited data without executing tags or modifying files', async () => {
+  const project = await fixture();
+  const shared = 'site_name: Parent\nextra:\n  group:\n    retained: yes\n    changed: old\n  other:\n    retained: yes\nplugins: [search, autorefs]\n';
+  const child = 'INHERIT: mkdocs.shared.yml\nsite_name: Child\ndocs_dir: docs\nextra:\n  group:\n    changed: new\n  other: {}\nplugins: [redirects]\nsite_url: !ENV [SITE_URL, https://example.invalid/]\n';
+  await writeFile(resolve(project, 'mkdocs.shared.yml'), shared);
+  await writeFile(resolve(project, 'mkdocs.yml'), child);
+  const report = await analyzeLegacyConfiguration(project);
+  assert.deepEqual(report.proposal, { title: 'Child', source: 'docs' });
+  assert.deepEqual(report.sources.map((item) => item.path), ['mkdocs.shared.yml', 'mkdocs.yml']);
+  assert.equal(report.fields.find((item) => item.path === '/extra/group/retained')?.origin, 'mkdocs.shared.yml');
+  assert.equal(report.fields.find((item) => item.path === '/extra/group/changed')?.value, 'new');
+  assert.equal(report.fields.find((item) => item.path === '/extra/other/retained')?.origin, 'mkdocs.shared.yml');
+  assert.deepEqual(report.fields.find((item) => item.path === '/plugins')?.value, ['redirects']);
+  assert.deepEqual(report.fields.find((item) => item.path === '/site_url')?.value, { '$environment': ['SITE_URL', 'https://example.invalid/'] });
+  assert.equal(report.ready, false);
+  assert.deepEqual(await analyzeLegacyConfiguration(project), report);
+  assert.equal(await readFile(resolve(project, 'mkdocs.yml'), 'utf8'), child);
+  const cli = spawnSync(process.execPath, ['packages/cli/dist/index.js', 'migrate', '--dry-run', '--project', project], { encoding: 'utf8' });
+  assert.equal(cli.status, 1);
+  assert.deepEqual(JSON.parse(cli.stdout), report);
+  await assert.rejects(buildSite(project, 'artifacts/site'), /MkDocs configuration.*not supported/);
+  await writeFile(resolve(project, 'mkdocs.shared.yml'), 'INHERIT: mkdocs.yml\n');
+  await assert.rejects(analyzeLegacyConfiguration(project), /cycle/);
+  await writeFile(resolve(project, 'mkdocs.shared.yml'), 'bad: !!python/object/apply:os.system ["touch /tmp/never"]\n');
+  await assert.rejects(analyzeLegacyConfiguration(project), /unsupported YAML tag/);
+  await writeFile(resolve(project, 'mkdocs.shared.yml'), 'item: &value test\nother: *value\n');
+  await assert.rejects(analyzeLegacyConfiguration(project), /aliases/);
+  await writeFile(resolve(project, 'mkdocs.shared.yml'), 'same: one\nsame: two\n');
+  await assert.rejects(analyzeLegacyConfiguration(project), /invalid YAML/);
+  await rm(resolve(project, 'mkdocs.shared.yml'));
+  await symlink('docs/index.md', resolve(project, 'mkdocs.shared.yml'));
+  await assert.rejects(analyzeLegacyConfiguration(project), /without symlinks/);
 });
 
 test('builds a site and rejects stale or altered output', async () => {

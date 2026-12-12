@@ -2,6 +2,12 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#42](https://github.com/bijux/bijux-ui/pull/42) — MkDocs migration analysis
+
+- Analyze inherited configuration as data and report effective field origins and source hashes.
+- Propose native title and source settings while retaining all other settings as pending.
+- Reject unsupported tags, aliases and unsafe inheritance paths without executing hooks.
+
 ### [#41](https://github.com/bijux/bijux-ui/pull/41) — documentation corpus inspection
 
 - Inspect documentation inputs and configuration with stable hashes and source-located diagnostics.
