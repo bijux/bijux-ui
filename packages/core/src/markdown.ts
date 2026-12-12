@@ -4,8 +4,35 @@ import GithubSlugger from 'github-slugger';
 import { admitHtml } from './safe-html.js';
 import { isAdmittedDiagram } from './diagram-syntax.js';
 
-const markdown = new MarkdownIt({ html: false, linkify: false, typographer: false }).use(footnote);
-const inspection = new MarkdownIt({ html: true }).use(footnote);
+function addFootnotes(engine: MarkdownIt): MarkdownIt {
+  engine.use(footnote);
+  const reference = engine.renderer.rules.footnote_ref;
+  const backlink = engine.renderer.rules.footnote_anchor;
+  const section = engine.renderer.rules.footnote_block_open;
+  if (!reference || !backlink || !section) throw new Error('footnote renderer is incomplete');
+  engine.renderer.rules.footnote_ref = (tokens, index, options, env, renderer) => {
+    const id: unknown = tokens[index]?.meta?.id;
+    const subId: unknown = tokens[index]?.meta?.subId;
+    if (typeof id !== 'number' || !Number.isSafeInteger(id) || id < 0) throw new Error('invalid footnote identifier');
+    if (typeof subId !== 'number' || !Number.isSafeInteger(subId) || subId < 0) throw new Error('invalid footnote reference');
+    const occurrence = subId > 0 ? `, reference ${subId + 1}` : '';
+    return reference(tokens, index, options, env, renderer).replace('<a ', `<a role="doc-noteref" aria-label="Footnote ${id + 1}${occurrence}" `);
+  };
+  engine.renderer.rules.footnote_anchor = (tokens, index, options, env, renderer) => {
+    const id: unknown = tokens[index]?.meta?.id;
+    const subId: unknown = tokens[index]?.meta?.subId;
+    if (typeof id !== 'number' || !Number.isSafeInteger(id) || id < 0) throw new Error('invalid footnote identifier');
+    if (typeof subId !== 'number' || !Number.isSafeInteger(subId) || subId < 0) throw new Error('invalid footnote reference');
+    const occurrence = subId > 0 ? `, occurrence ${subId + 1}` : '';
+    return backlink(tokens, index, options, env, renderer).replace('<a ', `<a role="doc-backlink" aria-label="Back to reference ${id + 1}${occurrence}" `);
+  };
+  engine.renderer.rules.footnote_block_open = (tokens, index, options, env, renderer) =>
+    section(tokens, index, options, env, renderer).replace('<section class="footnotes">', '<section class="footnotes" role="doc-endnotes" aria-label="Footnotes">');
+  return engine;
+}
+
+const markdown = addFootnotes(new MarkdownIt({ html: false, linkify: false, typographer: false }));
+const inspection = addFootnotes(new MarkdownIt({ html: true }));
 /** Refuse known site features that would otherwise be rendered incorrectly. */
 export function validateSiteMarkdown(source: string): void {
   const tokens = inspection.parse(source, {});

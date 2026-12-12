@@ -104,10 +104,14 @@ test('footnote references and backlinks navigate within the page', async ({ page
   for (let count = 0; count < 4; count += 1) await page.keyboard.press(tab);
   const reference = page.locator('a#fnref1');
   await expect(reference).toBeFocused();
+  await expect(reference).toHaveAttribute('role', 'doc-noteref');
+  await expect(reference).toHaveAttribute('aria-label', 'Footnote 1');
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/#fn1$/);
   await expect(page.locator('#fn1')).toContainText('Source detail.');
-  await page.locator('a.footnote-backref').click();
+  const backlink = page.locator('a.footnote-backref');
+  await expect(backlink).toHaveAttribute('aria-label', 'Back to reference 1');
+  await backlink.click();
   await expect(page).toHaveURL(/#fnref1$/);
 });
 

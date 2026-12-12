@@ -224,6 +224,11 @@ test('renders repeated footnotes with working references and rejects conflicting
   assert.match(html, /href="#fn1" id="fnref1:1"/);
   assert.match(html, /id="fn1" class="footnote-item"/);
   assert.match(html, /href="#fnref1:1"/);
+  assert.match(html, /role="doc-noteref" aria-label="Footnote 1"/);
+  assert.match(html, /role="doc-noteref" aria-label="Footnote 1, reference 2"/);
+  assert.match(html, /role="doc-endnotes" aria-label="Footnotes"/);
+  assert.match(html, /role="doc-backlink" aria-label="Back to reference 1"/);
+  assert.match(html, /role="doc-backlink" aria-label="Back to reference 1, occurrence 2"/);
   await writeFile(file, '# fn1\n\nText[^note].\n\n[^note]: A note.\n');
   await assert.rejects(buildSite(project, 'artifacts/collision'), /duplicate id/);
   await writeFile(file, '# Example\n\nText[^note].\n\n[^note]: <script>alert(1)</script>\n');
@@ -300,6 +305,7 @@ test('rejects known unsupported features before creating site output', async () 
     ['# Example\n\n<script>alert(1)</script>\n', /unsafe markup/],
     ['# Example\n\n<span onclick="alert(1)">text</span>\n', /unsafe markup/],
     ['# Example\n\n<a href="javascript:alert(1)">text</a>\n', /unsafe markup/],
+    ['# Example\n\n<a role="button">text</a>\n', /unsafe markup/],
     ['# Example\n\n<div>**Markdown**</div>\n', /Markdown inside HTML/],
     ['# Example\n\n=== "Python"\n\n    print("hello")\n', /unsupported documentation extension: content tabs/],
     ['# Example\n\n???+ note "Details"\n\n    Text\n', /unsupported documentation extension: admonitions/],

@@ -4,7 +4,7 @@ Repository changes are recorded by pull request, newest merge first.
 
 ### [#25](https://github.com/bijux/bijux-ui/pull/25) — Markdown footnotes
 
-- Render footnotes with repeated references and backlinks.
+- Render footnotes with repeated references, labelled backlinks and document roles.
 - Reject conflicting IDs and unsafe authored HTML within notes.
 - Exercise footnote navigation across three browser engines.
 
