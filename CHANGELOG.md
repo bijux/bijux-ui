@@ -2,6 +2,12 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#30](https://github.com/bijux/bijux-ui/pull/30) — descriptive page titles
+
+- Use a page's first level-one heading as its browser title when front matter has no title.
+- Keep explicit titles authoritative and fall back to the site title when no heading exists.
+- Check title changes during navigation across three browser engines.
+
 ### [#29](https://github.com/bijux/bijux-ui/pull/29) — wrapped diagram label spacing
 
 - Preserve source-verified word boundaries in wrapped SVG accessibility text.
