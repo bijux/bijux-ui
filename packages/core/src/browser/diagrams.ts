@@ -7,7 +7,7 @@ mermaid.initialize({
   maxTextSize: 50_000,
   maxEdges: 500,
   suppressErrorRendering: true,
-  flowchart: { htmlLabels: false },
+  htmlLabels: false,
 });
 
 const blocks = document.querySelectorAll('pre > code.language-mermaid');

@@ -233,6 +233,8 @@ test('rejects known unsupported features before creating site output', async () 
     ['# Example\n\n```mermaid\n%%{init: {"securityLevel": "loose"}}%%\ngraph TD\n```\n', /unsupported syntax or directives/],
     ['# Example\n\n```mermaid\ngraph TD\nclick A "https://example.org"\n```\n', /unsupported syntax or directives/],
     ['# Example\n\n```mermaid\ngraph TD\n' + 'A --> B\n'.repeat(501) + '```\n', /exceeds limits/],
+    ['# Example\n\n' + '```mermaid\ngraph TD\nA --> B\n```\n\n'.repeat(21), /exceeds limits/],
+    ['# Example\n\n```mermaid\ngraph TD\nA["<script>"] --> B\n```\n', /unsupported syntax/],
     ['# Example\n\n![Image](local.png)\n', /missing or unsupported local image/],
   ] as const;
   for (const [content, error] of samples) {
@@ -240,6 +242,13 @@ test('rejects known unsupported features before creating site output', async () 
     await assert.rejects(buildSite(project, 'artifacts/site'), error);
   }
   await writeFile(file, '# Example\n\n```html\n<div>example</div>\n```\n');
+  await buildSite(project, 'artifacts/site');
+  await checkSite(project, 'artifacts/site');
+});
+
+test('accepts bounded labelled and dotted flowchart edges', async () => {
+  const project = await fixture();
+  await writeFile(resolve(project, 'docs/index.md'), '# Example\n\n```mermaid\nflowchart LR\nSource["source release"] --> Capture["captured identity"]\nCapture -. "trace backward" .-> Source\n```\n');
   await buildSite(project, 'artifacts/site');
   await checkSite(project, 'artifacts/site');
 });

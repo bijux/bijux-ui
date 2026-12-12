@@ -16,7 +16,7 @@ test.beforeAll(async () => {
   await mkdir(resolve(project, 'docs/images'));
   await writeFile(resolve(project, 'docs/images/dot.png'), Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64'));
   await writeFile(resolve(project, 'docs/index.md'), '# Example\n\n[Jump](#details)\n\n[Guide](/preview/guide/#section)\n\n![Dot](/preview/images/dot.png)\n\n## Details\n\n```\n' + 'x'.repeat(200) + '\n```\n');
-  await writeFile(resolve(project, 'docs/guide/index.md'), '# Guide\n\n## Section\n\n[Home](../index.md)\n\n```mermaid\nflowchart LR\nA --> B\n```\n');
+  await writeFile(resolve(project, 'docs/guide/index.md'), '# Guide\n\n## Section\n\n[Home](../index.md)\n\n```mermaid\nflowchart LR\nA --> B\n```\n\n```mermaid\nflowchart LR\nSource["source release"] --> Capture["captured identity"]\nCapture -. "trace backward" .-> Source\n```\n');
   await buildSite(project, 'artifacts/site');
   await checkSite(project, 'artifacts/site');
   const site = resolve(project, 'artifacts/site');
@@ -81,11 +81,15 @@ test('renders a diagram and retains its source', async ({ page }) => {
     if (/^https?:/i.test(request.url()) && new URL(request.url()).origin !== new URL(pageUrl).origin) externalRequests.push(request.url());
   });
   await page.goto(`${pageUrl}guide/`);
-  await expect(page.locator('pre[data-bijux-diagram-status="rendered"]')).toBeVisible();
-  await expect(page.locator('.diagram-preview svg')).toBeVisible();
-  await expect(page.locator('.diagram-preview svg')).toContainText('A');
-  await expect(page.locator('.diagram-preview svg')).toContainText('B');
-  await expect(page.locator('pre code.language-mermaid')).toContainText('A --> B');
+  await expect(page.locator('pre[data-bijux-diagram-status="rendered"]')).toHaveCount(2);
+  await expect(page.locator('.diagram-preview svg')).toHaveCount(2);
+  for (const label of ['A', 'B']) {
+    await expect(page.locator('.diagram-preview svg').first().locator('text').filter({ hasText: label })).toHaveCount(1);
+  }
+  for (const label of ['source release', 'captured identity', 'trace backward']) {
+    await expect(page.locator('.diagram-preview svg').last().locator('text').filter({ hasText: label })).toHaveCount(1);
+  }
+  await expect(page.locator('pre code.language-mermaid').first()).toContainText('A --> B');
   await expect(page.locator('.diagram-preview script, .diagram-preview foreignObject')).toHaveCount(0);
   expect(externalRequests).toEqual([]);
 });
@@ -93,7 +97,7 @@ test('renders a diagram and retains its source', async ({ page }) => {
 test('keeps diagram source readable when the runtime is unavailable', async ({ page }) => {
   await page.route('**/diagram-runtime.js', (route) => route.abort());
   await page.goto(`${pageUrl}guide/`);
-  await expect(page.locator('pre code.language-mermaid')).toBeVisible();
-  await expect(page.locator('pre code.language-mermaid')).toContainText('A --> B');
+  await expect(page.locator('pre code.language-mermaid').first()).toBeVisible();
+  await expect(page.locator('pre code.language-mermaid').first()).toContainText('A --> B');
   await expect(page.locator('.diagram-preview')).toHaveCount(0);
 });

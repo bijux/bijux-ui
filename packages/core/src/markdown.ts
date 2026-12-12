@@ -4,21 +4,26 @@ import { admitHtml } from './safe-html.js';
 
 const markdown = new MarkdownIt({ html: false, linkify: false, typographer: false });
 const inspection = new MarkdownIt({ html: true });
+const label = '"[A-Za-z0-9 ,._:/()\\-]{1,200}"';
+const node = `[A-Za-z][A-Za-z0-9_]*(?:\\[${label}\\])?`;
+const edge = new RegExp(`^${node}\\s*(?:-->|---|-\\.\\s*${label}\\s*\\.->)\\s*${node}$`);
 
 /** Refuse known site features that would otherwise be rendered incorrectly. */
 export function validateSiteMarkdown(source: string): void {
   const tokens = inspection.parse(source, {});
+  let diagrams = 0;
   for (const token of tokens) {
     if (token.type === 'html_block' && /(?:\*\*|__|`|!?\[[^\]]+\]\()/.test(token.content)) {
       throw new Error('Markdown inside HTML blocks is not yet supported');
     }
     if (isDiagram(token.type, token.info)) {
+      diagrams += 1;
       const lines = token.content.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
       const heading = lines[0] ?? '';
       const edges = lines.slice(1);
-      if (token.content.length > 50_000 || !/^(?:graph|flowchart)\s+(?:LR|RL|TB|TD|BT)$/.test(heading)
+      if (diagrams > 20 || token.content.length > 50_000 || !/^(?:graph|flowchart)\s+(?:LR|RL|TB|TD|BT)$/.test(heading)
           || edges.length === 0 || edges.length > 500
-          || edges.some((line) => !/^[A-Za-z][A-Za-z0-9_]*\s*(?:-->|---)\s*[A-Za-z][A-Za-z0-9_]*$/.test(line))) {
+          || edges.some((line) => !edge.test(line))) {
         throw new Error('diagram exceeds limits or uses unsupported syntax or directives');
       }
     }
