@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
-import { lstat, readFile, readdir, realpath } from 'node:fs/promises';
+import { lstat, readFile, readdir, readlink, realpath } from 'node:fs/promises';
 import { isAbsolute, posix, relative, resolve, sep } from 'node:path';
 import { siteSettings } from '../configuration/settings.js';
 import { renderSiteMarkdown, siteMarkdownDiagnostics } from '../rendering/markdown.js';
@@ -15,7 +15,7 @@ export interface InspectionDiagnostic {
 
 export interface InspectedInput {
   path: string;
-  kind: 'document' | 'asset' | 'unresolved' | 'symlink';
+  kind: 'configuration' | 'document' | 'asset' | 'unresolved' | 'symlink';
   bytes: number;
   sha256: string | null;
 }
@@ -70,7 +70,8 @@ export async function inspectProject(project: string, source = 'docs'): Promise<
       report('CONFIG_UNSUPPORTED', name, 'configuration is not a regular file');
       continue;
     }
-    configuration.push({ path: name, kind: 'unresolved', bytes: info.size, sha256: await digest(path) });
+    configuration.push({ path: name, kind: 'configuration', bytes: info.size, sha256: await digest(path) });
+    if (name === 'mkdocs.shared.yml') report('CONFIG_UNSUPPORTED', name, 'inherited MkDocs configuration is not mapped');
   }
   try { await siteSettings(root); } catch (error) { report('CONFIG_UNSUPPORTED', '.', error); }
   const walk = async (directory: string, prefix: string, depth: number): Promise<void> => {
@@ -89,7 +90,13 @@ export async function inspectProject(project: string, source = 'docs'): Promise<
       const name = prefix ? `${prefix}/${entry.name}` : entry.name;
       const file = resolve(directory, entry.name);
       if (entry.isSymbolicLink()) {
-        inputs.push({ path: name, kind: 'symlink', bytes: 0, sha256: null });
+        let target: string;
+        try { target = await readlink(file); } catch (error) {
+          inputs.push({ path: name, kind: 'symlink', bytes: 0, sha256: null });
+          report('INPUT_UNREADABLE', name, error);
+          continue;
+        }
+        inputs.push({ path: name, kind: 'symlink', bytes: Buffer.byteLength(target), sha256: createHash('sha256').update(target).digest('hex') });
         report('SOURCE_SYMLINK', name, 'symbolic links are not admitted');
       } else if (entry.isDirectory()) {
         await walk(file, name, depth + 1);

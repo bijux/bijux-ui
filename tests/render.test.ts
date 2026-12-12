@@ -68,6 +68,12 @@ test('inspection inventories independent failures without treating fenced exampl
   await writeFile(resolve(project, 'docs/index.md'), '# Example\n\n```text\n!!! note\n```\n');
   await writeFile(resolve(project, 'mkdocs.yml'), 'site_name: Changed\n');
   assert.notEqual((await inspectProject(project)).fingerprint, first.fingerprint);
+  await symlink('index.md', resolve(project, 'docs/link.md'));
+  const withLink = await inspectProject(project);
+  assert.ok(withLink.diagnostics.some((item) => item.code === 'SOURCE_SYMLINK' && item.path === 'link.md'));
+  await rm(resolve(project, 'docs/link.md'));
+  await symlink('invalid.md', resolve(project, 'docs/link.md'));
+  assert.notEqual((await inspectProject(project)).fingerprint, withLink.fingerprint);
   await assert.rejects(inspectProject(project, '../outside'), /without traversal/);
 });
 
