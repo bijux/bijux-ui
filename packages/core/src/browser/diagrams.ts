@@ -1,5 +1,6 @@
 import mermaid from 'mermaid';
 import DOMPurify from 'dompurify';
+import { isAdmittedDiagram } from '../diagram-syntax.js';
 
 mermaid.initialize({
   startOnLoad: false,
@@ -15,6 +16,13 @@ for (const [index, block] of [...blocks].entries()) {
   const source = block.textContent ?? '';
   const pre = block.parentElement;
   if (!pre) continue;
+  if (index >= 20 || !isAdmittedDiagram(source)) {
+    pre.dataset.bijuxDiagramStatus = 'rejected';
+    const message = document.createElement('p');
+    message.textContent = 'Diagram is unsupported or exceeds the page limit. Its source follows.';
+    pre.before(message);
+    continue;
+  }
   try {
     const result = await mermaid.render(`bijux-diagram-${index}`, source);
     const clean = DOMPurify.sanitize(result.svg, {
