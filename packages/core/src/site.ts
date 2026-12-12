@@ -3,11 +3,11 @@ import { lstat, mkdir, readFile, readdir, realpath, writeFile } from 'node:fs/pr
 import { dirname, isAbsolute, relative, resolve, sep, posix } from 'node:path';
 import { renderSiteMarkdown, validateSiteMarkdown } from './markdown.js';
 import { resolveSiteLinks } from './links.js';
-import { discoverDocuments } from './content.js';
+import { discoverContent } from './content.js';
 import { siteSettings } from './configuration.js';
 import { parseSiteDocument, type Metadata } from './metadata.js';
 
-const digest = (content: string): string => createHash('sha256').update(content).digest('hex');
+const digest = (content: string | Uint8Array): string => createHash('sha256').update(content).digest('hex');
 
 function contains(root: string, child: string): boolean {
   const path = relative(root, child);
@@ -40,21 +40,22 @@ async function destination(project: string, output: string): Promise<string> {
   return target;
 }
 
-async function prepare(project: string): Promise<{ files: Map<string, string>; receipt: string }> {
+async function prepare(project: string): Promise<{ files: Map<string, string | Buffer>; receipt: string }> {
   const settings = await siteSettings(project);
-  const sources = await discoverDocuments(project, settings.source);
+  const { documents: sources, images } = await discoverContent(project, settings.source);
   const pages = sources.map((source) => {
     const document = parseSiteDocument(source.content);
     validateSiteMarkdown(document.body);
     const stylesheet = posix.relative(posix.dirname(source.output), 'theme.css');
     return { source: source.path, output: source.output, html: page(document.body, settings.title, document.metadata, stylesheet) };
   });
-  const resolved = resolveSiteLinks(pages);
+  const resolved = resolveSiteLinks(pages, images.map((image) => image.path));
   const css = await theme();
-  const files = new Map<string, string>([['theme.css', css], ...resolved.map((item): [string, string] => [item.output, item.html])]);
+  const files = new Map<string, string | Buffer>([['theme.css', css], ...resolved.map((item): [string, string] => [item.output, item.html]), ...images.map((image): [string, Buffer] => [image.path, image.content])]);
   const receipt = JSON.stringify({
     config: digest(JSON.stringify(settings)),
     sources: sources.map((item) => ({ path: item.path, hash: digest(item.content) })),
+    images: images.map((item) => ({ path: item.path, hash: digest(item.content) })),
     files: [...files].map(([path, content]) => ({ path, hash: digest(content) })),
   }) + '\n';
   return { files, receipt };
@@ -94,6 +95,7 @@ export async function checkSite(project: string, output: string): Promise<void> 
   if (JSON.stringify(await inventory(target)) !== JSON.stringify(expected)) throw new Error('site is incomplete or contains unexpected files');
   if (await readFile(resolve(target, 'build.json'), 'utf8') !== prepared.receipt) throw new Error('site is incomplete, stale or modified');
   for (const [path, content] of prepared.files) {
-    if (await readFile(resolve(target, path), 'utf8') !== content) throw new Error(`site is stale or modified: ${path}`);
+    const expectedContent = typeof content === 'string' ? Buffer.from(content) : content;
+    if (!(await readFile(resolve(target, path))).equals(expectedContent)) throw new Error(`site is stale or modified: ${path}`);
   }
 }

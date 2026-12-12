@@ -8,13 +8,27 @@ export interface DocumentSource {
   content: string;
 }
 
+export interface ImageSource {
+  path: string;
+  content: Buffer;
+}
+
+function imageMatches(path: string, data: Buffer): boolean {
+  const extension = posix.extname(path).toLowerCase();
+  if (extension === '.png') return data.subarray(0, 8).equals(Buffer.from('89504e470d0a1a0a', 'hex'));
+  if (extension === '.jpg' || extension === '.jpeg') return data.subarray(0, 3).equals(Buffer.from('ffd8ff', 'hex'));
+  if (extension === '.gif') return ['GIF87a', 'GIF89a'].includes(data.subarray(0, 6).toString('ascii'));
+  if (extension === '.webp') return data.subarray(0, 4).toString('ascii') === 'RIFF' && data.subarray(8, 12).toString('ascii') === 'WEBP';
+  return false;
+}
+
 function inside(root: string, child: string): boolean {
   const path = relative(root, child);
   return path !== '' && !isAbsolute(path) && path !== '..' && !path.startsWith(`..${sep}`);
 }
 
 /** Discover a bounded, deterministic Markdown tree without following symlinks. */
-export async function discoverDocuments(project: string, directory: string): Promise<DocumentSource[]> {
+export async function discoverContent(project: string, directory: string): Promise<{ documents: DocumentSource[]; images: ImageSource[] }> {
   const root = await realpath(project);
   const source = resolve(root, directory);
   const actual = await realpath(source);
@@ -24,7 +38,9 @@ export async function discoverDocuments(project: string, directory: string): Pro
   const artifacts = resolve(root, 'artifacts');
   if (actual === artifacts || inside(artifacts, actual)) throw new Error('source cannot be inside artifacts');
   const documents: DocumentSource[] = [];
+  const images: ImageSource[] = [];
   let total = 0;
+  let imageBytes = 0;
   const walk = async (parent: string, prefix: string, depth: number): Promise<void> => {
     if (depth > 20) throw new Error('documentation tree exceeds maximum depth');
     const entries = await readdir(parent, { withFileTypes: true });
@@ -46,6 +62,14 @@ export async function discoverDocuments(project: string, directory: string): Pro
         const route = posix.basename(stem) === 'index' ? posix.dirname(stem) : stem;
         const output = route === '.' ? 'index.html' : `${route}/index.html`;
         documents.push({ path, output, content: await readFile(file, 'utf8') });
+      } else if (entry.isFile() && /\.(?:png|jpe?g|gif|webp)$/i.test(entry.name)) {
+        if (!/^[A-Za-z0-9_.-]+$/.test(entry.name)) throw new Error(`unsupported image filename: ${path}`);
+        const info = await lstat(file);
+        imageBytes += info.size;
+        if (info.size > 5_242_880 || imageBytes > 52_428_800 || images.length >= 1000) throw new Error('documentation images exceed size or count limit');
+        const content = await readFile(file);
+        if (!imageMatches(path, content)) throw new Error(`image signature does not match extension: ${path}`);
+        images.push({ path, content });
       }
     }
   };
@@ -57,5 +81,10 @@ export async function discoverDocuments(project: string, directory: string): Pro
     if (routes.has(route)) throw new Error(`duplicate documentation route: ${document.output}`);
     routes.add(route);
   }
-  return documents;
+  for (const image of images) {
+    const path = image.path.toLowerCase();
+    if (routes.has(path)) throw new Error(`duplicate documentation output: ${image.path}`);
+    routes.add(path);
+  }
+  return { documents, images };
 }

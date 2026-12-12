@@ -10,12 +10,14 @@ export interface LinkPage {
 type Element = DefaultTreeAdapterTypes.Element;
 
 /** Resolve and validate local links against the complete generated page inventory. */
-export function resolveSiteLinks(pages: LinkPage[]): LinkPage[] {
-  const documents = new Map<string, { page: LinkPage; tree: DefaultTreeAdapterTypes.Document; ids: Set<string>; links: Element[] }>();
+export function resolveSiteLinks(pages: LinkPage[], imagePaths: string[]): LinkPage[] {
+  const images = new Set(imagePaths);
+  const documents = new Map<string, { page: LinkPage; tree: DefaultTreeAdapterTypes.Document; ids: Set<string>; links: Element[]; images: Element[] }>();
   for (const page of pages) {
     const tree = parse(page.html);
     const ids = new Set<string>();
     const links: Element[] = [];
+    const imageElements: Element[] = [];
     const visit = (node: DefaultTreeAdapterTypes.Node): void => {
       if ('attrs' in node) {
         const id = node.attrs.find((attribute) => attribute.name === 'id')?.value;
@@ -24,17 +26,31 @@ export function resolveSiteLinks(pages: LinkPage[]): LinkPage[] {
           ids.add(id);
         }
         if (node.tagName === 'a') links.push(node);
-        if (node.tagName === 'img') {
-          const src = node.attrs.find((attribute) => attribute.name === 'src')?.value;
-          if (src !== undefined && !/^https?:/i.test(src)) throw new Error(`unsupported image destination: ${src}`);
-        }
+        if (node.tagName === 'img') imageElements.push(node);
       }
       if ('childNodes' in node) node.childNodes.forEach(visit);
     };
     visit(tree);
-    documents.set(page.source, { page, tree, ids, links });
+    documents.set(page.source, { page, tree, ids, links, images: imageElements });
   }
   for (const current of documents.values()) {
+    const localPath = (path: string): string => {
+      const origin = path.startsWith('/') ? '' : posix.dirname(current.page.source);
+      const result = posix.normalize(posix.join(origin, path.replace(/^\/+/, '')));
+      if (result === '..' || result.startsWith('../')) throw new Error(`link leaves source: ${path}`);
+      return result;
+    };
+    for (const image of current.images) {
+      const attribute = image.attrs.find((item) => item.name === 'src');
+      if (!attribute) throw new Error('image source is missing');
+      if (/^https?:/i.test(attribute.value)) continue;
+      if (/[?#]/.test(attribute.value) || attribute.value.startsWith('//')) throw new Error(`unsupported image destination: ${attribute.value}`);
+      let decoded: string;
+      try { decoded = decodeURIComponent(attribute.value); } catch { throw new Error(`invalid image encoding: ${attribute.value}`); }
+      const source = localPath(decoded);
+      if (!images.has(source)) throw new Error(`missing or unsupported local image: ${attribute.value}`);
+      attribute.value = posix.relative(posix.dirname(current.page.output), source);
+    }
     for (const link of current.links) {
       const attribute = link.attrs.find((item) => item.name === 'href');
       if (!attribute) continue;
@@ -54,9 +70,12 @@ export function resolveSiteLinks(pages: LinkPage[]): LinkPage[] {
       }
       let target = current;
       if (decodedPath) {
-        const origin = decodedPath.startsWith('/') ? '' : posix.dirname(current.page.source);
-        let sourcePath = posix.normalize(posix.join(origin, decodedPath.replace(/^\/+/, '')));
-        if (sourcePath === '..' || sourcePath.startsWith('../')) throw new Error(`link leaves source: ${href}`);
+        let sourcePath = localPath(decodedPath);
+        if (images.has(sourcePath)) {
+          if (separator >= 0) throw new Error(`image link fragments are unsupported: ${href}`);
+          attribute.value = posix.relative(posix.dirname(current.page.output), sourcePath);
+          continue;
+        }
         if (decodedPath.endsWith('/') || sourcePath === '.') sourcePath = posix.join(sourcePath, 'index.md');
         if (sourcePath.endsWith('/index.html') || sourcePath === 'index.html') sourcePath = sourcePath.slice(0, -5) + '.md';
         const found = documents.get(sourcePath);
