@@ -2,6 +2,8 @@ export { renderMarkdown } from './rendering/markdown.js';
 export { buildSite, checkSite } from './site.js';
 export { inspectProject } from './content/inspection.js';
 export type { InspectionDiagnostic, InspectedDocument, InspectedInput, InspectedNavigationTarget, ProjectInspection } from './content/inspection.js';
+export { diagnosticPreview } from './content/diagnostic-preview.js';
+export type { DiagnosticPreview } from './content/diagnostic-preview.js';
 export { analyzeLegacyConfiguration } from './configuration/legacy-analysis.js';
 export type { LegacyAnalysis } from './configuration/legacy-analysis.js';
 export { siteSettings } from './configuration/settings.js';

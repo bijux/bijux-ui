@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises';
 import { relative, resolve } from 'node:path';
 import { test } from 'node:test';
-import { analyzeLegacyConfiguration, buildSite, checkSite, inspectProject, renderMarkdown } from '@bijux/ui-core';
+import { analyzeLegacyConfiguration, buildSite, checkSite, diagnosticPreview, inspectProject, renderMarkdown } from '@bijux/ui-core';
 
 test('renders Markdown and escapes raw HTML', () => {
   const result = renderMarkdown('# Hello\n\n<script>alert(1)</script>\n');
@@ -95,6 +95,33 @@ test('preview serves a verified subpath on loopback and refuses stale or unsafe 
   assert.notEqual(stale.status, null);
   assert.notEqual(stale.status, 0);
   assert.match(stale.stderr, /stale/);
+});
+
+test('diagnostic preview keeps omissions visible and creates no build receipt', async () => {
+  const project = await fixture();
+  await writeFile(resolve(project, 'docs/index.md'), '# Supported\n');
+  await writeFile(resolve(project, 'docs/unsupported.md'), '!!! note\n    Unsupported\n');
+  await writeFile(resolve(project, 'docs/asset.bin'), 'unknown');
+  const result = await diagnosticPreview(project);
+  assert.deepEqual(result.rendered, ['index.md']);
+  assert.match(result.pages.get('/') ?? '', /Diagnostic preview — incomplete and not publishable/);
+  assert.match(result.pages.get('/') ?? '', /unsupported\.md — not rendered/);
+  assert.match(result.pages.get('/') ?? '', /asset\.bin — not rendered/);
+  assert.match(result.pages.get('/pages/') ?? '', /<h1 id="supported">Supported<\/h1>/);
+  assert.equal(result.pages.has('/pages/unsupported/'), false);
+  await mkdir(resolve(project, 'artifacts'));
+  await assert.rejects(checkSite(project, 'artifacts/site'));
+});
+
+test('diagnostic preview reports when its rendered page limit is reached', async () => {
+  const project = await fixture();
+  for (let index = 0; index < 200; index += 1) {
+    await writeFile(resolve(project, `docs/page-${index}.md`), `# Page ${index}\n`);
+  }
+  const result = await diagnosticPreview(project);
+  assert.equal(result.rendered.length, 200);
+  assert.ok(result.report.diagnostics.some((item) => item.code === 'PREVIEW_LIMIT'));
+  assert.match(result.pages.get('/') ?? '', /1 input omitted/);
 });
 
 test('inspection inventories independent failures without treating fenced examples as extensions', async () => {
