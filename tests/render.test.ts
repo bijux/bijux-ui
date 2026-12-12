@@ -120,6 +120,11 @@ test('legacy analysis merges inherited data without executing tags or modifying 
   await assert.rejects(analyzeLegacyConfiguration(project), /unsupported YAML tag/);
   await writeFile(resolve(project, 'mkdocs.shared.yml'), 'item: &value test\nother: *value\n');
   await assert.rejects(analyzeLegacyConfiguration(project), /aliases/);
+  await writeFile(resolve(project, 'mkdocs.shared.yml'), 'same: one\nsame: two\n');
+  await assert.rejects(analyzeLegacyConfiguration(project), /invalid YAML/);
+  await rm(resolve(project, 'mkdocs.shared.yml'));
+  await symlink('docs/index.md', resolve(project, 'mkdocs.shared.yml'));
+  await assert.rejects(analyzeLegacyConfiguration(project), /without symlinks/);
 });
 
 test('builds a site and rejects stale or altered output', async () => {
