@@ -21,10 +21,11 @@ const escapeHtml = (value: string): string => value.replaceAll('&', '&amp;').rep
 function page(markdown: string, title: string, metadata: Metadata, stylesheet: string, basePath: string, script: string | undefined): string {
   const safeTitle = escapeHtml(title);
   const pageTitle = escapeHtml(metadata.title ?? firstHeading(markdown) ?? title);
-  const fields = (['description', 'audience', 'type', 'status', 'owner', 'last_reviewed'] as const)
+  const fields = (['description', 'audience', 'type', 'status', 'owner', 'last_reviewed', 'review_scope'] as const)
     .map((key) => metadata[key] === undefined ? '' : `<meta name="bijux:${key}" content="${escapeHtml(metadata[key])}">`).join('');
+  const description = metadata.description === undefined ? '' : `<meta name="description" content="${escapeHtml(metadata.description)}">`;
   const runtime = script === undefined ? '' : `<script type="module" src="${script}"></script>`;
-  return `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="bijux:base-path" content="${escapeHtml(basePath)}"><title>${pageTitle}</title>${fields}<link rel="stylesheet" href="${stylesheet}">${runtime}</head><body><a class="skip-link" href="#bijux-main-content">Skip to content</a><header class="site-header">${safeTitle}</header><main id="bijux-main-content" tabindex="-1">\n${renderSiteMarkdown(markdown)}</main></body></html>\n`;
+  return `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="bijux:base-path" content="${escapeHtml(basePath)}"><title>${pageTitle}</title>${description}${fields}<link rel="stylesheet" href="${stylesheet}">${runtime}</head><body><a class="skip-link" href="#bijux-main-content">Skip to content</a><header class="site-header">${safeTitle}</header><main id="bijux-main-content" tabindex="-1">\n${renderSiteMarkdown(markdown)}</main></body></html>\n`;
 }
 
 const theme = (): Promise<string> => readFile(new URL('../styles/theme.css', import.meta.url), 'utf8');

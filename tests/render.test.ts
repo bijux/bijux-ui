@@ -492,12 +492,14 @@ test('preserves local caption tracks and rejects unsupported track sources', asy
 test('preserves supported front matter and rejects ambiguous or unsupported metadata', async () => {
   const project = await fixture();
   const file = resolve(project, 'docs/index.md');
-  await writeFile(file, '---\ntitle: "<Research>"\naudience: reader\ntype: index\nstatus: canonical\nowner: example\nlast_reviewed: 2026-07-22\n---\n# Example\n');
+  await writeFile(file, '---\ntitle: "<Research>"\ndescription: \'Research & "evidence"\'\naudience: reader\ntype: index\nstatus: canonical\nowner: example\nlast_reviewed: 2026-07-22\nreview_scope: "Navigation & links"\n---\n# Example\n');
   await buildSite(project, 'artifacts/site');
   await checkSite(project, 'artifacts/site');
   const html = await readFile(resolve(project, 'artifacts/site/index.html'), 'utf8');
   assert.match(html, /<title>&lt;Research&gt;<\/title>/);
   assert.match(html, /name="bijux:last_reviewed" content="2026-07-22"/);
+  assert.match(html, /name="bijux:review_scope" content="Navigation &amp; links"/);
+  assert.match(html, /name="description" content="Research &amp; &quot;evidence&quot;"/);
   assert.doesNotMatch(html, /title:.*Research/);
   for (const frontMatter of [
     'title: One\ntitle: Two',
