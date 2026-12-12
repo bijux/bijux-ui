@@ -22,8 +22,10 @@ async function source(project: string): Promise<string> {
 }
 
 function page(markdown: string): string {
-  return `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Documentation</title></head><body><main>\n${renderMarkdown(markdown)}</main></body></html>\n`;
+  return `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Documentation</title><link rel="stylesheet" href="theme.css"></head><body><a class="skip-link" href="#content">Skip to content</a><header class="site-header">Documentation</header><main id="content" tabindex="-1">\n${renderMarkdown(markdown)}</main></body></html>\n`;
 }
+
+const theme = (): Promise<string> => readFile(new URL('../styles/theme.css', import.meta.url), 'utf8');
 
 async function destination(project: string, output: string): Promise<string> {
   const root = await realpath(project);
@@ -45,8 +47,10 @@ export async function buildSite(project: string, output: string): Promise<void> 
   const target = await destination(project, output);
   await mkdir(target);
   const html = page(input);
+  const css = await theme();
   await writeFile(resolve(target, 'index.html'), html, { flag: 'wx' });
-  await writeFile(resolve(target, 'build.json'), JSON.stringify({ source: digest(input), html: digest(html) }) + '\n', { flag: 'wx' });
+  await writeFile(resolve(target, 'theme.css'), css, { flag: 'wx' });
+  await writeFile(resolve(target, 'build.json'), JSON.stringify({ source: digest(input), html: digest(html), css: digest(css) }) + '\n', { flag: 'wx' });
 }
 
 /** Verify that the site was completed and matches the current source. */
@@ -54,14 +58,16 @@ export async function checkSite(project: string, output: string): Promise<void> 
   const input = await source(project);
   const target = await destination(project, output);
   if (!(await lstat(target)).isDirectory() || await realpath(target) !== target) throw new Error('site must be a real directory');
-  for (const name of ['index.html', 'build.json']) {
+  for (const name of ['index.html', 'theme.css', 'build.json']) {
     if (!(await lstat(resolve(target, name))).isFile()) throw new Error('site files must be regular files');
   }
   const html = await readFile(resolve(target, 'index.html'), 'utf8');
+  const css = await readFile(resolve(target, 'theme.css'), 'utf8');
   const receipt: unknown = JSON.parse(await readFile(resolve(target, 'build.json'), 'utf8'));
-  const expected = { source: digest(input), html: digest(page(input)) };
-  if (typeof receipt !== 'object' || receipt === null || !('source' in receipt) || !('html' in receipt)
-      || receipt.source !== expected.source || receipt.html !== expected.html || digest(html) !== expected.html) {
+  const expected = { source: digest(input), html: digest(page(input)), css: digest(await theme()) };
+  if (typeof receipt !== 'object' || receipt === null || !('source' in receipt) || !('html' in receipt) || !('css' in receipt)
+      || receipt.source !== expected.source || receipt.html !== expected.html || receipt.css !== expected.css
+      || digest(html) !== expected.html || digest(css) !== expected.css) {
     throw new Error('site is incomplete, stale or modified');
   }
   checkPageLinks(html);

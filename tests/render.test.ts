@@ -42,12 +42,22 @@ test('builds a site and rejects stale or altered output', async () => {
   const project = await fixture();
   await buildSite(project, 'artifacts/site');
   await checkSite(project, 'artifacts/site');
-  assert.match(await readFile(resolve(project, 'artifacts/site/index.html'), 'utf8'), /<h1 id="example">Example<\/h1>/);
+  const html = await readFile(resolve(project, 'artifacts/site/index.html'), 'utf8');
+  assert.match(html, /<h1 id="example">Example<\/h1>/);
+  assert.match(html, /href="#content">Skip to content/);
+  assert.match(await readFile(resolve(project, 'artifacts/site/theme.css'), 'utf8'), /focus-visible/);
   await assert.rejects(buildSite(project, 'artifacts/site'));
   await writeFile(resolve(project, 'docs/index.md'), '# Changed\n');
   await assert.rejects(checkSite(project, 'artifacts/site'), /stale/);
   await writeFile(resolve(project, 'docs/index.md'), '# Example\n');
   await writeFile(resolve(project, 'artifacts/site/index.html'), 'modified');
+  await assert.rejects(checkSite(project, 'artifacts/site'), /modified/);
+});
+
+test('rejects a modified stylesheet', async () => {
+  const project = await fixture();
+  await buildSite(project, 'artifacts/site');
+  await writeFile(resolve(project, 'artifacts/site/theme.css'), 'body { display: none; }');
   await assert.rejects(checkSite(project, 'artifacts/site'), /modified/);
 });
 
