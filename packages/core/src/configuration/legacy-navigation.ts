@@ -40,10 +40,21 @@ export function extractLegacyNavigationIntent(nav: Field | undefined, plugins: F
   };
   if (nav && navigation) navigation.entries = parseEntries(nav.value, nav.origin, '/nav', 0);
   let redirects: LegacyNavigationIntent['redirects'] = null;
+  if (plugins && !Array.isArray(plugins.value)) {
+    problem(plugins.origin, '/plugins', 'plugin configuration is not an ordered sequence');
+  }
   if (plugins && Array.isArray(plugins.value)) {
     plugins.value.forEach((plugin, index) => {
+      if (plugin === 'redirects') {
+        problem(plugins.origin, `/plugins/${index}/redirects`, 'redirect plugin has no explicit maps');
+        return;
+      }
       if (!mapping(plugin) || !('redirects' in plugin)) return;
       const at = `/plugins/${index}/redirects`;
+      if (Object.keys(plugin).length !== 1) {
+        problem(plugins.origin, at, 'redirect plugin declaration must have one key');
+        return;
+      }
       if (redirects) { problem(plugins.origin, at, 'multiple redirect declarations require manual resolution'); return; }
       redirects = { origin: plugins.origin, entries: [] };
       const config = plugin.redirects;

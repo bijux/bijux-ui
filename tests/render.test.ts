@@ -286,6 +286,13 @@ test('legacy navigation intent preserves hierarchy, order, redirects and origins
   const invalid = await analyzeLegacyConfiguration(project);
   assert.equal(invalid.navigationIntent.diagnostics.length, 4);
   assert.equal(invalid.ready, false);
+  const inspection = await inspectProject(project);
+  assert.equal(inspection.navigation.length, 0);
+  assert.equal(inspection.diagnostics.filter((item) => item.code === 'LEGACY_INTENT_UNRESOLVED').length, 4);
+  await writeFile(resolve(project, 'mkdocs.yml'), 'plugins: [redirects]\n');
+  assert.match((await analyzeLegacyConfiguration(project)).navigationIntent.diagnostics[0]?.message ?? '', /no explicit maps/);
+  await writeFile(resolve(project, 'mkdocs.yml'), 'plugins: {redirects: {}}\n');
+  assert.match((await analyzeLegacyConfiguration(project)).navigationIntent.diagnostics[0]?.message ?? '', /ordered sequence/);
 });
 
 test('builds a site and rejects stale or altered output', async () => {

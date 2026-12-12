@@ -4,6 +4,7 @@ import { lstat, readFile, readdir, readlink, realpath } from 'node:fs/promises';
 import { isAbsolute, posix, relative, resolve, sep } from 'node:path';
 import { siteSettings } from '../configuration/settings.js';
 import { analyzeLegacyConfiguration } from '../configuration/legacy-analysis.js';
+import type { NavigationItem } from '../configuration/legacy-navigation.js';
 import { compileSiteDocument, DocumentMetadataError } from './compiler.js';
 import type { MarkdownBlock, MarkdownHeading, MarkdownReference } from '../rendering/markdown.js';
 import type { Metadata } from './front-matter.js';
@@ -79,14 +80,17 @@ export async function inspectProject(project: string, source = 'docs'): Promise<
     diagnostics.push({ code, path, line, message: message(error) });
   };
   let exclusions: string[] | undefined;
-  let navigationValue: unknown;
+  let navigationValue: NavigationItem[] | undefined;
   let navigationOrigin = '';
   try {
     const legacy = await analyzeLegacyConfiguration(root);
     const legacySource = legacy.fields.find((item) => item.path === '/docs_dir')?.value ?? 'docs';
     if (legacySource !== source) throw new Error('requested source does not match legacy docs_dir');
-    const nav = legacy.fields.find((item) => item.path === '/nav');
-    if (nav) { navigationValue = nav.value; navigationOrigin = nav.origin; }
+    const nav = legacy.navigationIntent.navigation;
+    if (nav) { navigationValue = nav.entries; navigationOrigin = nav.origin; }
+    for (const issue of legacy.navigationIntent.diagnostics) {
+      report('LEGACY_INTENT_UNRESOLVED', issue.origin, `${issue.path}: ${issue.message}`);
+    }
     const field = legacy.fields.find((item) => item.path === '/exclude_docs');
     if (field === undefined) exclusions = [];
     else if (typeof field.value === 'string') {
@@ -229,11 +233,11 @@ export async function inspectProject(project: string, source = 'docs'): Promise<
   }
   const navigation: InspectedNavigationTarget[] = [];
   const navDestinations: string[] = [];
-  const visitNav = (value: unknown): void => {
-    if (typeof value === 'string') navDestinations.push(value);
-    else if (Array.isArray(value)) value.forEach(visitNav);
-    else if (value !== null && typeof value === 'object') Object.values(value).forEach(visitNav);
-    else report('NAVIGATION_UNRESOLVED', navigationOrigin || '.', 'navigation contains an unsupported value');
+  const visitNav = (items: NavigationItem[]): void => {
+    for (const item of items) {
+      if (item.kind === 'page') navDestinations.push(item.destination);
+      else visitNav(item.children);
+    }
   };
   if (navigationValue !== undefined) visitNav(navigationValue);
   for (const destination of navDestinations) {
