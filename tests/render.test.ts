@@ -126,6 +126,30 @@ test('reads one TOML authority and rejects ambiguity and duplicate keys', async 
   await assert.rejects(buildSite(jsonProject, 'artifacts/oversize'), /manifest limit/);
 });
 
+test('uses a configured source and binds its identity to the receipt', async () => {
+  const project = await fixture();
+  await mkdir(resolve(project, 'manual'));
+  await writeFile(resolve(project, 'manual/index.md'), '# Example\n');
+  const manifest = resolve(project, 'pyproject.toml');
+  await writeFile(manifest, '[tool.bijux.docs]\nsource = "manual"\n');
+  await buildSite(project, 'artifacts/site');
+  await checkSite(project, 'artifacts/site');
+  await writeFile(manifest, '[tool.bijux.docs]\nsource = "docs"\n');
+  await assert.rejects(checkSite(project, 'artifacts/site'), /stale/);
+  for (const invalid of ['../elsewhere', '/outside', 'nested/../docs', 'C:\\outside']) {
+    await writeFile(manifest, `[tool.bijux.docs]\nsource = ${JSON.stringify(invalid)}\n`);
+    await assert.rejects(buildSite(project, 'artifacts/invalid'), /relative directory/);
+  }
+});
+
+test('rejects a configured source resolving outside the project', async () => {
+  const project = await fixture();
+  const outside = await fixture();
+  await symlink(resolve(outside, 'docs'), resolve(project, 'linked'));
+  await writeFile(resolve(project, 'bijux.toml'), '[docs]\nsource = "linked"\n');
+  await assert.rejects(buildSite(project, 'artifacts/site'), /inside the project/);
+});
+
 test('headings receive stable unique anchors', () => {
   const output = renderMarkdown('# Hello world\n\n# Hello world\n\n# Bijux main content\n');
   assert.match(output, /id="hello-world"/);
