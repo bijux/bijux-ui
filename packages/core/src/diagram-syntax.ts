@@ -1,6 +1,8 @@
-const label = '"[A-Za-z0-9 ,._:/()\\-]{1,200}"';
-const node = `[A-Za-z][A-Za-z0-9_]*(?:\\[${label}\\])?`;
-const edge = new RegExp(`^${node}\\s*(?:-->|---|-\\.\\s*${label}\\s*\\.->)\\s*${node}$`);
+const characters = '[\\p{L}\\p{N} ,._:/()?\\-]';
+const quoted = `"${characters}{1,200}"`;
+const plain = `${characters}{1,200}`;
+const node = `[A-Za-z][A-Za-z0-9_]*(?:\\[(?:${quoted}|${plain})\\]|\\{${quoted}\\})?`;
+const edge = new RegExp(`^${node}\\s*(?:-->\\|${plain}\\||-->|---|-\\.\\s*(?:${quoted}|${plain})\\s*\\.->)\\s*${node}$`, 'u');
 
 /** Admit only the bounded flowchart subset supported by the browser renderer. */
 export function isAdmittedDiagram(source: string): boolean {
