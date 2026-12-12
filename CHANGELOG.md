@@ -2,6 +2,11 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#8](https://github.com/bijux/bijux-ui/pull/8) — native documentation manifests
+
+- Read the supported site title from one Python, Cargo, Node or standalone manifest.
+- Reject conflicting authorities, duplicate keys and oversized manifests; additional settings remain unsupported.
+
 ### [#7](https://github.com/bijux/bijux-ui/pull/7) — site title and CLI contract
 
 - Validate and escape an optional documentation title from `package.json`.
