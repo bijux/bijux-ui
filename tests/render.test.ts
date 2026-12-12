@@ -425,6 +425,36 @@ test('preserves Markdown table alignment without admitting authored styles', asy
   await assert.rejects(buildSite(project, 'artifacts/unsafe'), /unsafe markup/);
 });
 
+test('copies bounded local MP4 media and preserves figure markup', async () => {
+  const project = await fixture();
+  const file = resolve(project, 'docs/index.md');
+  await mkdir(resolve(project, 'docs/media'));
+  const video = Buffer.from('000000186674797069736f6d0000000069736f6d69736f32', 'hex');
+  await writeFile(resolve(project, 'docs/media/example.mp4'), video);
+  await writeFile(file, '# Media\n\n<figure><video controls preload="metadata" muted playsinline aria-labelledby="caption"><source src="media/example.mp4" type="video/mp4"></video><figcaption id="caption">A local clip</figcaption></figure>\n\n[Download](media/example.mp4)\n');
+  await buildSite(project, 'artifacts/site');
+  await checkSite(project, 'artifacts/site');
+  assert.deepEqual(await readFile(resolve(project, 'artifacts/site/media/example.mp4')), video);
+  const html = await readFile(resolve(project, 'artifacts/site/index.html'), 'utf8');
+  assert.match(html, /<figcaption id="caption">A local clip<\/figcaption>/);
+  assert.match(html, /<source src="media\/example.mp4" type="video\/mp4">/);
+  await writeFile(resolve(project, 'docs/media/example.mp4'), Buffer.concat([video, Buffer.from('changed')]));
+  await assert.rejects(checkSite(project, 'artifacts/site'), /stale/);
+  await writeFile(resolve(project, 'docs/media/example.mp4'), video);
+  await writeFile(file, '# Media\n\n<video controls aria-label="Clip"><source src="https://example.org/a.mp4" type="video/mp4"></video>\n');
+  await assert.rejects(buildSite(project, 'artifacts/external'), /local video/);
+  await writeFile(file, '# Media\n\n<video autoplay src="media/example.mp4"></video>\n');
+  await assert.rejects(buildSite(project, 'artifacts/autoplay'), /unsafe markup/);
+  await writeFile(file, '# Media\n\n<video controls src="media/example.mp4"></video>\n');
+  await assert.rejects(buildSite(project, 'artifacts/unnamed'), /accessible name/);
+  await writeFile(file, '# Media\n\n<video controls aria-labelledby="missing" src="media/example.mp4"></video>\n');
+  await assert.rejects(buildSite(project, 'artifacts/missing-label'), /missing id/);
+  await writeFile(resolve(project, 'docs/media/example.mp4'), 'not an MP4');
+  await assert.rejects(buildSite(project, 'artifacts/invalid'), /video signature/);
+  await writeFile(resolve(project, 'docs/media/example.mp4'), Buffer.alloc(10_485_761));
+  await assert.rejects(buildSite(project, 'artifacts/oversized'), /videos exceed size/);
+});
+
 test('preserves supported front matter and rejects ambiguous or unsupported metadata', async () => {
   const project = await fixture();
   const file = resolve(project, 'docs/index.md');
