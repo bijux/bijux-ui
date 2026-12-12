@@ -72,15 +72,20 @@ test('ordinary links navigate between generated pages and support back', async (
   await expect(page.getByRole('heading', { name: 'Example' })).toBeVisible();
 });
 
-test('the page index makes generated pages reachable by keyboard', async ({ page }) => {
+test('the page index makes generated pages reachable by keyboard', async ({ page }, testInfo) => {
+  const tab = testInfo.project.name === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
   await page.goto(pageUrl);
-  await page.getByRole('link', { name: 'All pages' }).focus();
+  for (let count = 0; count < 3; count += 1) await page.keyboard.press(tab);
+  await expect(page.getByRole('link', { name: 'All pages' })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: 'All pages' })).toBeVisible();
-  await page.getByRole('link', { name: 'Guide' }).focus();
+  for (let count = 0; count < 4; count += 1) await page.keyboard.press(tab);
+  await expect(page.getByRole('link', { name: 'Guide' })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: 'Section' })).toBeVisible();
-  await page.getByRole('navigation', { name: 'Site' }).getByRole('link', { name: 'Home' }).click();
+  for (let count = 0; count < 2; count += 1) await page.keyboard.press(tab);
+  await expect(page.getByRole('navigation', { name: 'Site' }).getByRole('link', { name: 'Home' })).toBeFocused();
+  await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: 'Example' })).toBeVisible();
 });
 
