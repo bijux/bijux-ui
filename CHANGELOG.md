@@ -2,6 +2,12 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#11](https://github.com/bijux/bijux-ui/pull/11) — document front matter
+
+- Parse supported YAML metadata fields and retain them in the generated page.
+- Reject duplicate keys, aliases, malformed metadata and unsupported fields.
+- Continue to reject authored HTML and other unsupported content features.
+
 ### [#10](https://github.com/bijux/bijux-ui/pull/10) — unsupported content admission
 
 - Reject known unsupported front matter, HTML, diagrams, local images and invalid local links before creating output.
