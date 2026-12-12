@@ -2,6 +2,7 @@ import mermaid from 'mermaid';
 import DOMPurify from 'dompurify';
 import { isAdmittedDiagram } from '../rendering/diagram-syntax.js';
 import { restoreLabelSpacing } from './label-spacing.js';
+import { prepareDiagramLabels, restoreDiagramLabels } from './diagram-placeholders.js';
 
 mermaid.initialize({
   startOnLoad: false,
@@ -25,7 +26,7 @@ for (const [index, block] of [...blocks].entries()) {
     continue;
   }
   try {
-    const result = await mermaid.render(`bijux-diagram-${index}`, source);
+    const result = await mermaid.render(`bijux-diagram-${index}`, prepareDiagramLabels(source));
     const clean = DOMPurify.sanitize(result.svg, {
       USE_PROFILES: { svg: true, svgFilters: true },
       FORBID_TAGS: ['foreignObject', 'image', 'use', 'script'],
@@ -34,6 +35,7 @@ for (const [index, block] of [...blocks].entries()) {
     template.innerHTML = clean;
     const svg = template.content.querySelector('svg');
     if (!svg) throw new Error('diagram output is empty');
+    restoreDiagramLabels(svg, source);
     restoreLabelSpacing(svg, source);
     const figure = document.createElement('figure');
     figure.setAttribute('aria-label', 'Diagram');

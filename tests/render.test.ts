@@ -330,6 +330,8 @@ test('rejects known unsupported features before creating site output', async () 
     ['# Example\n\n```mermaid\ngraph TD\n' + 'A --> B\n'.repeat(501) + '```\n', /exceeds limits/],
     ['# Example\n\n' + '```mermaid\ngraph TD\nA --> B\n```\n\n'.repeat(21), /exceeds limits/],
     ['# Example\n\n```mermaid\ngraph TD\nA["<script>"] --> B\n```\n', /unsupported syntax/],
+    ['# Example\n\n```mermaid\ngraph TD\nA["file/<img src=x>"] --> B\n```\n', /unsupported syntax/],
+    ['# Example\n\n```mermaid\ngraph TD\nA["file/' + ('<' + 'a'.repeat(60) + '>').repeat(4) + '"] --> B\n```\n', /unsupported syntax/],
     ['# Example\n\n![Image](local.png)\n', /missing or unsupported local image/],
   ] as const;
   for (const [content, error] of samples) {
@@ -358,9 +360,9 @@ test('reports the source path for unsupported document content', async () => {
   await assert.rejects(buildSite(project, 'artifacts/site'), /guide\/unsupported\.md: unsupported documentation extension: admonitions/);
 });
 
-test('accepts bounded labelled and dotted flowchart edges', async () => {
+test('accepts bounded flowchart nodes, labels and dotted edges', async () => {
   const project = await fixture();
-  await writeFile(resolve(project, 'docs/index.md'), '# Example\n\n```mermaid\nflowchart LR\nSource["source release"] --> Capture["captured identity"]\nCapture -. "trace backward" .-> Source\nContext["pollen and aDNA"] -. interpreted separately .-> Point[Nordic evidens]\nPoint --> Needed{"Ready?"}\nNeeded -->|yes| Region[RAÄ Sweden + evidence]\n```\n');
+  await writeFile(resolve(project, 'docs/index.md'), '# Example\n\n```mermaid\nflowchart LR\nSource["source release"]\nSource --> Capture["captured identity"]\nCapture -. "trace backward" .-> Source\nContext["pollen and aDNA"] -. interpreted separately .-> Point[Nordic evidens]\nPoint --> Needed{"Ready?"}\nNeeded -->|yes| Region[RAÄ Sweden + evidence]\nRegion --> Path["makes/packages/<package>.mk"]\n```\n');
   await buildSite(project, 'artifacts/site');
   await checkSite(project, 'artifacts/site');
 });
