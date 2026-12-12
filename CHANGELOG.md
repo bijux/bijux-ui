@@ -2,6 +2,11 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#34](https://github.com/bijux/bijux-ui/pull/34) — document metadata
+
+- Preserve the authored review scope without treating it as proof of a review.
+- Emit the document description as standard HTML metadata alongside the existing Bijux field.
+
 ### [#33](https://github.com/bijux/bijux-ui/pull/33) — local caption tracks
 
 - Support bounded local WebVTT caption and subtitle tracks with language and label metadata.
