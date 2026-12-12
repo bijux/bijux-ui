@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
 const uid = process.getuid?.();
@@ -12,12 +12,17 @@ const project = await mkdtemp(resolve('artifacts/oci-fixtures/project-'));
 await mkdir(resolve(project, 'docs'));
 await mkdir(resolve(project, 'artifacts'));
 await writeFile(resolve(project, 'docs/index.md'), '# OCI example\n');
-const image = `bijux-ui-contract:${randomBytes(8).toString('hex')}`;
+const supplied = process.env.BIJUX_OCI_IMAGE;
+if (supplied && !/^ghcr\.io\/bijux\/bijux-ui@sha256:[a-f0-9]{64}$/.test(supplied)) {
+  throw new Error('supplied OCI image must be the exact Bijux UI digest');
+}
+const image = supplied ?? `bijux-ui-contract:${randomBytes(8).toString('hex')}`;
 const revision = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
 if (process.env.BIJUX_EXPECTED_COMMIT && revision !== process.env.BIJUX_EXPECTED_COMMIT) {
   throw new Error('checkout does not match the expected source commit');
 }
-execFileSync('docker', ['build', '--build-arg', `VCS_REF=${revision}`, '--tag', image, '.'], { stdio: 'inherit' });
+if (supplied) execFileSync('docker', ['pull', '--platform', 'linux/amd64', image], { stdio: 'inherit' });
+else execFileSync('docker', ['build', '--build-arg', `VCS_REF=${revision}`, '--tag', image, '.'], { stdio: 'inherit' });
 const user = execFileSync('docker', ['image', 'inspect', '--format', '{{.Config.User}}', image], { encoding: 'utf8' }).trim();
 assert.equal(user, 'node');
 const imageRevision = execFileSync('docker', ['image', 'inspect', '--format', '{{ index .Config.Labels "org.opencontainers.image.revision" }}', image], { encoding: 'utf8' }).trim();
@@ -30,7 +35,11 @@ const run = (args: string[]) => spawnSync('docker', [
 ], { encoding: 'utf8' });
 const version = run(['--version']);
 assert.equal(version.status, 0, version.stderr);
-assert.match(version.stdout, /^bijux-ui 0\.0\.0\n$/);
+const manifest: unknown = JSON.parse(await readFile('packages/cli/package.json', 'utf8'));
+if (typeof manifest !== 'object' || manifest === null || !('version' in manifest) || typeof manifest.version !== 'string') {
+  throw new Error('CLI version is missing');
+}
+assert.equal(version.stdout, `bijux-ui ${manifest.version}\n`);
 const build = run(['build', '--project', '/project', '--output', 'artifacts/site']);
 assert.equal(build.status, 0, build.stderr);
 const check = run(['check', '--project', '/project', '--site', 'artifacts/site']);

@@ -11,7 +11,7 @@
   ],
   "scripts": {
     "build": "node tooling/build.ts",
-    "test": "node --test artifacts/build/tests/render.test.js artifacts/build/tests/source-policy.test.js",
+    "test": "node --test artifacts/build/tests/render.test.js artifacts/build/tests/source-policy.test.js artifacts/build/tests/candidate.test.js artifacts/build/tests/candidate-workflow.test.js",
     "test:browser": "playwright test",
     "test:oci": "node tooling/test-oci.ts",
     "check:source": "node artifacts/build/tooling/source-policy.js"

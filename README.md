@@ -24,6 +24,8 @@ Browser tests run separately with `npm run test:browser` after installing the Pl
 
 The Dockerfile builds the same CLI for Linux from a digest-pinned Node base and runs it as a non-root user. `npm run test:oci` requires Docker and exercises an image with network disabled, a read-only source mount and a separate writable artifacts mount. The caller must provide a writable artifacts directory for the container user. This build path is not a published or qualified release.
 
+The manually dispatched OCI candidate workflow is restricted to the current verified `main` commit. It stages an image, tests the pushed digest, generates and verifies provenance and an SPDX SBOM attestation, and requires an anonymous pull before promoting a candidate tag. A failed gate can leave a staging artifact; it does not qualify or promote that artifact. The candidate scope remains limited to the supported features documented here and does not imply legacy parity or consumer adoption.
+
 ## Source policy
 
 `npm run check:source` examines tracked files for disallowed executable source extensions and shebangs outside TypeScript. It does not yet inspect executable commands embedded in declarative files, so it is only a partial language-policy check.
