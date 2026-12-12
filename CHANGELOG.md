@@ -2,6 +2,12 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#29](https://github.com/bijux/bijux-ui/pull/29) — wrapped diagram label spacing
+
+- Preserve source-verified word boundaries in wrapped SVG accessibility text.
+- Admit bounded plus-sign labels while retaining the source fallback for unverified wrapping.
+- Compare accessibility text and rendered pixels across three browser engines.
+
 ### [#28](https://github.com/bijux/bijux-ui/pull/28) — bounded flowchart label forms
 
 - Support additional plain, Unicode, decision-node and edge-label forms used in documentation.
