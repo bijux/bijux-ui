@@ -18,6 +18,11 @@ export interface VideoSource {
   content: Buffer;
 }
 
+export interface CaptionSource {
+  path: string;
+  content: Buffer;
+}
+
 function imageMatches(path: string, data: Buffer): boolean {
   const extension = posix.extname(path).toLowerCase();
   if (extension === '.png') return data.subarray(0, 8).equals(Buffer.from('89504e470d0a1a0a', 'hex'));
@@ -33,7 +38,7 @@ function inside(root: string, child: string): boolean {
 }
 
 /** Discover a bounded, deterministic Markdown tree without following symlinks. */
-export async function discoverContent(project: string, directory: string): Promise<{ documents: DocumentSource[]; images: ImageSource[]; videos: VideoSource[] }> {
+export async function discoverContent(project: string, directory: string): Promise<{ documents: DocumentSource[]; images: ImageSource[]; videos: VideoSource[]; captions: CaptionSource[] }> {
   const root = await realpath(project);
   const source = resolve(root, directory);
   const actual = await realpath(source);
@@ -45,9 +50,11 @@ export async function discoverContent(project: string, directory: string): Promi
   const documents: DocumentSource[] = [];
   const images: ImageSource[] = [];
   const videos: VideoSource[] = [];
+  const captions: CaptionSource[] = [];
   let total = 0;
   let imageBytes = 0;
   let videoBytes = 0;
+  let captionBytes = 0;
   const walk = async (parent: string, prefix: string, depth: number): Promise<void> => {
     if (depth > 20) throw new Error('documentation tree exceeds maximum depth');
     const entries = await readdir(parent, { withFileTypes: true });
@@ -85,6 +92,16 @@ export async function discoverContent(project: string, directory: string): Promi
         const content = await readFile(file);
         if (content.length < 12 || content.subarray(4, 8).toString('ascii') !== 'ftyp') throw new Error(`video signature does not match extension: ${path}`);
         videos.push({ path, content });
+      } else if (entry.isFile() && /\.vtt$/i.test(entry.name)) {
+        if (!/^[A-Za-z0-9_.-]+$/.test(entry.name)) throw new Error(`unsupported caption filename: ${path}`);
+        const info = await lstat(file);
+        captionBytes += info.size;
+        if (info.size > 1_048_576 || captionBytes > 10_485_760 || captions.length >= 1000) throw new Error('documentation captions exceed size or count limit');
+        const content = await readFile(file);
+        let text: string;
+        try { text = new TextDecoder('utf-8', { fatal: true }).decode(content); } catch { throw new Error(`invalid WebVTT encoding: ${path}`); }
+        if (!/^WEBVTT(?:[ \t][^\r\n]*)?(?:\r?\n|$)/.test(text) || text.includes('\0')) throw new Error(`invalid WebVTT header: ${path}`);
+        captions.push({ path, content });
       }
     }
   };
@@ -96,10 +113,10 @@ export async function discoverContent(project: string, directory: string): Promi
     if (routes.has(route)) throw new Error(`duplicate documentation route: ${document.output}`);
     routes.add(route);
   }
-  for (const asset of [...images, ...videos]) {
+  for (const asset of [...images, ...videos, ...captions]) {
     const path = asset.path.toLowerCase();
     if (routes.has(path)) throw new Error(`duplicate documentation output: ${asset.path}`);
     routes.add(path);
   }
-  return { documents, images, videos };
+  return { documents, images, videos, captions };
 }
