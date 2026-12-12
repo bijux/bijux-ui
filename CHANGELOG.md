@@ -2,6 +2,12 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#28](https://github.com/bijux/bijux-ui/pull/28) — bounded flowchart label forms
+
+- Support additional plain, Unicode, decision-node and edge-label forms used in documentation.
+- Report the source path for unsupported document content.
+- Check rendered SVG labels in three browser engines; unsupported syntax remains rejected.
+
 ### [#27](https://github.com/bijux/bijux-ui/pull/27) — bounded larger raster images
 
 - Raise the individual raster-image limit to 10 MiB while retaining the site-wide limit.
