@@ -2,6 +2,12 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#39](https://github.com/bijux/bijux-ui/pull/39) — bounded flowchart subgraphs
+
+- Support balanced, nonempty flowchart subgraphs and Unicode dash punctuation in labels.
+- Reject malformed or deeply nested groups and unsupported directives.
+- Check representative nested groups across three browser engines.
+
 ### [#38](https://github.com/bijux/bijux-ui/pull/38) — search index encoding
 
 - Escape HTML-significant characters in serialized search data without changing searchable text.

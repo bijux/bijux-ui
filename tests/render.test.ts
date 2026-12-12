@@ -370,6 +370,28 @@ test('accepts bounded flowchart nodes, labels and dotted edges', async () => {
   await checkSite(project, 'artifacts/site');
 });
 
+test('accepts balanced bounded flowchart subgraphs', async () => {
+  const project = await fixture();
+  const file = resolve(project, 'docs/index.md');
+  const diagram = (body: string) => `# Example\n\n\`\`\`mermaid\nflowchart TB\n${body}\n\`\`\`\n`;
+  await writeFile(file, diagram('subgraph Direct[Direct evidence]\nA[Human samples]\nB[Animal samples]\nend\nDirect --> C[Scope]'));
+  await buildSite(project, 'artifacts/site');
+  await checkSite(project, 'artifacts/site');
+  await writeFile(file, diagram('subgraph Outer["data/ — governing evidence state"]\nsubgraph Inner[Nested group]\nA[Human samples]\nend\nend\nOuter --> B[Scope]'));
+  await buildSite(project, 'artifacts/nested');
+  await checkSite(project, 'artifacts/nested');
+  for (const [name, body] of [
+    ['unclosed', 'subgraph Direct[Direct evidence]\nA[Human samples]'],
+    ['unexpected-end', 'A --> B\nend'],
+    ['empty', 'subgraph Direct[Direct evidence]\nend'],
+    ['deep', 'subgraph A\nsubgraph B\nsubgraph C\nsubgraph D\nsubgraph E\nsubgraph F\nA --> B\nend\nend\nend\nend\nend\nend'],
+    ['directive', 'subgraph Direct[Direct evidence]\nclick A "https://example.org"\nend'],
+  ] as const) {
+    await writeFile(file, diagram(body));
+    await assert.rejects(buildSite(project, `artifacts/${name}`), /unsupported syntax/);
+  }
+});
+
 test('includes the local diagram runtime only when a diagram is present', async () => {
   const project = await fixture();
   await writeFile(resolve(project, 'docs/index.md'), '# Example\n\n```mermaid\nflowchart LR\nA --> B\n```\n');
