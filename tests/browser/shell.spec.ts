@@ -23,7 +23,7 @@ test.beforeAll(async () => {
   const untrusted = '<pre><code class="language-mermaid">flowchart LR\nX --&gt; Y\nclick X "https://example.invalid"</code></pre>\n\n';
   const overLimit = '<pre><code class="language-mermaid">flowchart LR\nL --&gt; R</code></pre>\n';
   await writeFile(resolve(project, 'docs/unsafe/index.md'), '# Diagram admission\n\n```mermaid\nflowchart LR\nA --> B\n```\n\n' + untrusted.repeat(19) + overLimit);
-  await writeFile(resolve(project, 'docs/notes/index.md'), '# Notes\n\nA cited claim[^source].\n\n[^source]: Source detail.\n');
+  await writeFile(resolve(project, 'docs/notes/index.md'), '# Notes\n\nA cited claim[^source].\n\n| Left | Center | Right |\n| :--- | :---: | ---: |\n| A | B | C |\n\n[^source]: Source detail.\n');
   await writeFile(resolve(project, 'docs/unverified/index.md'), '# Wrapped label\n\n```mermaid\nflowchart LR\nA["alpha  beta gamma delta epsilon zeta eta theta iota"] --> B\n```\n');
   await buildSite(project, 'artifacts/site');
   await checkSite(project, 'artifacts/site');
@@ -118,6 +118,13 @@ test('footnote references and backlinks navigate within the page', async ({ page
   await expect(backlink).toHaveAttribute('aria-label', 'Back to reference 1');
   await backlink.click();
   await expect(page).toHaveURL(/#fnref1$/);
+});
+
+test('Markdown table cells retain their alignment', async ({ page }) => {
+  await page.goto(`${pageUrl}notes/`);
+  await expect(page.getByRole('columnheader', { name: 'Left' })).toHaveCSS('text-align', 'left');
+  await expect(page.getByRole('columnheader', { name: 'Center' })).toHaveCSS('text-align', 'center');
+  await expect(page.getByRole('cell', { name: 'C', exact: true })).toHaveCSS('text-align', 'right');
 });
 
 test('renders a diagram and retains its source', async ({ page }) => {
