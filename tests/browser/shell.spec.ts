@@ -20,7 +20,7 @@ test.beforeAll(async () => {
   await writeFile(resolve(project, 'docs/images/dot.png'), Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64'));
   await writeFile(resolve(project, 'docs/images/demo.mp4'), Buffer.from('000000186674797069736f6d0000000069736f6d69736f32', 'hex'));
   await writeFile(resolve(project, 'docs/images/demo.vtt'), 'WEBVTT\n\n00:00:00.000 --> 00:00:01.000\nHello.\n');
-  await writeFile(resolve(project, 'docs/index.md'), '# Example\n\n[Jump](#details)\n\n[Guide](/preview/guide/#section)\n\n![Dot](/preview/images/dot.png)\n\n## Details\n\n```\n' + 'x'.repeat(200) + '\n```\n');
+  await writeFile(resolve(project, 'docs/index.md'), '# Example\n\n[Jump](#details)\n\n[Guide](/preview/guide/#section)\n\n![Dot](/preview/images/dot.png)\n\n## Details\n\n```\n' + 'x'.repeat(200) + '\n```\n\n```html\n<script>example & more</script>\n```\n');
   await writeFile(resolve(project, 'docs/guide/index.md'), '# Guide\n\n## Section\n\n[Home](../index.md)\n\n```mermaid\nflowchart LR\nA --> B\n```\n\n```mermaid\nflowchart LR\nSource["source release"]\nSource --> Capture["captured identity"]\nCapture -. "trace backward" .-> Source\n```\n\n```mermaid\nflowchart LR\nContext["pollen and aDNA"] -. interpreted separately .-> Point[Nordic evidens]\nPoint --> Needed{"Ready?"}\nNeeded -->|yes| Region[RAÄ Sweden + evidence from northern monitoring]\n```\n\n```mermaid\nflowchart LR\nA["makes/packages/<package>.mk"] --> B["source/<target> with additional words"]\n```\n\n```mermaid\nflowchart LR\nA["literal/<script>"] --> B\n```\n');
   const untrusted = '<pre><code class="language-mermaid">flowchart LR\nX --&gt; Y\nclick X "https://example.invalid"</code></pre>\n\n';
   const overLimit = '<pre><code class="language-mermaid">flowchart LR\nL --&gt; R</code></pre>\n';
@@ -143,6 +143,10 @@ test('search finds local pages and supports keyboard navigation', async ({ page 
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: 'Notes' })).toBeVisible();
   await page.goBack();
+  await query.fill('example & more');
+  await expect(page.getByRole('link', { name: 'Example', exact: true })).toBeVisible();
+  const rawIndex = await (await page.request.get(`${pageUrl}search-index.json`)).text();
+  expect(rawIndex).not.toMatch(/[<>&]/);
   await query.fill('not-present-anywhere');
   await expect(page.getByRole('status')).toHaveText('0 results.');
   await query.fill('a b c d e f g h i j k');
