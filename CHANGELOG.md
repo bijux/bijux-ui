@@ -2,6 +2,12 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#32](https://github.com/bijux/bijux-ui/pull/32) — local video content
+
+- Copy bounded local MP4 files and bind them to site freshness checks.
+- Preserve figure and video markup with controls and a programmatic name; reject remote media and autoplay.
+- Check markup and local routing in three browsers; playback and audio captions remain unverified.
+
 ### [#31](https://github.com/bijux/bijux-ui/pull/31) — Markdown table alignment
 
 - Preserve table cell alignment using controlled styles in generated sites.

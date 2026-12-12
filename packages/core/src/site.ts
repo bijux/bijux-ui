@@ -56,7 +56,7 @@ async function destination(project: string, output: string): Promise<string> {
 
 async function prepare(project: string): Promise<{ files: Map<string, string | Buffer>; receipt: string }> {
   const settings = await siteSettings(project);
-  const { documents: sources, images } = await discoverContent(project, settings.source);
+  const { documents: sources, images, videos } = await discoverContent(project, settings.source);
   const pages = sources.map((source) => {
     try {
       const document = parseSiteDocument(source.content);
@@ -69,7 +69,7 @@ async function prepare(project: string): Promise<{ files: Map<string, string | B
       throw new Error(`${source.path}: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
     }
   });
-  const resolved = resolveSiteLinks(pages, images.map((image) => image.path), settings.basePath);
+  const resolved = resolveSiteLinks(pages, images.map((image) => image.path), videos.map((video) => video.path), settings.basePath);
   const css = await theme();
   const entries = pages.map((item) => {
     const directory = posix.dirname(item.output);
@@ -82,6 +82,7 @@ async function prepare(project: string): Promise<{ files: Map<string, string | B
     ['theme.css', css], ['site-index.html', withNavigation(index, 'site-index.html')],
     ...resolved.map((item): [string, string] => [item.output, withNavigation(item.html, item.output)]),
     ...images.map((image): [string, Buffer] => [image.path, image.content]),
+    ...videos.map((video): [string, Buffer] => [video.path, video.content]),
   ]);
   if (pages.some((item) => item.diagram)) {
     files.set('diagram-runtime.js', await readFile(new URL('./browser/diagram-runtime.js', import.meta.url)));
@@ -91,6 +92,7 @@ async function prepare(project: string): Promise<{ files: Map<string, string | B
     config: digest(JSON.stringify(settings)),
     sources: sources.map((item) => ({ path: item.path, hash: digest(item.content) })),
     images: images.map((item) => ({ path: item.path, hash: digest(item.content) })),
+    videos: videos.map((item) => ({ path: item.path, hash: digest(item.content) })),
     files: [...files].map(([path, content]) => ({ path, hash: digest(content) })),
   }) + '\n';
   return { files, receipt };

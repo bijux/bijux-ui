@@ -24,6 +24,7 @@ a { color: #14539b; }
 .table-align-left { text-align: left; }
 .table-align-center { text-align: center; }
 .table-align-right { text-align: right; }
+video { max-width: 100%; height: auto; }
 pre { overflow-x: auto; padding: 1rem; background: #e8edf5; border-radius: 0.4rem; }
 :focus-visible { outline: 3px solid #d27b00; outline-offset: 3px; }
 .skip-link { position: absolute; left: 1rem; top: -5rem; padding: 0.5rem; background: #fff; }

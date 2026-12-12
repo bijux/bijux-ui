@@ -22,6 +22,8 @@ Each page links to a generated, script-free index of discovered pages. Labels us
 
 Supported raster images are limited to 10 MiB each and 50 MiB in total per site. Signature checks do not replace image-decoder security checks.
 
+Figure markup may contain local MP4 video, with controls and an accessible name required. MP4 files are limited to 10 MiB each and 50 MiB in total; basic file signatures do not validate or decode media. Remote video, autoplay, caption tracks and other formats are not supported. An accessible name alone does not provide captions for audio or establish accessibility.
+
 Build receipts include an identity for the installed core JavaScript, its package manifest, Node version and platform. A changed identity invalidates an existing output even when its visible HTML is unchanged. This identity records declared direct dependencies; it does not hash installed transitive dependency bytes or protect against a malicious writer.
 
 Markdown footnotes support repeated references and labelled backlinks. Conflicting generated IDs cause the site build to fail; authored HTML inside a footnote remains subject to the same sanitization rules as other content.

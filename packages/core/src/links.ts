@@ -10,14 +10,17 @@ export interface LinkPage {
 type Element = DefaultTreeAdapterTypes.Element;
 
 /** Resolve and validate local links against the complete generated page inventory. */
-export function resolveSiteLinks(pages: LinkPage[], imagePaths: string[], basePath: string): LinkPage[] {
+export function resolveSiteLinks(pages: LinkPage[], imagePaths: string[], videoPaths: string[], basePath: string): LinkPage[] {
   const images = new Set(imagePaths);
-  const documents = new Map<string, { page: LinkPage; tree: DefaultTreeAdapterTypes.Document; ids: Set<string>; links: Element[]; images: Element[] }>();
+  const videos = new Set(videoPaths);
+  const documents = new Map<string, { page: LinkPage; tree: DefaultTreeAdapterTypes.Document; ids: Set<string>; links: Element[]; images: Element[]; media: Element[]; labelled: Element[] }>();
   for (const page of pages) {
     const tree = parse(page.html);
     const ids = new Set<string>();
     const links: Element[] = [];
     const imageElements: Element[] = [];
+    const media: Element[] = [];
+    const labelled: Element[] = [];
     const visit = (node: DefaultTreeAdapterTypes.Node): void => {
       if ('attrs' in node) {
         const id = node.attrs.find((attribute) => attribute.name === 'id')?.value;
@@ -27,11 +30,13 @@ export function resolveSiteLinks(pages: LinkPage[], imagePaths: string[], basePa
         }
         if (node.tagName === 'a') links.push(node);
         if (node.tagName === 'img') imageElements.push(node);
+        if (node.tagName === 'video' || node.tagName === 'source') media.push(node);
+        if (node.attrs.some((attribute) => attribute.name === 'aria-labelledby')) labelled.push(node);
       }
       if ('childNodes' in node) node.childNodes.forEach(visit);
     };
     visit(tree);
-    documents.set(page.source, { page, tree, ids, links, images: imageElements });
+    documents.set(page.source, { page, tree, ids, links, images: imageElements, media, labelled });
   }
   for (const current of documents.values()) {
     const localPath = (path: string): string => {
@@ -41,6 +46,28 @@ export function resolveSiteLinks(pages: LinkPage[], imagePaths: string[], basePa
       if (result === '..' || result.startsWith('../')) throw new Error(`link leaves source: ${path}`);
       return result;
     };
+    for (const element of current.labelled) {
+      const labels = element.attrs.find((attribute) => attribute.name === 'aria-labelledby')?.value.trim().split(/\s+/) ?? [];
+      if (!labels.length || labels.some((label) => !current.ids.has(label))) throw new Error('aria-labelledby refers to a missing id');
+    }
+    for (const element of current.media) {
+      if (element.tagName === 'video') {
+        if (!element.attrs.some((attribute) => attribute.name === 'controls')) throw new Error('video controls are required');
+        if (!element.attrs.some((attribute) => (attribute.name === 'aria-label' || attribute.name === 'aria-labelledby') && attribute.value.trim())) throw new Error('video accessible name is required');
+        if (!element.attrs.some((attribute) => attribute.name === 'src') && !element.childNodes.some((child) => 'tagName' in child && child.tagName === 'source')) throw new Error('local video source is required');
+      } else if (!element.parentNode || !('tagName' in element.parentNode) || element.parentNode.tagName !== 'video') {
+        throw new Error('video source must be inside a video');
+      }
+      for (const attribute of element.attrs.filter((item) => item.name === 'src' || item.name === 'poster')) {
+        if (/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(attribute.value) || /[?#]/.test(attribute.value)) throw new Error('local video assets are required');
+        let decoded: string;
+        try { decoded = decodeURIComponent(attribute.value); } catch { throw new Error('invalid local video asset encoding'); }
+        const path = localPath(decoded);
+        if (!(attribute.name === 'poster' ? images : videos).has(path)) throw new Error(`missing or unsupported local video asset: ${attribute.value}`);
+        attribute.value = posix.relative(posix.dirname(current.page.output), path);
+      }
+      if (element.tagName === 'source' && !element.attrs.some((attribute) => attribute.name === 'src')) throw new Error('local video source is required');
+    }
     for (const image of current.images) {
       const attribute = image.attrs.find((item) => item.name === 'src');
       if (!attribute) throw new Error('image source is missing');
@@ -72,8 +99,8 @@ export function resolveSiteLinks(pages: LinkPage[], imagePaths: string[], basePa
       let target = current;
       if (decodedPath) {
         let sourcePath = localPath(decodedPath);
-        if (images.has(sourcePath)) {
-          if (separator >= 0) throw new Error(`image link fragments are unsupported: ${href}`);
+        if (images.has(sourcePath) || videos.has(sourcePath)) {
+          if (separator >= 0) throw new Error(`asset link fragments are unsupported: ${href}`);
           attribute.value = posix.relative(posix.dirname(current.page.output), sourcePath);
           continue;
         }
