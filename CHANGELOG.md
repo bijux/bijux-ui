@@ -2,6 +2,11 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#27](https://github.com/bijux/bijux-ui/pull/27) — bounded larger raster images
+
+- Raise the individual raster-image limit to 10 MiB while retaining the site-wide limit.
+- Check the size boundaries and a representative Pollenomics JPEG.
+
 ### [#26](https://github.com/bijux/bijux-ui/pull/26) — renderer identity in build receipts
 
 - Bind output checks to the installed core runtime, manifest, Node version and platform.

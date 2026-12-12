@@ -66,7 +66,7 @@ export async function discoverContent(project: string, directory: string): Promi
         if (!/^[A-Za-z0-9_.-]+$/.test(entry.name)) throw new Error(`unsupported image filename: ${path}`);
         const info = await lstat(file);
         imageBytes += info.size;
-        if (info.size > 5_242_880 || imageBytes > 52_428_800 || images.length >= 1000) throw new Error('documentation images exceed size or count limit');
+        if (info.size > 10_485_760 || imageBytes > 52_428_800 || images.length >= 1000) throw new Error('documentation images exceed size or count limit');
         const content = await readFile(file);
         if (!imageMatches(path, content)) throw new Error(`image signature does not match extension: ${path}`);
         images.push({ path, content });

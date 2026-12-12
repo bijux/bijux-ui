@@ -374,6 +374,22 @@ test('copies and verifies bounded local raster images', async () => {
   await assert.rejects(buildSite(project, 'artifacts/bad-image'), /image signature/);
 });
 
+test('accepts the ten MiB image boundary and rejects larger files', async () => {
+  const project = await fixture();
+  const path = resolve(project, 'docs/large.jpg');
+  const image = Buffer.alloc(10_485_760);
+  image.set([0xff, 0xd8, 0xff]);
+  await writeFile(path, image);
+  await writeFile(resolve(project, 'docs/index.md'), '# Example\n\n![Large](large.jpg)\n');
+  await buildSite(project, 'artifacts/site');
+  await checkSite(project, 'artifacts/site');
+  assert.equal((await readFile(resolve(project, 'artifacts/site/large.jpg'))).length, image.length);
+  const oversized = Buffer.alloc(10_485_761);
+  oversized.set([0xff, 0xd8, 0xff]);
+  await writeFile(path, oversized);
+  await assert.rejects(buildSite(project, 'artifacts/oversized'), /images exceed size or count limit/);
+});
+
 test('preserves admitted authored HTML and omits comments', async () => {
   const project = await fixture();
   const file = resolve(project, 'docs/index.md');
