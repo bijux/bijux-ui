@@ -3,6 +3,7 @@ import { createReadStream } from 'node:fs';
 import { lstat, readFile, readdir, readlink, realpath } from 'node:fs/promises';
 import { isAbsolute, posix, relative, resolve, sep } from 'node:path';
 import { siteSettings } from '../configuration/settings.js';
+import { analyzeLegacyConfiguration } from '../configuration/legacy-analysis.js';
 import { renderSiteMarkdown, siteMarkdownDiagnostics } from '../rendering/markdown.js';
 import { parseSiteDocument } from './front-matter.js';
 
@@ -18,6 +19,7 @@ export interface InspectedInput {
   kind: 'configuration' | 'document' | 'asset' | 'unresolved' | 'symlink';
   bytes: number;
   sha256: string | null;
+  scope?: 'legacy-excluded' | 'unresolved';
 }
 
 export interface ProjectInspection {
@@ -58,6 +60,34 @@ export async function inspectProject(project: string, source = 'docs'): Promise<
   const report = (code: string, path: string, error: unknown, line: number | null = null): void => {
     diagnostics.push({ code, path, line, message: message(error) });
   };
+  let exclusions: string[] | undefined;
+  try {
+    const legacy = await analyzeLegacyConfiguration(root);
+    const field = legacy.fields.find((item) => item.path === '/exclude_docs');
+    if (field === undefined) exclusions = [];
+    else if (typeof field.value === 'string') {
+      const patterns = field.value.split(/\r?\n/).map((line) => line.trim()).filter((line) => line && !line.startsWith('#'));
+      if (patterns.every((pattern) => /^\/[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)*\/?$/.test(pattern)
+          && !pattern.split('/').some((part) => part === '.' || part === '..'))) {
+        exclusions = patterns;
+      } else report('EXCLUDE_PATTERN_UNSUPPORTED', field.origin, 'legacy exclusion patterns need explicit interpretation');
+    } else report('EXCLUDE_PATTERN_UNSUPPORTED', field.origin, 'legacy exclusion declaration must be a string');
+  } catch (error: unknown) {
+    let configExists = true;
+    try { await lstat(resolve(root, 'mkdocs.yml')); } catch (statError: unknown) {
+      if (statError instanceof Error && 'code' in statError && statError.code === 'ENOENT') configExists = false;
+      else throw statError;
+    }
+    if (configExists) report('LEGACY_SCOPE_UNAVAILABLE', '.', error);
+  }
+  report('PUBLICATION_SCOPE_UNRESOLVED', '.', 'complete publication scope has not been established');
+  const scope = (path: string): 'legacy-excluded' | 'unresolved' => {
+    for (const pattern of exclusions ?? []) {
+      const target = pattern.slice(1);
+      if (target.endsWith('/') ? path.startsWith(target) : path === target) return 'legacy-excluded';
+    }
+    return 'unresolved';
+  };
   for (const name of ['Cargo.toml', 'bijux.toml', 'mkdocs.shared.yml', 'mkdocs.yaml', 'mkdocs.yml', 'package.json', 'pyproject.toml']) {
     const path = resolve(root, name);
     let info;
@@ -96,28 +126,37 @@ export async function inspectProject(project: string, source = 'docs'): Promise<
           report('INPUT_UNREADABLE', name, error);
           continue;
         }
-        inputs.push({ path: name, kind: 'symlink', bytes: Buffer.byteLength(target), sha256: createHash('sha256').update(target).digest('hex') });
+        inputs.push({ path: name, kind: 'symlink', bytes: Buffer.byteLength(target), sha256: createHash('sha256').update(target).digest('hex'), scope: scope(name) });
         report('SOURCE_SYMLINK', name, 'symbolic links are not admitted');
       } else if (entry.isDirectory()) {
         await walk(file, name, depth + 1);
       } else if (entry.isFile()) {
         let info;
         let sha256: string;
-        try { info = await lstat(file); sha256 = await digest(file); }
+        let documentBytes: Buffer | undefined;
+        const kind = /\.md$/i.test(name) ? 'document' : /\.(?:png|jpe?g|gif|webp|mp4|vtt)$/i.test(name) ? 'asset' : 'unresolved';
+        try {
+          info = await lstat(file);
+          if (!info.isFile()) throw new Error('input changed during inspection');
+          if (kind === 'document' && info.size <= 1_048_576) {
+            documentBytes = await readFile(file);
+            if (documentBytes.length !== info.size) throw new Error('document changed during inspection');
+            sha256 = createHash('sha256').update(documentBytes).digest('hex');
+          } else sha256 = await digest(file);
+        }
         catch (error) {
           inputs.push({ path: name, kind: 'unresolved', bytes: 0, sha256: null });
           report('INPUT_UNREADABLE', name, error);
           continue;
         }
-        const kind = /\.md$/i.test(name) ? 'document' : /\.(?:png|jpe?g|gif|webp|mp4|vtt)$/i.test(name) ? 'asset' : 'unresolved';
-        inputs.push({ path: name, kind, bytes: info.size, sha256 });
+        inputs.push({ path: name, kind, bytes: info.size, sha256, scope: scope(name) });
+        if (scope(name) === 'legacy-excluded') continue;
         if (kind === 'unresolved') { report('INPUT_UNRESOLVED', name, 'input publication and handling are not established'); continue; }
         if (kind === 'asset') { report('ASSET_UNVERIFIED', name, 'asset admission and references require a full build'); continue; }
         if (info.size > 1_048_576) { report('DOCUMENT_SIZE_LIMIT', name, 'document exceeds 1 MiB'); continue; }
-        let bytes: Buffer;
-        try { bytes = await readFile(file); } catch (error) { report('INPUT_UNREADABLE', name, error); continue; }
+        if (!documentBytes) { report('INPUT_UNREADABLE', name, 'document bytes were not captured'); continue; }
         let content: string;
-        try { content = new TextDecoder('utf-8', { fatal: true }).decode(bytes); }
+        try { content = new TextDecoder('utf-8', { fatal: true }).decode(documentBytes); }
         catch (error) { report('DOCUMENT_ENCODING', name, error); continue; }
         let body: string;
         try { body = parseSiteDocument(content).body; } catch (error) { report('DOCUMENT_METADATA', name, error, 1); continue; }
@@ -140,6 +179,7 @@ export async function inspectProject(project: string, source = 'docs'): Promise<
   }
   const routes = new Map<string, string>();
   for (const input of inputs) {
+    if (input.scope === 'legacy-excluded') continue;
     const parts = input.path.split('/');
     if (parts.some((part) => part.startsWith('.'))) report('HIDDEN_INPUT', input.path, 'hidden content is excluded by the current builder');
     if (input.kind !== 'document') continue;

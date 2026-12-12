@@ -86,11 +86,28 @@ test('reference inspection binds results to a clean requested revision', async (
   const revision = git('rev-parse', 'HEAD');
   const run = (head: string) => spawnSync(process.execPath, ['tooling/inspect-corpus.ts', project, head, 'docs'], { encoding: 'utf8' });
   const valid = run(revision);
-  assert.equal(valid.status, 0, valid.stderr);
+  assert.equal(valid.status, 1, valid.stderr);
   assert.equal((JSON.parse(valid.stdout) as { revision: string }).revision, revision);
   assert.notEqual(run('0'.repeat(40)).status, 0);
   await writeFile(resolve(project, 'docs/index.md'), '# Modified\n');
   assert.notEqual(run(revision).status, 0);
+});
+
+test('inspection records literal legacy exclusions without guessing unsupported patterns', async () => {
+  const project = await fixture();
+  await mkdir(resolve(project, 'docs/overrides'));
+  await writeFile(resolve(project, 'docs/overrides/template.html'), '<main>Template</main>');
+  await writeFile(resolve(project, 'docs/notes.bin'), 'other');
+  await writeFile(resolve(project, 'mkdocs.yml'), 'exclude_docs: |\n  /overrides/\n');
+  const known = await inspectProject(project);
+  assert.equal(known.inputs.find((item) => item.path === 'overrides/template.html')?.scope, 'legacy-excluded');
+  assert.ok(!known.diagnostics.some((item) => item.code === 'INPUT_UNRESOLVED' && item.path === 'overrides/template.html'));
+  assert.ok(known.diagnostics.some((item) => item.code === 'PUBLICATION_SCOPE_UNRESOLVED'));
+  await writeFile(resolve(project, 'mkdocs.yml'), 'exclude_docs: |\n  /overrides/\n  !/overrides/template.html\n');
+  const unknown = await inspectProject(project);
+  assert.equal(unknown.inputs.find((item) => item.path === 'overrides/template.html')?.scope, 'unresolved');
+  assert.ok(unknown.diagnostics.some((item) => item.code === 'EXCLUDE_PATTERN_UNSUPPORTED'));
+  assert.ok(unknown.diagnostics.some((item) => item.code === 'INPUT_UNRESOLVED' && item.path === 'overrides/template.html'));
 });
 
 test('legacy analysis merges inherited data without executing tags or modifying files', async () => {
