@@ -2,6 +2,11 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#15](https://github.com/bijux/bijux-ui/pull/15) — deployment base paths
+
+- Validate and record a configured site deployment prefix.
+- Resolve local links and images under the prefix and exercise a non-root path in three browsers.
+
 ### [#14](https://github.com/bijux/bijux-ui/pull/14) — local documentation images
 
 - Copy and verify bounded PNG, JPEG, GIF and WebP files and resolve their local references.
