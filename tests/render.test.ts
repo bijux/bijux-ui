@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdir, mkdtemp, readFile, symlink, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { test } from 'node:test';
 import { buildSite, checkSite, renderMarkdown } from '@bijux/ui-core';
@@ -46,12 +47,43 @@ test('builds a site and rejects stale or altered output', async () => {
   assert.match(html, /<h1 id="example">Example<\/h1>/);
   assert.match(html, /href="#bijux-main-content">Skip to content/);
   assert.match(await readFile(resolve(project, 'artifacts/site/theme.css'), 'utf8'), /focus-visible/);
-  await assert.rejects(buildSite(project, 'artifacts/site'));
   await writeFile(resolve(project, 'docs/index.md'), '# Changed\n');
   await assert.rejects(checkSite(project, 'artifacts/site'), /stale/);
   await writeFile(resolve(project, 'docs/index.md'), '# Example\n');
   await writeFile(resolve(project, 'artifacts/site/index.html'), 'modified');
   await assert.rejects(checkSite(project, 'artifacts/site'), /modified/);
+});
+
+test('a failed replacement attempt preserves output but invalidates its prior success', async () => {
+  const project = await fixture();
+  await buildSite(project, 'artifacts/site');
+  const before = await readFile(resolve(project, 'artifacts/site/index.html'), 'utf8');
+  await assert.rejects(buildSite(project, 'artifacts/site'));
+  assert.equal(await readFile(resolve(project, 'artifacts/site/index.html'), 'utf8'), before);
+  await assert.rejects(checkSite(project, 'artifacts/site'), /latest build failed/);
+  await buildSite(project, 'artifacts/fresh');
+  await checkSite(project, 'artifacts/fresh');
+  assert.equal(await readFile(resolve(project, 'artifacts/site/build.json'), 'utf8'), await readFile(resolve(project, 'artifacts/fresh/build.json'), 'utf8'));
+  await rm(resolve(project, 'artifacts/site'), { recursive: true });
+  await buildSite(project, 'artifacts/site');
+  await checkSite(project, 'artifacts/site');
+});
+
+test('concurrent and interrupted builds cannot silently certify output', async () => {
+  const project = await fixture();
+  const results = await Promise.allSettled([buildSite(project, 'artifacts/site'), buildSite(project, 'artifacts/site')]);
+  assert.equal(results.filter((result) => result.status === 'fulfilled').length, 1);
+  // The competing call can either meet the lock or arrive after the first build.
+  try { await checkSite(project, 'artifacts/site'); } catch (error: unknown) {
+    assert.match(String(error), /latest build failed/);
+  }
+  await buildSite(project, 'artifacts/interrupted');
+  const target = resolve(await realpath(project), 'artifacts/interrupted');
+  const key = createHash('sha256').update(target).digest('hex');
+  const lock = resolve(project, 'artifacts/.bijux-ui-build-state', `${key}.lock`);
+  await mkdir(lock);
+  await assert.rejects(checkSite(project, 'artifacts/interrupted'), /in progress or requires recovery/);
+  await assert.rejects(buildSite(project, 'artifacts/interrupted'), /in progress or requires recovery/);
 });
 
 test('rejects a modified stylesheet', async () => {
@@ -72,6 +104,14 @@ test('rejects an artifacts symlink', async () => {
   const project = await fixture();
   await symlink(resolve(project, 'docs'), resolve(project, 'artifacts'));
   await assert.rejects(buildSite(project, 'artifacts/site'), /symlink/);
+});
+
+test('reserves the build state directory and rejects a symlink there', async () => {
+  const project = await fixture();
+  await mkdir(resolve(project, 'artifacts'));
+  await symlink(resolve(project, 'docs'), resolve(project, 'artifacts/.bijux-ui-build-state'));
+  await assert.rejects(buildSite(project, 'artifacts/site'), /build state directory/);
+  await assert.rejects(buildSite(project, 'artifacts/.bijux-ui-build-state/site'), /output must be inside/);
 });
 
 test('CLI builds and checks a site from its arguments', async () => {

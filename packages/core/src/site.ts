@@ -6,6 +6,7 @@ import { resolveSiteLinks } from './links.js';
 import { discoverContent } from './content.js';
 import { siteSettings } from './configuration.js';
 import { parseSiteDocument, type Metadata } from './metadata.js';
+import { beginBuild, isReservedOutput, successfulBuild } from './build-state.js';
 
 const digest = (content: string | Uint8Array): string => createHash('sha256').update(content).digest('hex');
 
@@ -35,7 +36,7 @@ async function destination(project: string, output: string): Promise<string> {
   if (actualArtifacts !== artifacts) throw new Error('artifacts must not be a symlink');
   const target = resolve(root, output);
   const parent = await realpath(dirname(target));
-  if (!contains(artifacts, target) || parent !== dirname(target) || (parent !== artifacts && !contains(artifacts, parent))) {
+  if (!contains(artifacts, target) || isReservedOutput(artifacts, target) || parent !== dirname(target) || (parent !== artifacts && !contains(artifacts, parent))) {
     throw new Error('output must be inside the project artifacts directory');
   }
   return target;
@@ -81,21 +82,30 @@ async function inventory(root: string, prefix = ''): Promise<string[]> {
 
 /** Build a new site without replacing an existing output directory. */
 export async function buildSite(project: string, output: string): Promise<void> {
-  const prepared = await prepare(project);
   const target = await destination(project, output);
-  await mkdir(target);
-  for (const [path, content] of prepared.files) {
-    const file = resolve(target, path);
-    await mkdir(dirname(file), { recursive: true });
-    await writeFile(file, content, { flag: 'wx' });
+  const artifacts = resolve(await realpath(project), 'artifacts');
+  const build = await beginBuild(artifacts, target);
+  try {
+    const prepared = await prepare(project);
+    await mkdir(target);
+    for (const [path, content] of prepared.files) {
+      const file = resolve(target, path);
+      await mkdir(dirname(file), { recursive: true });
+      await writeFile(file, content, { flag: 'wx' });
+    }
+    await writeFile(resolve(target, 'build.json'), prepared.receipt, { flag: 'wx' });
+    await build.succeed();
+  } finally {
+    await build.release();
   }
-  await writeFile(resolve(target, 'build.json'), prepared.receipt, { flag: 'wx' });
 }
 
 /** Verify complete output against the current source, configuration and renderer. */
 export async function checkSite(project: string, output: string): Promise<void> {
-  const prepared = await prepare(project);
   const target = await destination(project, output);
+  const artifacts = resolve(await realpath(project), 'artifacts');
+  const attempt = await successfulBuild(artifacts, target);
+  const prepared = await prepare(project);
   if (!(await lstat(target)).isDirectory() || await realpath(target) !== target) throw new Error('site must be a real directory');
   const expected = [...prepared.files.keys(), 'build.json'].sort();
   if (JSON.stringify(await inventory(target)) !== JSON.stringify(expected)) throw new Error('site is incomplete or contains unexpected files');
@@ -104,4 +114,5 @@ export async function checkSite(project: string, output: string): Promise<void> 
     const expectedContent = typeof content === 'string' ? Buffer.from(content) : content;
     if (!(await readFile(resolve(target, path))).equals(expectedContent)) throw new Error(`site is stale or modified: ${path}`);
   }
+  if (await successfulBuild(artifacts, target) !== attempt) throw new Error('site is stale or its build changed during verification');
 }
