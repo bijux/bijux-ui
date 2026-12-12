@@ -2,6 +2,12 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#21](https://github.com/bijux/bijux-ui/pull/21) — build attempt integrity
+
+- Reject stale output after a failed build attempt while preserving existing site files.
+- Serialize builds for each destination and fail closed on interrupted locks.
+- Keep output receipts deterministic and reserve a symlink-checked state directory.
+
 ### [#20](https://github.com/bijux/bijux-ui/pull/20) — installed package contracts
 
 - Pack only runtime files and the owned theme for the core and CLI workspaces.
