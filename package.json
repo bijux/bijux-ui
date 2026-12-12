@@ -2,6 +2,7 @@
   "name": "bijux-ui",
   "private": true,
   "type": "module",
+  "bijux": { "docs": { "title": "Bijux UI", "source": "examples/showcase" } },
   "engines": {
     "node": ">=24 <25"
   },
@@ -15,7 +16,8 @@
     "test:browser": "playwright test",
     "test:oci": "node tooling/test-oci.ts",
     "test:packages": "node tooling/test-packages.ts",
-    "check:source": "node artifacts/build/tooling/source-policy.js"
+    "check:source": "node artifacts/build/tooling/source-policy.js",
+    "showcase": "node tooling/showcase.ts"
   },
   "devDependencies": {
     "@playwright/test": "1.66.0",

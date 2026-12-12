@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { readFile } from 'node:fs/promises';
 import { analyzeLegacyConfiguration, buildSite, checkSite, inspectProject, renderMarkdown } from '@bijux/ui-core';
+import { previewSite } from './preview.js';
 
 async function main(args: string[]): Promise<void> {
   if (args.length === 1 && args[0] === '--version') {
@@ -31,13 +32,19 @@ async function main(args: string[]): Promise<void> {
     process.exitCode = 1;
     return;
   }
+  if ((args.length === 5 || args.length === 7) && args[0] === 'preview' && args[1] === '--project' && args[2]
+      && args[3] === '--site' && args[4] && (args.length === 5 || (args[5] === '--port' && /^\d+$/.test(args[6] ?? '')))) {
+    const { url } = await previewSite(args[2], args[4], args.length === 7 ? Number(args[6]) : 0);
+    process.stdout.write(`Preview ${url}\n`);
+    return;
+  }
   if (args.length === 5 && (args[0] === 'build' || args[0] === 'check')
       && args[1] === '--project' && args[2]
       && args[3] === (args[0] === 'build' ? '--output' : '--site') && args[4]) {
     await (args[0] === 'build' ? buildSite : checkSite)(args[2], args[4]);
     return;
   }
-  throw new Error('Usage: bijux-ui --version | render <file> | inspect --project <dir> --source <dir> | migrate --dry-run --project <dir> | build --project <dir> --output <dir> | check --project <dir> --site <dir>');
+  throw new Error('Usage: bijux-ui --version | render <file> | inspect --project <dir> --source <dir> | migrate --dry-run --project <dir> | preview --project <dir> --site <dir> [--port <number>] | build --project <dir> --output <dir> | check --project <dir> --site <dir>');
 }
 
 main(process.argv.slice(2)).catch((error: unknown) => {

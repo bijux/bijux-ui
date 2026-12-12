@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
+import { once } from 'node:events';
 import { createHash } from 'node:crypto';
 import { mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises';
-import { resolve } from 'node:path';
+import { relative, resolve } from 'node:path';
 import { test } from 'node:test';
 import { analyzeLegacyConfiguration, buildSite, checkSite, inspectProject, renderMarkdown } from '@bijux/ui-core';
 
@@ -22,6 +23,16 @@ test('CLI renders an actual document', () => {
   assert.match(output, /<h1 id="bijux-ui">Bijux UI<\/h1>/);
 });
 
+test('the repository showcase builds and checks as a multi-page site', async () => {
+  await mkdir('artifacts/site-tests', { recursive: true });
+  const parent = await mkdtemp(resolve('artifacts/site-tests/showcase-'));
+  const output = relative(process.cwd(), resolve(parent, 'site'));
+  await buildSite(process.cwd(), output);
+  await checkSite(process.cwd(), output);
+  assert.match(await readFile(resolve(parent, 'site/guides/preview/index.html'), 'utf8'), /Build and preview/);
+  assert.match(await readFile(resolve(parent, 'site/guides/quality/index.html'), 'utf8'), /Quality and limitations/);
+});
+
 test('CLI fails on missing arguments and input', () => {
   for (const args of [[], ['render', 'missing.md']]) {
     const result = spawnSync(process.execPath, ['packages/cli/dist/index.js', ...args], { encoding: 'utf8' });
@@ -38,6 +49,53 @@ async function fixture(): Promise<string> {
   await writeFile(resolve(project, 'docs/index.md'), '# Example\n');
   return project;
 }
+
+test('preview serves a verified subpath on loopback and refuses stale or unsafe output', async () => {
+  const project = await fixture();
+  await writeFile(resolve(project, 'bijux.toml'), '[docs]\nbase_path = "/preview/"\n');
+  const video = Buffer.from('000000186674797069736f6d0000000069736f6d69736f32', 'hex');
+  await writeFile(resolve(project, 'docs/clip.mp4'), video);
+  await buildSite(project, 'artifacts/site');
+  const child = spawn(process.execPath, ['packages/cli/dist/index.js', 'preview', '--project', project, '--site', 'artifacts/site'], { stdio: ['ignore', 'pipe', 'pipe'] });
+  let stderr = '';
+  child.stderr.setEncoding('utf8');
+  child.stderr.on('data', (data: string) => { stderr += data; });
+  try {
+    const address = await new Promise<string>((done, fail) => {
+      const timer = setTimeout(() => fail(new Error('preview did not start')), 15_000);
+      let output = '';
+      child.stdout.setEncoding('utf8');
+      child.stdout.on('data', (data: string) => {
+        output += data;
+        const match = /^Preview (http:\/\/127\.0\.0\.1:\d+\/preview\/)\n/.exec(output);
+        if (match?.[1]) { clearTimeout(timer); done(match[1]); }
+      });
+      child.once('error', (error) => { clearTimeout(timer); fail(error); });
+      child.once('exit', () => { clearTimeout(timer); fail(new Error(`preview exited: ${stderr}`)); });
+    });
+    const page = await fetch(address);
+    assert.equal(page.status, 200);
+    assert.match(page.headers.get('content-type') ?? '', /text\/html/);
+    assert.match(await page.text(), /<h1 id="example">Example<\/h1>/);
+    assert.equal((await fetch(address, { method: 'HEAD' })).status, 200);
+    const range = await fetch(`${address}clip.mp4`, { headers: { Range: 'bytes=4-7' } });
+    assert.equal(range.status, 206);
+    assert.deepEqual(Buffer.from(await range.arrayBuffer()), video.subarray(4, 8));
+    assert.equal((await fetch(`${address}clip.mp4`, { headers: { Range: 'bytes=999-' } })).status, 416);
+    assert.equal((await fetch(`${address}%2Fetc`)).status, 404);
+    assert.equal((await fetch(address, { method: 'POST' })).status, 405);
+    await symlink(resolve(project, 'docs/index.md'), resolve(project, 'artifacts/site/leak.html'));
+    assert.equal((await fetch(`${address}leak.html`)).status, 404);
+    await rm(resolve(project, 'artifacts/site/leak.html'));
+  } finally {
+    if (child.exitCode === null && child.signalCode === null) { child.kill('SIGTERM'); await once(child, 'exit'); }
+  }
+  await writeFile(resolve(project, 'docs/index.md'), '# Changed\n');
+  const stale = spawnSync(process.execPath, ['packages/cli/dist/index.js', 'preview', '--project', project, '--site', 'artifacts/site'], { encoding: 'utf8', timeout: 15_000 });
+  assert.notEqual(stale.status, null);
+  assert.notEqual(stale.status, 0);
+  assert.match(stale.stderr, /stale/);
+});
 
 test('inspection inventories independent failures without treating fenced examples as extensions', async () => {
   const project = await fixture();
