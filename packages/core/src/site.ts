@@ -58,12 +58,16 @@ async function prepare(project: string): Promise<{ files: Map<string, string | B
   const settings = await siteSettings(project);
   const { documents: sources, images } = await discoverContent(project, settings.source);
   const pages = sources.map((source) => {
-    const document = parseSiteDocument(source.content);
-    validateSiteMarkdown(document.body);
-    const stylesheet = posix.relative(posix.dirname(source.output), 'theme.css');
-    const diagram = hasDiagrams(document.body);
-    const script = diagram ? posix.relative(posix.dirname(source.output), 'diagram-runtime.js') : undefined;
-    return { source: source.path, output: source.output, label: document.metadata.title ?? firstHeading(document.body) ?? source.path, html: page(document.body, settings.title, document.metadata, stylesheet, settings.basePath, script), diagram };
+    try {
+      const document = parseSiteDocument(source.content);
+      validateSiteMarkdown(document.body);
+      const stylesheet = posix.relative(posix.dirname(source.output), 'theme.css');
+      const diagram = hasDiagrams(document.body);
+      const script = diagram ? posix.relative(posix.dirname(source.output), 'diagram-runtime.js') : undefined;
+      return { source: source.path, output: source.output, label: document.metadata.title ?? firstHeading(document.body) ?? source.path, html: page(document.body, settings.title, document.metadata, stylesheet, settings.basePath, script), diagram };
+    } catch (error: unknown) {
+      throw new Error(`${source.path}: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
+    }
   });
   const resolved = resolveSiteLinks(pages, images.map((image) => image.path), settings.basePath);
   const css = await theme();

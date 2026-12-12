@@ -18,7 +18,7 @@ test.beforeAll(async () => {
   await mkdir(resolve(project, 'docs/images'));
   await writeFile(resolve(project, 'docs/images/dot.png'), Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64'));
   await writeFile(resolve(project, 'docs/index.md'), '# Example\n\n[Jump](#details)\n\n[Guide](/preview/guide/#section)\n\n![Dot](/preview/images/dot.png)\n\n## Details\n\n```\n' + 'x'.repeat(200) + '\n```\n');
-  await writeFile(resolve(project, 'docs/guide/index.md'), '# Guide\n\n## Section\n\n[Home](../index.md)\n\n```mermaid\nflowchart LR\nA --> B\n```\n\n```mermaid\nflowchart LR\nSource["source release"] --> Capture["captured identity"]\nCapture -. "trace backward" .-> Source\n```\n');
+  await writeFile(resolve(project, 'docs/guide/index.md'), '# Guide\n\n## Section\n\n[Home](../index.md)\n\n```mermaid\nflowchart LR\nA --> B\n```\n\n```mermaid\nflowchart LR\nSource["source release"] --> Capture["captured identity"]\nCapture -. "trace backward" .-> Source\n```\n\n```mermaid\nflowchart LR\nContext["pollen and aDNA"] -. interpreted separately .-> Point[Nordic evidens]\nPoint --> Needed{"Ready?"}\nNeeded -->|yes| Region[RAÄ Sweden]\n```\n');
   const untrusted = '<pre><code class="language-mermaid">flowchart LR\nX --&gt; Y\nclick X "https://example.invalid"</code></pre>\n\n';
   const overLimit = '<pre><code class="language-mermaid">flowchart LR\nL --&gt; R</code></pre>\n';
   await writeFile(resolve(project, 'docs/unsafe/index.md'), '# Diagram admission\n\n```mermaid\nflowchart LR\nA --> B\n```\n\n' + untrusted.repeat(19) + overLimit);
@@ -121,12 +121,15 @@ test('renders a diagram and retains its source', async ({ page }) => {
     if (/^https?:/i.test(request.url()) && new URL(request.url()).origin !== new URL(pageUrl).origin) externalRequests.push(request.url());
   });
   await page.goto(`${pageUrl}guide/`);
-  await expect(page.locator('pre[data-bijux-diagram-status="rendered"]')).toHaveCount(2);
-  await expect(page.locator('.diagram-preview svg')).toHaveCount(2);
+  await expect(page.locator('pre[data-bijux-diagram-status="rendered"]')).toHaveCount(3);
+  await expect(page.locator('.diagram-preview svg')).toHaveCount(3);
   for (const label of ['A', 'B']) {
     await expect(page.locator('.diagram-preview svg').first().locator('text').filter({ hasText: label })).toHaveCount(1);
   }
   for (const label of ['source release', 'captured identity', 'trace backward']) {
+    await expect(page.locator('.diagram-preview svg').nth(1).locator('text').filter({ hasText: label })).toHaveCount(1);
+  }
+  for (const label of ['pollen and aDNA', 'interpreted separately', 'Nordic evidens', 'Ready?', 'yes', 'RAÄ Sweden']) {
     await expect(page.locator('.diagram-preview svg').last().locator('text').filter({ hasText: label })).toHaveCount(1);
   }
   await expect(page.locator('pre code.language-mermaid').first()).toContainText('A --> B');

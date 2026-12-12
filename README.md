@@ -32,6 +32,8 @@ Browser tests run separately with `npm run test:browser` after installing the Pl
 
 The diagram runtime rechecks every matching code block, including authored HTML, against the same bounded syntax and page limit before rendering. Rejected blocks remain visible as source with an explanatory message.
 
+The supported flowchart subset includes bounded plain or quoted node labels, quoted decision-node labels, plain branch labels, and plain or quoted dotted-edge labels. Builds report the source path when document content is unsupported. Broader Mermaid syntax remains unsupported.
+
 ## OCI build
 
 The Dockerfile builds the same CLI for Linux from a digest-pinned Node base and runs it as a non-root user. `npm run test:oci` requires Docker and exercises an image with network disabled, a read-only source mount and a separate writable artifacts mount. The caller must provide a writable artifacts directory for the container user. An OCI candidate does not constitute a fully qualified release.
