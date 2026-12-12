@@ -459,6 +459,36 @@ test('copies bounded local MP4 media and preserves figure markup', async () => {
   await assert.rejects(buildSite(project, 'artifacts/oversized'), /videos exceed size/);
 });
 
+test('preserves local caption tracks and rejects unsupported track sources', async () => {
+  const project = await fixture();
+  const file = resolve(project, 'docs/index.md');
+  await writeFile(resolve(project, 'docs/clip.mp4'), Buffer.from('000000186674797069736f6d0000000069736f6d69736f32', 'hex'));
+  const captions = 'WEBVTT\n\n00:00:00.000 --> 00:00:01.000\nHello.\n';
+  await writeFile(resolve(project, 'docs/clip.vtt'), captions);
+  const video = (source: string) => `# Media\n\n<video controls aria-label="Clip" src="clip.mp4"><track kind="captions" src="${source}" srclang="en" label="English" default></video>\n`;
+  await writeFile(file, video('clip.vtt'));
+  await buildSite(project, 'artifacts/site');
+  await checkSite(project, 'artifacts/site');
+  const html = await readFile(resolve(project, 'artifacts/site/index.html'), 'utf8');
+  assert.match(html, /<track kind="captions" src="clip\.vtt" srclang="en" label="English" default="">/);
+  assert.equal(await readFile(resolve(project, 'artifacts/site/clip.vtt'), 'utf8'), captions);
+  await writeFile(resolve(project, 'docs/clip.vtt'), `${captions}\nChanged.\n`);
+  await assert.rejects(checkSite(project, 'artifacts/site'), /stale/);
+  await writeFile(file, video('https://example.org/clip.vtt'));
+  await assert.rejects(buildSite(project, 'artifacts/external'), /local caption/);
+  await writeFile(file, video('%ZZ.vtt'));
+  await assert.rejects(buildSite(project, 'artifacts/encoding'), /caption asset encoding/);
+  await writeFile(file, video('clip.vtt').replace('srclang="en"', 'srclang="not valid"'));
+  await assert.rejects(buildSite(project, 'artifacts/language'), /language and label/);
+  await writeFile(file, video('clip.vtt').replace('</video>', '<track kind="captions" src="clip.vtt" srclang="en" label="Other" default></video>'));
+  await assert.rejects(buildSite(project, 'artifacts/defaults'), /one default/);
+  await writeFile(file, video('clip.vtt'));
+  await writeFile(resolve(project, 'docs/clip.vtt'), 'not WebVTT');
+  await assert.rejects(buildSite(project, 'artifacts/invalid'), /WebVTT/);
+  await writeFile(resolve(project, 'docs/clip.vtt'), Buffer.alloc(1_048_577));
+  await assert.rejects(buildSite(project, 'artifacts/oversized'), /captions exceed size/);
+});
+
 test('preserves supported front matter and rejects ambiguous or unsupported metadata', async () => {
   const project = await fixture();
   const file = resolve(project, 'docs/index.md');

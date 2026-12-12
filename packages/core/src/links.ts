@@ -10,9 +10,10 @@ export interface LinkPage {
 type Element = DefaultTreeAdapterTypes.Element;
 
 /** Resolve and validate local links against the complete generated page inventory. */
-export function resolveSiteLinks(pages: LinkPage[], imagePaths: string[], videoPaths: string[], basePath: string): LinkPage[] {
+export function resolveSiteLinks(pages: LinkPage[], imagePaths: string[], videoPaths: string[], captionPaths: string[], basePath: string): LinkPage[] {
   const images = new Set(imagePaths);
   const videos = new Set(videoPaths);
+  const captions = new Set(captionPaths);
   const documents = new Map<string, { page: LinkPage; tree: DefaultTreeAdapterTypes.Document; ids: Set<string>; links: Element[]; images: Element[]; media: Element[]; labelled: Element[] }>();
   for (const page of pages) {
     const tree = parse(page.html);
@@ -30,7 +31,7 @@ export function resolveSiteLinks(pages: LinkPage[], imagePaths: string[], videoP
         }
         if (node.tagName === 'a') links.push(node);
         if (node.tagName === 'img') imageElements.push(node);
-        if (node.tagName === 'video' || node.tagName === 'source') media.push(node);
+        if (node.tagName === 'video' || node.tagName === 'source' || node.tagName === 'track') media.push(node);
         if (node.attrs.some((attribute) => attribute.name === 'aria-labelledby')) labelled.push(node);
       }
       if ('childNodes' in node) node.childNodes.forEach(visit);
@@ -55,18 +56,25 @@ export function resolveSiteLinks(pages: LinkPage[], imagePaths: string[], videoP
         if (!element.attrs.some((attribute) => attribute.name === 'controls')) throw new Error('video controls are required');
         if (!element.attrs.some((attribute) => (attribute.name === 'aria-label' || attribute.name === 'aria-labelledby') && attribute.value.trim())) throw new Error('video accessible name is required');
         if (!element.attrs.some((attribute) => attribute.name === 'src') && !element.childNodes.some((child) => 'tagName' in child && child.tagName === 'source')) throw new Error('local video source is required');
+        const defaults = element.childNodes.filter((child) => 'tagName' in child && child.tagName === 'track' && child.attrs.some((attribute) => attribute.name === 'default'));
+        if (defaults.length > 1) throw new Error('only one default caption track is allowed');
       } else if (!element.parentNode || !('tagName' in element.parentNode) || element.parentNode.tagName !== 'video') {
-        throw new Error('video source must be inside a video');
+        throw new Error('media source or track must be inside a video');
       }
       for (const attribute of element.attrs.filter((item) => item.name === 'src' || item.name === 'poster')) {
-        if (/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(attribute.value) || /[?#]/.test(attribute.value)) throw new Error('local video assets are required');
+        if (/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(attribute.value) || /[?#]/.test(attribute.value)) throw new Error(element.tagName === 'track' ? 'local caption assets are required' : 'local video assets are required');
         let decoded: string;
-        try { decoded = decodeURIComponent(attribute.value); } catch { throw new Error('invalid local video asset encoding'); }
+        try { decoded = decodeURIComponent(attribute.value); } catch { throw new Error(`invalid local ${element.tagName === 'track' ? 'caption' : 'video'} asset encoding`); }
         const path = localPath(decoded);
-        if (!(attribute.name === 'poster' ? images : videos).has(path)) throw new Error(`missing or unsupported local video asset: ${attribute.value}`);
+        const allowed = attribute.name === 'poster' ? images : element.tagName === 'track' ? captions : videos;
+        if (!allowed.has(path)) throw new Error(`missing or unsupported local ${element.tagName === 'track' ? 'caption' : 'video'} asset: ${attribute.value}`);
         attribute.value = posix.relative(posix.dirname(current.page.output), path);
       }
-      if (element.tagName === 'source' && !element.attrs.some((attribute) => attribute.name === 'src')) throw new Error('local video source is required');
+      if ((element.tagName === 'source' || element.tagName === 'track') && !element.attrs.some((attribute) => attribute.name === 'src')) throw new Error(`local ${element.tagName === 'track' ? 'caption' : 'video'} source is required`);
+      if (element.tagName === 'track') {
+        const value = (name: string) => element.attrs.find((attribute) => attribute.name === name)?.value ?? '';
+        if (!['captions', 'subtitles'].includes(value('kind')) || !/^[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*$/.test(value('srclang')) || !value('label').trim()) throw new Error('caption track requires a kind, language and label');
+      }
     }
     for (const image of current.images) {
       const attribute = image.attrs.find((item) => item.name === 'src');
@@ -99,7 +107,7 @@ export function resolveSiteLinks(pages: LinkPage[], imagePaths: string[], videoP
       let target = current;
       if (decodedPath) {
         let sourcePath = localPath(decodedPath);
-        if (images.has(sourcePath) || videos.has(sourcePath)) {
+        if (images.has(sourcePath) || videos.has(sourcePath) || captions.has(sourcePath)) {
           if (separator >= 0) throw new Error(`asset link fragments are unsupported: ${href}`);
           attribute.value = posix.relative(posix.dirname(current.page.output), sourcePath);
           continue;

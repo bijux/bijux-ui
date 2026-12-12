@@ -22,7 +22,7 @@ Each page links to a generated, script-free index of discovered pages. Labels us
 
 Supported raster images are limited to 10 MiB each and 50 MiB in total per site. Signature checks do not replace image-decoder security checks.
 
-Figure markup may contain local MP4 video, with controls and an accessible name required. MP4 files are limited to 10 MiB each and 50 MiB in total; basic file signatures do not validate or decode media. Remote video, autoplay, caption tracks and other formats are not supported. An accessible name alone does not provide captions for audio or establish accessibility.
+Figure markup may contain local MP4 video, with controls and an accessible name required. Local WebVTT caption and subtitle tracks require a kind, language and label; only one track may be default, and the host must serve WebVTT as `text/vtt`. MP4 files are limited to 10 MiB each and 50 MiB in total; WebVTT files are limited to 1 MiB each and 10 MiB in total. Basic signatures and UTF-8 checks do not validate media decoding, caption timing or accuracy. Remote media, autoplay and other formats are not supported. An accessible name or a caption file alone does not establish accessibility.
 
 Build receipts include an identity for the installed core JavaScript, its package manifest, Node version and platform. A changed identity invalidates an existing output even when its visible HTML is unchanged. This identity records declared direct dependencies; it does not hash installed transitive dependency bytes or protect against a malicious writer.
 
