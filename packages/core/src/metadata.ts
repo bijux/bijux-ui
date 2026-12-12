@@ -1,6 +1,6 @@
 import { parseDocument } from 'yaml';
 
-const supported = ['title', 'description', 'audience', 'type', 'status', 'owner', 'last_reviewed'] as const;
+const supported = ['title', 'description', 'audience', 'type', 'status', 'owner', 'last_reviewed', 'review_scope'] as const;
 export type Metadata = Partial<Record<(typeof supported)[number], string>>;
 
 /** Parse a bounded set of declarative front-matter fields without resolving aliases. */
