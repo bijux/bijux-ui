@@ -1,19 +1,37 @@
-import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import { createServer, type Server } from 'node:http';
 import { resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { expect, test } from '@playwright/test';
 import { buildSite, checkSite } from '@bijux/ui-core';
 
 let pageUrl: string;
+let server: Server;
 
 test.beforeAll(async () => {
   await mkdir('artifacts/browser/fixtures', { recursive: true });
   const project = await mkdtemp(resolve('artifacts/browser/fixtures/site-'));
   await mkdir(resolve(project, 'docs'));
-  await writeFile(resolve(project, 'docs/index.md'), '# Example\n\n[Jump](#details)\n\n## Details\n\n```\n' + 'x'.repeat(200) + '\n```\n');
+  await mkdir(resolve(project, 'docs/guide'));
+  await writeFile(resolve(project, 'docs/index.md'), '# Example\n\n[Jump](#details)\n\n[Guide](guide/index.md#section)\n\n## Details\n\n```\n' + 'x'.repeat(200) + '\n```\n');
+  await writeFile(resolve(project, 'docs/guide/index.md'), '# Guide\n\n## Section\n\n[Home](../index.md)\n');
   await buildSite(project, 'artifacts/site');
   await checkSite(project, 'artifacts/site');
-  pageUrl = pathToFileURL(resolve(project, 'artifacts/site/index.html')).href;
+  const site = resolve(project, 'artifacts/site');
+  const routes = new Map([['/', 'index.html'], ['/guide/', 'guide/index.html'], ['/theme.css', 'theme.css']]);
+  server = createServer((request, response) => {
+    const file = routes.get(request.url ?? '');
+    if (!file) { response.writeHead(404).end(); return; }
+    response.setHeader('content-type', file.endsWith('.css') ? 'text/css' : 'text/html');
+    readFile(resolve(site, file)).then((content) => response.end(content)).catch(() => response.writeHead(500).end());
+  });
+  await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
+  const address = server.address();
+  if (!address || typeof address === 'string') throw new Error('test server did not start');
+  pageUrl = `http://127.0.0.1:${address.port}/`;
+});
+
+test.afterAll(async () => {
+  if (server) await new Promise<void>((done, fail) => server.close((error) => error ? fail(error) : done()));
 });
 
 test('keyboard users can skip to the main content', async ({ page }, testInfo) => {
@@ -36,4 +54,13 @@ test('narrow layouts keep long code inside the viewport', async ({ page }) => {
   const dimensions = await page.evaluate(() => ({ viewport: document.documentElement.clientWidth, page: document.documentElement.scrollWidth }));
   expect(dimensions.page).toBeLessThanOrEqual(dimensions.viewport);
   await expect(page.getByRole('link', { name: 'Jump' })).toHaveAttribute('href', '#details');
+});
+
+test('ordinary links navigate between generated pages and support back', async ({ page }) => {
+  await page.goto(pageUrl);
+  await page.getByRole('link', { name: 'Guide' }).click();
+  await expect(page).toHaveURL(/\/guide\/#section$/);
+  await expect(page.getByRole('heading', { name: 'Section' })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole('heading', { name: 'Example' })).toBeVisible();
 });

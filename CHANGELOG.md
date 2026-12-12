@@ -2,6 +2,12 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#13](https://github.com/bijux/bijux-ui/pull/13) — multi-page documentation routes
+
+- Discover bounded Markdown trees and generate directory-style page routes.
+- Resolve local page links and anchors; reject collisions, traversal and stale or unexpected output.
+- Exercise cross-page navigation and Back in Chromium, Firefox and WebKit.
+
 ### [#12](https://github.com/bijux/bijux-ui/pull/12) — authored HTML admission
 
 - Admit a limited sanitized HTML subset and reject markup that would be altered for safety.

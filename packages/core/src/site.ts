@@ -1,8 +1,9 @@
 import { createHash } from 'node:crypto';
-import { lstat, mkdir, readFile, realpath, writeFile } from 'node:fs/promises';
-import { dirname, isAbsolute, relative, resolve, sep } from 'node:path';
+import { lstat, mkdir, readFile, readdir, realpath, writeFile } from 'node:fs/promises';
+import { dirname, isAbsolute, relative, resolve, sep, posix } from 'node:path';
 import { renderSiteMarkdown, validateSiteMarkdown } from './markdown.js';
-import { checkPageLinks } from './links.js';
+import { resolveSiteLinks } from './links.js';
+import { discoverDocuments } from './content.js';
 import { siteSettings } from './configuration.js';
 import { parseSiteDocument, type Metadata } from './metadata.js';
 
@@ -13,24 +14,14 @@ function contains(root: string, child: string): boolean {
   return path !== '' && !isAbsolute(path) && path !== '..' && !path.startsWith(`..${sep}`);
 }
 
-async function source(project: string, directory: string): Promise<string> {
-  const root = await realpath(project);
-  const file = resolve(root, directory, 'index.md');
-  const resolved = await realpath(file);
-  if (!contains(root, resolved) || !(await lstat(file)).isFile()) {
-    throw new Error('source index.md must be a regular file inside the project');
-  }
-  return readFile(resolved, 'utf8');
-}
-
 const escapeHtml = (value: string): string => value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
 
-function page(markdown: string, title: string, metadata: Metadata): string {
+function page(markdown: string, title: string, metadata: Metadata, stylesheet: string): string {
   const safeTitle = escapeHtml(title);
   const pageTitle = escapeHtml(metadata.title ?? title);
   const fields = (['description', 'audience', 'type', 'status', 'owner', 'last_reviewed'] as const)
     .map((key) => metadata[key] === undefined ? '' : `<meta name="bijux:${key}" content="${escapeHtml(metadata[key])}">`).join('');
-  return `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${pageTitle}</title>${fields}<link rel="stylesheet" href="theme.css"></head><body><a class="skip-link" href="#bijux-main-content">Skip to content</a><header class="site-header">${safeTitle}</header><main id="bijux-main-content" tabindex="-1">\n${renderSiteMarkdown(markdown)}</main></body></html>\n`;
+  return `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${pageTitle}</title>${fields}<link rel="stylesheet" href="${stylesheet}"></head><body><a class="skip-link" href="#bijux-main-content">Skip to content</a><header class="site-header">${safeTitle}</header><main id="bijux-main-content" tabindex="-1">\n${renderSiteMarkdown(markdown)}</main></body></html>\n`;
 }
 
 const theme = (): Promise<string> => readFile(new URL('../styles/theme.css', import.meta.url), 'utf8');
@@ -49,41 +40,60 @@ async function destination(project: string, output: string): Promise<string> {
   return target;
 }
 
-/** Build a new site without replacing an existing output directory. */
-export async function buildSite(project: string, output: string): Promise<void> {
+async function prepare(project: string): Promise<{ files: Map<string, string>; receipt: string }> {
   const settings = await siteSettings(project);
-  const input = await source(project, settings.source);
-  const document = parseSiteDocument(input);
-  validateSiteMarkdown(document.body);
-  const html = page(document.body, settings.title, document.metadata);
-  checkPageLinks(html);
-  const target = await destination(project, output);
-  await mkdir(target);
+  const sources = await discoverDocuments(project, settings.source);
+  const pages = sources.map((source) => {
+    const document = parseSiteDocument(source.content);
+    validateSiteMarkdown(document.body);
+    const stylesheet = posix.relative(posix.dirname(source.output), 'theme.css');
+    return { source: source.path, output: source.output, html: page(document.body, settings.title, document.metadata, stylesheet) };
+  });
+  const resolved = resolveSiteLinks(pages);
   const css = await theme();
-  await writeFile(resolve(target, 'index.html'), html, { flag: 'wx' });
-  await writeFile(resolve(target, 'theme.css'), css, { flag: 'wx' });
-  await writeFile(resolve(target, 'build.json'), JSON.stringify({ source: digest(input), config: digest(JSON.stringify(settings)), html: digest(html), css: digest(css) }) + '\n', { flag: 'wx' });
+  const files = new Map<string, string>([['theme.css', css], ...resolved.map((item): [string, string] => [item.output, item.html])]);
+  const receipt = JSON.stringify({
+    config: digest(JSON.stringify(settings)),
+    sources: sources.map((item) => ({ path: item.path, hash: digest(item.content) })),
+    files: [...files].map(([path, content]) => ({ path, hash: digest(content) })),
+  }) + '\n';
+  return { files, receipt };
 }
 
-/** Verify that the site was completed and matches the current source. */
+async function inventory(root: string, prefix = ''): Promise<string[]> {
+  const files: string[] = [];
+  for (const entry of await readdir(resolve(root, prefix), { withFileTypes: true })) {
+    const path = prefix ? `${prefix}/${entry.name}` : entry.name;
+    if (entry.isSymbolicLink()) throw new Error(`site contains symlink: ${path}`);
+    if (entry.isDirectory()) files.push(...await inventory(root, path));
+    else if (entry.isFile()) files.push(path);
+    else throw new Error(`site contains unsupported entry: ${path}`);
+  }
+  return files.sort();
+}
+
+/** Build a new site without replacing an existing output directory. */
+export async function buildSite(project: string, output: string): Promise<void> {
+  const prepared = await prepare(project);
+  const target = await destination(project, output);
+  await mkdir(target);
+  for (const [path, content] of prepared.files) {
+    const file = resolve(target, path);
+    await mkdir(dirname(file), { recursive: true });
+    await writeFile(file, content, { flag: 'wx' });
+  }
+  await writeFile(resolve(target, 'build.json'), prepared.receipt, { flag: 'wx' });
+}
+
+/** Verify complete output against the current source, configuration and renderer. */
 export async function checkSite(project: string, output: string): Promise<void> {
-  const settings = await siteSettings(project);
-  const input = await source(project, settings.source);
-  const document = parseSiteDocument(input);
-  validateSiteMarkdown(document.body);
+  const prepared = await prepare(project);
   const target = await destination(project, output);
   if (!(await lstat(target)).isDirectory() || await realpath(target) !== target) throw new Error('site must be a real directory');
-  for (const name of ['index.html', 'theme.css', 'build.json']) {
-    if (!(await lstat(resolve(target, name))).isFile()) throw new Error('site files must be regular files');
+  const expected = [...prepared.files.keys(), 'build.json'].sort();
+  if (JSON.stringify(await inventory(target)) !== JSON.stringify(expected)) throw new Error('site is incomplete or contains unexpected files');
+  if (await readFile(resolve(target, 'build.json'), 'utf8') !== prepared.receipt) throw new Error('site is incomplete, stale or modified');
+  for (const [path, content] of prepared.files) {
+    if (await readFile(resolve(target, path), 'utf8') !== content) throw new Error(`site is stale or modified: ${path}`);
   }
-  const html = await readFile(resolve(target, 'index.html'), 'utf8');
-  const css = await readFile(resolve(target, 'theme.css'), 'utf8');
-  const receipt: unknown = JSON.parse(await readFile(resolve(target, 'build.json'), 'utf8'));
-  const expected = { source: digest(input), config: digest(JSON.stringify(settings)), html: digest(page(document.body, settings.title, document.metadata)), css: digest(await theme()) };
-  if (typeof receipt !== 'object' || receipt === null || !('source' in receipt) || !('config' in receipt) || !('html' in receipt) || !('css' in receipt)
-      || receipt.source !== expected.source || receipt.config !== expected.config || receipt.html !== expected.html || receipt.css !== expected.css
-      || digest(html) !== expected.html || digest(css) !== expected.css) {
-    throw new Error('site is incomplete, stale or modified');
-  }
-  checkPageLinks(html);
 }
