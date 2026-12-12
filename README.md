@@ -14,7 +14,7 @@ This is an early, deliberately limited interface. It escapes authored HTML and d
 
 For a project containing `docs/index.md`, `node packages/cli/dist/index.js build --project <project> --output artifacts/site` creates a new site in that project's `artifacts` directory. Its parent directory must already exist. The build refuses to replace an existing destination; choose a fresh destination for each build. Use `check` with the same arguments to detect missing, changed or stale output against the current source.
 
-This check covers the generated page and its build receipt only. It is not a link, accessibility, browser or concurrent-writer check, and does not provide an independent trust boundary for a malicious writer.
+The check verifies the receipt, generated page and same-page anchors. Other local page links are rejected until multi-page support exists; external links and image destinations are not checked. This is not an accessibility, browser or concurrent-writer check, and does not provide an independent trust boundary for a malicious writer.
 
 ## Source policy
 

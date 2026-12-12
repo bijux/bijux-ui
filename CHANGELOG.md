@@ -2,6 +2,11 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#4](https://github.com/bijux/bijux-ui/pull/4) — heading anchors and link checks
+
+- Generate stable, unique heading anchors and check same-page destinations.
+- Reject unsupported local page links; external links and image destinations remain unchecked.
+
 ### [#3](https://github.com/bijux/bijux-ui/pull/3) — TypeScript source safeguards
 
 - Check tracked source extensions and shebangs in CI, with positive and negative tests.

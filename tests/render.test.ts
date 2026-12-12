@@ -7,7 +7,7 @@ import { buildSite, checkSite, renderMarkdown } from '@bijux/ui-core';
 
 test('renders Markdown and escapes raw HTML', () => {
   const result = renderMarkdown('# Hello\n\n<script>alert(1)</script>\n');
-  assert.match(result, /<h1>Hello<\/h1>/);
+  assert.match(result, /<h1 id="hello">Hello<\/h1>/);
   assert.match(result, /&lt;script&gt;/);
   assert.doesNotMatch(result, /<script>/);
 });
@@ -18,7 +18,7 @@ test('does not render a javascript link', () => {
 
 test('CLI renders an actual document', () => {
   const output = execFileSync(process.execPath, ['packages/cli/dist/index.js', 'render', 'examples/showcase/index.md'], { encoding: 'utf8' });
-  assert.match(output, /<h1>Bijux UI<\/h1>/);
+  assert.match(output, /<h1 id="bijux-ui">Bijux UI<\/h1>/);
 });
 
 test('CLI fails on missing arguments and input', () => {
@@ -42,7 +42,7 @@ test('builds a site and rejects stale or altered output', async () => {
   const project = await fixture();
   await buildSite(project, 'artifacts/site');
   await checkSite(project, 'artifacts/site');
-  assert.match(await readFile(resolve(project, 'artifacts/site/index.html'), 'utf8'), /<h1>Example<\/h1>/);
+  assert.match(await readFile(resolve(project, 'artifacts/site/index.html'), 'utf8'), /<h1 id="example">Example<\/h1>/);
   await assert.rejects(buildSite(project, 'artifacts/site'));
   await writeFile(resolve(project, 'docs/index.md'), '# Changed\n');
   await assert.rejects(checkSite(project, 'artifacts/site'), /stale/);
@@ -71,4 +71,25 @@ test('CLI builds and checks a site from its arguments', async () => {
     const result = spawnSync(process.execPath, [cli, command, '--project', project, '--output', 'artifacts/site'], { encoding: 'utf8' });
     assert.equal(result.status, 0, result.stderr);
   }
+});
+
+test('headings receive stable unique anchors', () => {
+  const output = renderMarkdown('# Hello world\n\n# Hello world\n');
+  assert.match(output, /id="hello-world"/);
+  assert.match(output, /id="hello-world-1"/);
+  assert.equal(renderMarkdown('# Hello world\n'), renderMarkdown('# Hello world\n'));
+});
+
+test('checks same-page anchors and refuses unsupported local links', async () => {
+  const project = await fixture();
+  const file = resolve(project, 'docs/index.md');
+  await writeFile(file, '# Example\n\n[Good](#example)\n');
+  await buildSite(project, 'artifacts/good');
+  await checkSite(project, 'artifacts/good');
+  await writeFile(file, '# Example\n\n[Missing](#missing)\n');
+  await buildSite(project, 'artifacts/missing');
+  await assert.rejects(checkSite(project, 'artifacts/missing'), /missing anchor/);
+  await writeFile(file, '# Example\n\n[Other](other.md)\n');
+  await buildSite(project, 'artifacts/unsupported');
+  await assert.rejects(checkSite(project, 'artifacts/unsupported'), /unsupported link/);
 });
