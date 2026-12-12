@@ -10,7 +10,7 @@ With Node.js 24 and npm, run `npm ci`, `npm run build` and `npm test`. Render a 
 
 This is an early, deliberately limited interface. It escapes authored HTML and does not implement a complete site, theme, navigation, configuration or legacy documentation parity.
 
-## Single-page site
+## Static sites
 
 For a project containing `docs/index.md`, `node packages/cli/dist/index.js build --project <project> --output artifacts/site` creates a new site in that project's `artifacts` directory. Markdown pages in non-hidden directories are rendered with directory routes; relative page links and anchors must resolve to discovered pages. Source symlinks, route collisions, unsupported path names and oversized trees are rejected. The output parent must already exist. The build refuses to replace an existing destination; choose a fresh destination for each build. Use `check --project <project> --site artifacts/site` to detect missing, changed, unexpected or stale output against the current source and supported configuration.
 
@@ -22,10 +22,12 @@ Browser tests run separately with `npm run test:browser` after installing the Pl
 
 ## OCI build
 
-The Dockerfile builds the same CLI for Linux from a digest-pinned Node base and runs it as a non-root user. `npm run test:oci` requires Docker and exercises an image with network disabled, a read-only source mount and a separate writable artifacts mount. The caller must provide a writable artifacts directory for the container user. This build path is not a published or qualified release.
+The Dockerfile builds the same CLI for Linux from a digest-pinned Node base and runs it as a non-root user. `npm run test:oci` requires Docker and exercises an image with network disabled, a read-only source mount and a separate writable artifacts mount. The caller must provide a writable artifacts directory for the container user. An OCI candidate does not constitute a fully qualified release.
 
 The manually dispatched OCI candidate workflow is restricted to the current verified `main` commit. It stages an image, tests the pushed digest, generates and verifies provenance and an SPDX SBOM attestation, and requires an anonymous pull before promoting a candidate tag. A failed gate can leave a staging artifact; it does not qualify or promote that artifact. The candidate scope remains limited to the supported features documented here and does not imply legacy parity or consumer adoption.
 
 ## Source policy
 
 `npm run check:source` examines tracked files for disallowed executable source extensions and shebangs outside TypeScript. It does not yet inspect executable commands embedded in declarative files, so it is only a partial language-policy check.
+
+`npm run test:packages` packs both private workspaces and installs them in an isolated local consumer to exercise the core export, CLI, theme and stale-output check. It also checks the browser bundle without Node built-in polyfills. The packages are not published to a registry.

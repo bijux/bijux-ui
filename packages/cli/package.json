@@ -3,6 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "files": ["dist"],
   "bin": { "bijux-ui": "./dist/index.js" },
   "dependencies": { "@bijux/ui-core": "0.0.0" }
 }

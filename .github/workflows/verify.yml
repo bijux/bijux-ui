@@ -24,6 +24,7 @@ jobs:
       - run: npm run build
       - run: npm run check:source
       - run: npm test
+      - run: npm run test:packages
       - run: npx playwright install --with-deps chromium firefox webkit
       - run: npm run test:browser
       - run: npm run test:oci
