@@ -6,7 +6,8 @@
   "workspaces": ["packages/core", "packages/cli"],
   "scripts": {
     "build": "tsc -b",
-    "test": "node --test artifacts/build/tests/render.test.js"
+    "test": "node --test artifacts/build/tests/render.test.js artifacts/build/tests/source-policy.test.js",
+    "check:source": "node artifacts/build/tooling/source-policy.js"
   },
   "devDependencies": {
     "@types/markdown-it": "14.1.2",

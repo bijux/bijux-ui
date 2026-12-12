@@ -1,0 +1,36 @@
+import { execFileSync } from 'node:child_process';
+import { readFile } from 'node:fs/promises';
+import { extname } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const forbiddenExtensions = new Set([
+  '.js', '.jsx', '.mjs', '.cjs', '.py', '.sh', '.bash', '.zsh', '.rb', '.pl', '.lua', '.go', '.rs', '.vue', '.astro',
+]);
+const typescriptExtensions = new Set(['.ts', '.tsx', '.mts', '.cts']);
+
+/** Identify executable source that falls outside the first-party TypeScript policy. */
+export function sourceViolation(path: string, content: Uint8Array): string | undefined {
+  const extension = extname(path).toLowerCase();
+  if (forbiddenExtensions.has(extension)) return `${path}: forbidden first-party source extension ${extension}`;
+  if (content[0] === 0x23 && content[1] === 0x21 && !typescriptExtensions.has(extension)) {
+    return `${path}: executable shebang outside TypeScript source`;
+  }
+  return undefined;
+}
+
+async function main(): Promise<void> {
+  const paths = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8' }).split('\0').filter(Boolean);
+  const failures: string[] = [];
+  for (const path of paths) {
+    const failure = sourceViolation(path, await readFile(path));
+    if (failure) failures.push(failure);
+  }
+  if (failures.length) throw new Error(failures.join('\n'));
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main().catch((error: unknown) => {
+    process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
+    process.exitCode = 1;
+  });
+}
