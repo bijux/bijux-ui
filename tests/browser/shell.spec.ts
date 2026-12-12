@@ -13,14 +13,18 @@ test.beforeAll(async () => {
   await writeFile(resolve(project, 'bijux.toml'), '[docs]\nbase_path = "/preview/"\n');
   await mkdir(resolve(project, 'docs'));
   await mkdir(resolve(project, 'docs/guide'));
+  await mkdir(resolve(project, 'docs/unsafe'));
   await mkdir(resolve(project, 'docs/images'));
   await writeFile(resolve(project, 'docs/images/dot.png'), Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64'));
   await writeFile(resolve(project, 'docs/index.md'), '# Example\n\n[Jump](#details)\n\n[Guide](/preview/guide/#section)\n\n![Dot](/preview/images/dot.png)\n\n## Details\n\n```\n' + 'x'.repeat(200) + '\n```\n');
   await writeFile(resolve(project, 'docs/guide/index.md'), '# Guide\n\n## Section\n\n[Home](../index.md)\n\n```mermaid\nflowchart LR\nA --> B\n```\n\n```mermaid\nflowchart LR\nSource["source release"] --> Capture["captured identity"]\nCapture -. "trace backward" .-> Source\n```\n');
+  const untrusted = '<pre><code class="language-mermaid">flowchart LR\nX --&gt; Y\nclick X "https://example.invalid"</code></pre>\n\n';
+  const overLimit = '<pre><code class="language-mermaid">flowchart LR\nL --&gt; R</code></pre>\n';
+  await writeFile(resolve(project, 'docs/unsafe/index.md'), '# Diagram admission\n\n```mermaid\nflowchart LR\nA --> B\n```\n\n' + untrusted.repeat(19) + overLimit);
   await buildSite(project, 'artifacts/site');
   await checkSite(project, 'artifacts/site');
   const site = resolve(project, 'artifacts/site');
-  const routes = new Map([['/preview/', 'index.html'], ['/preview/guide/', 'guide/index.html'], ['/preview/theme.css', 'theme.css'], ['/preview/diagram-runtime.js', 'diagram-runtime.js'], ['/preview/images/dot.png', 'images/dot.png']]);
+  const routes = new Map([['/preview/', 'index.html'], ['/preview/guide/', 'guide/index.html'], ['/preview/unsafe/', 'unsafe/index.html'], ['/preview/theme.css', 'theme.css'], ['/preview/diagram-runtime.js', 'diagram-runtime.js'], ['/preview/images/dot.png', 'images/dot.png']]);
   server = createServer((request, response) => {
     const file = routes.get(request.url ?? '');
     if (!file) { response.writeHead(404).end(); return; }
@@ -100,4 +104,20 @@ test('keeps diagram source readable when the runtime is unavailable', async ({ p
   await expect(page.locator('pre code.language-mermaid').first()).toBeVisible();
   await expect(page.locator('pre code.language-mermaid').first()).toContainText('A --> B');
   await expect(page.locator('.diagram-preview')).toHaveCount(0);
+});
+
+test('does not render a diagram smuggled through authored HTML', async ({ page }) => {
+  const externalRequests: string[] = [];
+  page.on('request', (request) => {
+    if (/^https?:/i.test(request.url()) && new URL(request.url()).origin !== new URL(pageUrl).origin) externalRequests.push(request.url());
+  });
+  await page.goto(`${pageUrl}unsafe/`);
+  await expect(page.locator('pre[data-bijux-diagram-status="rendered"]')).toHaveCount(1);
+  const rejected = page.locator('pre[data-bijux-diagram-status="rejected"]');
+  await expect(rejected).toHaveCount(20);
+  await expect(rejected.first()).toBeVisible();
+  await expect(rejected.first()).toContainText('click X');
+  await expect(rejected.last()).toContainText('L --> R');
+  await expect(page.locator('.diagram-preview svg')).toHaveCount(1);
+  expect(externalRequests).toEqual([]);
 });

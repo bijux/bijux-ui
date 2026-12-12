@@ -20,6 +20,8 @@ The generated pages include a small native CSS theme and a skip link. Front matt
 
 Browser tests run separately with `npm run test:browser` after installing the Playwright Chromium, Firefox and WebKit runtimes. They exercise keyboard navigation and a narrow layout; they do not establish full accessibility or visual parity.
 
+The diagram runtime rechecks every matching code block, including authored HTML, against the same bounded syntax and page limit before rendering. Rejected blocks remain visible as source with an explanatory message.
+
 ## OCI build
 
 The Dockerfile builds the same CLI for Linux from a digest-pinned Node base and runs it as a non-root user. `npm run test:oci` requires Docker and exercises an image with network disabled, a read-only source mount and a separate writable artifacts mount. The caller must provide a writable artifacts directory for the container user. An OCI candidate does not constitute a fully qualified release.
