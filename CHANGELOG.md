@@ -2,6 +2,11 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#24](https://github.com/bijux/bijux-ui/pull/24) — unsupported extension detection
+
+- Reject recognized content-tab and admonition directives until their behavior is supported.
+- Preserve literal examples in code and escaped text; detection remains partial.
+
 ### [#23](https://github.com/bijux/bijux-ui/pull/23) — script-free page discovery
 
 - Add Home and All pages links and generate an index of discovered pages.

@@ -284,6 +284,9 @@ test('rejects known unsupported features before creating site output', async () 
     ['# Example\n\n<span onclick="alert(1)">text</span>\n', /unsafe markup/],
     ['# Example\n\n<a href="javascript:alert(1)">text</a>\n', /unsafe markup/],
     ['# Example\n\n<div>**Markdown**</div>\n', /Markdown inside HTML/],
+    ['# Example\n\n=== "Python"\n\n    print("hello")\n', /unsupported documentation extension: content tabs/],
+    ['# Example\n\n???+ note "Details"\n\n    Text\n', /unsupported documentation extension: admonitions/],
+    ['# Example\n\n!!! warning "Caution"\n\n    Text\n', /unsupported documentation extension: admonitions/],
     ['# Example\n\n```mermaid\n%%{init: {"securityLevel": "loose"}}%%\ngraph TD\n```\n', /unsupported syntax or directives/],
     ['# Example\n\n```mermaid\ngraph TD\nclick A "https://example.org"\n```\n', /unsupported syntax or directives/],
     ['# Example\n\n```mermaid\ngraph TD\n' + 'A --> B\n'.repeat(501) + '```\n', /exceeds limits/],
@@ -298,6 +301,16 @@ test('rejects known unsupported features before creating site output', async () 
   await writeFile(file, '# Example\n\n```html\n<div>example</div>\n```\n');
   await buildSite(project, 'artifacts/site');
   await checkSite(project, 'artifacts/site');
+});
+
+test('preserves extension syntax written as code or escaped text', async () => {
+  const project = await fixture();
+  await writeFile(resolve(project, 'docs/index.md'), '# Example\n\n`??? note`\n\n\\?\\?\\? note\n\n```text\n=== "Python"\n??? note\n```\n');
+  await buildSite(project, 'artifacts/site');
+  await checkSite(project, 'artifacts/site');
+  const html = await readFile(resolve(project, 'artifacts/site/index.html'), 'utf8');
+  assert.match(html, /=== "Python"/);
+  assert.match(html, /\?\?\? note/);
 });
 
 test('accepts bounded labelled and dotted flowchart edges', async () => {
