@@ -112,6 +112,13 @@ test('inspection records literal legacy exclusions without guessing unsupported 
   assert.equal(unknown.inputs.find((item) => item.path === 'overrides/template.html')?.scope, 'unresolved');
   assert.ok(unknown.diagnostics.some((item) => item.code === 'EXCLUDE_PATTERN_UNSUPPORTED'));
   assert.ok(unknown.diagnostics.some((item) => item.code === 'INPUT_UNRESOLVED' && item.path === 'overrides/template.html'));
+  await mkdir(resolve(project, 'other/overrides'), { recursive: true });
+  await writeFile(resolve(project, 'other/index.md'), '# Other\n');
+  await writeFile(resolve(project, 'other/overrides/template.html'), 'Other source');
+  await writeFile(resolve(project, 'mkdocs.yml'), 'docs_dir: docs\nexclude_docs: |\n  /overrides/\n');
+  const differentSource = await inspectProject(project, 'other');
+  assert.equal(differentSource.inputs.find((item) => item.path === 'overrides/template.html')?.scope, 'unresolved');
+  assert.ok(differentSource.diagnostics.some((item) => item.code === 'LEGACY_SCOPE_UNAVAILABLE'));
 });
 
 test('legacy analysis merges inherited data without executing tags or modifying files', async () => {

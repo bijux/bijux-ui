@@ -72,6 +72,8 @@ export async function inspectProject(project: string, source = 'docs'): Promise<
   let navigationOrigin = '';
   try {
     const legacy = await analyzeLegacyConfiguration(root);
+    const legacySource = legacy.fields.find((item) => item.path === '/docs_dir')?.value ?? 'docs';
+    if (legacySource !== source) throw new Error('requested source does not match legacy docs_dir');
     const nav = legacy.fields.find((item) => item.path === '/nav');
     if (nav) { navigationValue = nav.value; navigationOrigin = nav.origin; }
     const field = legacy.fields.find((item) => item.path === '/exclude_docs');
