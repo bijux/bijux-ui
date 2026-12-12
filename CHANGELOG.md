@@ -2,6 +2,12 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#9](https://github.com/bijux/bijux-ui/pull/9) — configured documentation source
+
+- Select a project-contained source directory from the native manifest.
+- Bind effective source settings to the build receipt and reject traversal or outside-project sources.
+- Continue to render one `index.md`; multi-page and base-path support remain open.
+
 ### [#8](https://github.com/bijux/bijux-ui/pull/8) — native documentation manifests
 
 - Read the supported site title from one Python, Cargo, Node or standalone manifest.

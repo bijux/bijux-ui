@@ -3,7 +3,7 @@ import { lstat, mkdir, readFile, realpath, writeFile } from 'node:fs/promises';
 import { dirname, isAbsolute, relative, resolve, sep } from 'node:path';
 import { renderMarkdown } from './markdown.js';
 import { checkPageLinks } from './links.js';
-import { siteTitle } from './configuration.js';
+import { siteSettings } from './configuration.js';
 
 const digest = (content: string): string => createHash('sha256').update(content).digest('hex');
 
@@ -12,12 +12,12 @@ function contains(root: string, child: string): boolean {
   return path !== '' && !isAbsolute(path) && path !== '..' && !path.startsWith(`..${sep}`);
 }
 
-async function source(project: string): Promise<string> {
+async function source(project: string, directory: string): Promise<string> {
   const root = await realpath(project);
-  const file = resolve(root, 'docs/index.md');
+  const file = resolve(root, directory, 'index.md');
   const resolved = await realpath(file);
   if (!contains(root, resolved) || !(await lstat(file)).isFile()) {
-    throw new Error('docs/index.md must be a regular file inside the project');
+    throw new Error('source index.md must be a regular file inside the project');
   }
   return readFile(resolved, 'utf8');
 }
@@ -45,21 +45,21 @@ async function destination(project: string, output: string): Promise<string> {
 
 /** Build a new site without replacing an existing output directory. */
 export async function buildSite(project: string, output: string): Promise<void> {
-  const input = await source(project);
-  const title = await siteTitle(project);
+  const settings = await siteSettings(project);
+  const input = await source(project, settings.source);
   const target = await destination(project, output);
   await mkdir(target);
-  const html = page(input, title);
+  const html = page(input, settings.title);
   const css = await theme();
   await writeFile(resolve(target, 'index.html'), html, { flag: 'wx' });
   await writeFile(resolve(target, 'theme.css'), css, { flag: 'wx' });
-  await writeFile(resolve(target, 'build.json'), JSON.stringify({ source: digest(input), html: digest(html), css: digest(css) }) + '\n', { flag: 'wx' });
+  await writeFile(resolve(target, 'build.json'), JSON.stringify({ source: digest(input), config: digest(JSON.stringify(settings)), html: digest(html), css: digest(css) }) + '\n', { flag: 'wx' });
 }
 
 /** Verify that the site was completed and matches the current source. */
 export async function checkSite(project: string, output: string): Promise<void> {
-  const input = await source(project);
-  const title = await siteTitle(project);
+  const settings = await siteSettings(project);
+  const input = await source(project, settings.source);
   const target = await destination(project, output);
   if (!(await lstat(target)).isDirectory() || await realpath(target) !== target) throw new Error('site must be a real directory');
   for (const name of ['index.html', 'theme.css', 'build.json']) {
@@ -68,9 +68,9 @@ export async function checkSite(project: string, output: string): Promise<void> 
   const html = await readFile(resolve(target, 'index.html'), 'utf8');
   const css = await readFile(resolve(target, 'theme.css'), 'utf8');
   const receipt: unknown = JSON.parse(await readFile(resolve(target, 'build.json'), 'utf8'));
-  const expected = { source: digest(input), html: digest(page(input, title)), css: digest(await theme()) };
-  if (typeof receipt !== 'object' || receipt === null || !('source' in receipt) || !('html' in receipt) || !('css' in receipt)
-      || receipt.source !== expected.source || receipt.html !== expected.html || receipt.css !== expected.css
+  const expected = { source: digest(input), config: digest(JSON.stringify(settings)), html: digest(page(input, settings.title)), css: digest(await theme()) };
+  if (typeof receipt !== 'object' || receipt === null || !('source' in receipt) || !('config' in receipt) || !('html' in receipt) || !('css' in receipt)
+      || receipt.source !== expected.source || receipt.config !== expected.config || receipt.html !== expected.html || receipt.css !== expected.css
       || digest(html) !== expected.html || digest(css) !== expected.css) {
     throw new Error('site is incomplete, stale or modified');
   }

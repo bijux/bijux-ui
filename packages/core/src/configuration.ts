@@ -50,8 +50,13 @@ function lookup(root: unknown, path: string[], label: string): unknown | undefin
   return value;
 }
 
+export interface SiteSettings {
+  title: string;
+  source: string;
+}
+
 /** Read one unambiguous declarative documentation authority without executing it. */
-export async function siteTitle(project: string): Promise<string> {
+export async function siteSettings(project: string): Promise<SiteSettings> {
   const candidates = [
     { file: 'package.json', paths: [['bijux', 'docs']] },
     { file: 'pyproject.toml', paths: [['tool', 'bijux', 'docs']] },
@@ -70,14 +75,18 @@ export async function siteTitle(project: string): Promise<string> {
   }
   if (found.length > 1) throw new Error(`multiple documentation authorities: ${found.map((item) => item.label).join(', ')}`);
   const authority = found[0];
-  if (authority === undefined) return 'Documentation';
+  if (authority === undefined) return { title: 'Documentation', source: 'docs' };
   if (!isRecord(authority.value)) throw new Error(`${authority.label} must be an object`);
-  const unsupported = Object.keys(authority.value).filter((key) => key !== 'title');
+  const unsupported = Object.keys(authority.value).filter((key) => key !== 'title' && key !== 'source');
   if (unsupported.length) throw new Error(`unsupported ${authority.label} fields: ${unsupported.join(', ')}`);
-  const title = authority.value.title;
-  if (title === undefined) return 'Documentation';
+  const title = authority.value.title === undefined ? 'Documentation' : authority.value.title;
   if (typeof title !== 'string' || title.trim() === '' || title.length > 200) {
     throw new Error(`${authority.label}.title must be a nonempty string of at most 200 characters`);
   }
-  return title;
+  const source = authority.value.source === undefined ? 'docs' : authority.value.source;
+  if (typeof source !== 'string' || source.length > 1024 || source.includes('\\')
+      || source.split('/').some((part) => part === '' || part === '.' || part === '..' || part.includes(':'))) {
+    throw new Error(`${authority.label}.source must be a relative directory without traversal`);
+  }
+  return { title, source };
 }
