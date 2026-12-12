@@ -21,6 +21,9 @@ main { max-width: 68rem; margin: 0 auto; padding: 2rem 1.25rem; overflow-wrap: a
 a { color: #14539b; }
 .footnotes { font-size: 0.9rem; }
 .footnote-backref { margin-inline-start: 0.35em; }
+.table-align-left { text-align: left; }
+.table-align-center { text-align: center; }
+.table-align-right { text-align: right; }
 pre { overflow-x: auto; padding: 1rem; background: #e8edf5; border-radius: 0.4rem; }
 :focus-visible { outline: 3px solid #d27b00; outline-offset: 3px; }
 .skip-link { position: absolute; left: 1rem; top: -5rem; padding: 0.5rem; background: #fff; }

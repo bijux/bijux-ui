@@ -31,8 +31,23 @@ function addFootnotes(engine: MarkdownIt): MarkdownIt {
   return engine;
 }
 
+function useTableAlignment(engine: MarkdownIt): MarkdownIt {
+  engine.core.ruler.push('table_alignment_classes', (state) => {
+    for (const token of state.tokens) {
+      if (token.type !== 'th_open' && token.type !== 'td_open') continue;
+      const style = token.attrGet('style');
+      if (style === null) continue;
+      const match = /^text-align:(left|center|right)$/.exec(style);
+      if (!match) throw new Error('unsupported generated table alignment');
+      token.attrSet('class', `table-align-${match[1]}`);
+      token.attrs?.splice(token.attrIndex('style'), 1);
+    }
+  });
+  return engine;
+}
+
 const markdown = addFootnotes(new MarkdownIt({ html: false, linkify: false, typographer: false }));
-const inspection = addFootnotes(new MarkdownIt({ html: true }));
+const inspection = useTableAlignment(addFootnotes(new MarkdownIt({ html: true })));
 /** Refuse known site features that would otherwise be rendered incorrectly. */
 export function validateSiteMarkdown(source: string): void {
   const tokens = inspection.parse(source, {});

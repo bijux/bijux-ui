@@ -408,6 +408,23 @@ test('preserves admitted authored HTML and omits comments', async () => {
   assert.doesNotMatch(html, /<!-- note -->/);
 });
 
+test('preserves Markdown table alignment without admitting authored styles', async () => {
+  const project = await fixture();
+  const file = resolve(project, 'docs/index.md');
+  const table = '| Left | Center | Right | Default |\n| :--- | :---: | ---: | --- |\n| One | Two | Three | Four |\n';
+  assert.match(renderMarkdown(table), /<th style="text-align:left">Left<\/th>/);
+  await writeFile(file, `# Tables\n\n${table}`);
+  await buildSite(project, 'artifacts/site');
+  await checkSite(project, 'artifacts/site');
+  const html = await readFile(resolve(project, 'artifacts/site/index.html'), 'utf8');
+  assert.match(html, /<th class="table-align-left">Left<\/th>/);
+  assert.match(html, /<th class="table-align-center">Center<\/th>/);
+  assert.match(html, /<td class="table-align-right">Three<\/td>/);
+  assert.match(html, /<td>Four<\/td>/);
+  await writeFile(file, '# Unsafe\n\n<span style="color:red">Text</span>\n');
+  await assert.rejects(buildSite(project, 'artifacts/unsafe'), /unsafe markup/);
+});
+
 test('preserves supported front matter and rejects ambiguous or unsupported metadata', async () => {
   const project = await fixture();
   const file = resolve(project, 'docs/index.md');

@@ -2,6 +2,12 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#31](https://github.com/bijux/bijux-ui/pull/31) — Markdown table alignment
+
+- Preserve table cell alignment using controlled styles in generated sites.
+- Continue rejecting authored inline styles and preserve standalone fragment rendering.
+- Check the alignment in Chromium, Firefox and WebKit.
+
 ### [#30](https://github.com/bijux/bijux-ui/pull/30) — descriptive page titles
 
 - Use a page's first level-one heading as its browser title when front matter has no title.
