@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { readFile } from 'node:fs/promises';
-import { buildSite, checkSite, renderMarkdown } from '@bijux/ui-core';
+import { buildSite, checkSite, inspectProject, renderMarkdown } from '@bijux/ui-core';
 
 async function main(args: string[]): Promise<void> {
   if (args.length === 1 && args[0] === '--version') {
@@ -16,13 +16,21 @@ async function main(args: string[]): Promise<void> {
     process.stdout.write(renderMarkdown(source));
     return;
   }
+  if (args.length === 5 && args[0] === 'inspect' && args[1] === '--project' && args[2]
+      && args[3] === '--source' && args[4]) {
+    const result = await inspectProject(args[2], args[4]);
+    process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
+    process.stderr.write(`Inspected ${result.inputs.length} inputs; ${result.diagnostics.length} diagnostics. No site was built.\n`);
+    if (result.diagnostics.length) process.exitCode = 1;
+    return;
+  }
   if (args.length === 5 && (args[0] === 'build' || args[0] === 'check')
       && args[1] === '--project' && args[2]
       && args[3] === (args[0] === 'build' ? '--output' : '--site') && args[4]) {
     await (args[0] === 'build' ? buildSite : checkSite)(args[2], args[4]);
     return;
   }
-  throw new Error('Usage: bijux-ui --version | render <file> | build --project <dir> --output <dir> | check --project <dir> --site <dir>');
+  throw new Error('Usage: bijux-ui --version | render <file> | inspect --project <dir> --source <dir> | build --project <dir> --output <dir> | check --project <dir> --site <dir>');
 }
 
 main(process.argv.slice(2)).catch((error: unknown) => {
