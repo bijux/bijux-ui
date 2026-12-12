@@ -22,11 +22,18 @@ export interface InspectedInput {
   scope?: 'legacy-excluded' | 'unresolved';
 }
 
+export interface InspectedNavigationTarget {
+  destination: string;
+  origin: string;
+  status: 'found' | 'missing' | 'excluded' | 'external' | 'unresolved';
+}
+
 export interface ProjectInspection {
   schema: 1;
   source: string;
   configuration: InspectedInput[];
   inputs: InspectedInput[];
+  navigation: InspectedNavigationTarget[];
   diagnostics: InspectionDiagnostic[];
   fingerprint: string;
 }
@@ -61,8 +68,12 @@ export async function inspectProject(project: string, source = 'docs'): Promise<
     diagnostics.push({ code, path, line, message: message(error) });
   };
   let exclusions: string[] | undefined;
+  let navigationValue: unknown;
+  let navigationOrigin = '';
   try {
     const legacy = await analyzeLegacyConfiguration(root);
+    const nav = legacy.fields.find((item) => item.path === '/nav');
+    if (nav) { navigationValue = nav.value; navigationOrigin = nav.origin; }
     const field = legacy.fields.find((item) => item.path === '/exclude_docs');
     if (field === undefined) exclusions = [];
     else if (typeof field.value === 'string') {
@@ -193,8 +204,31 @@ export async function inspectProject(project: string, source = 'docs'): Promise<
     if (previous) report('DOCUMENT_ROUTE_COLLISION', input.path, `output conflicts with ${previous}`);
     else routes.set(output, input.path);
   }
+  const navigation: InspectedNavigationTarget[] = [];
+  const navDestinations: string[] = [];
+  const visitNav = (value: unknown): void => {
+    if (typeof value === 'string') navDestinations.push(value);
+    else if (Array.isArray(value)) value.forEach(visitNav);
+    else if (value !== null && typeof value === 'object') Object.values(value).forEach(visitNav);
+    else report('NAVIGATION_UNRESOLVED', navigationOrigin || '.', 'navigation contains an unsupported value');
+  };
+  if (navigationValue !== undefined) visitNav(navigationValue);
+  for (const destination of navDestinations) {
+    let status: InspectedNavigationTarget['status'];
+    if (/^https?:\/\//i.test(destination)) status = 'external';
+    else if (/^[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)*\.md(?:#[A-Za-z0-9_.-]+)?$/.test(destination)
+        && !destination.split(/[\/#]/).some((part) => part === '.' || part === '..')) {
+      const sourcePath = destination.split('#')[0];
+      const match = inputs.find((item) => item.path === sourcePath && item.kind === 'document');
+      status = match === undefined ? 'missing' : match.scope === 'legacy-excluded' ? 'excluded' : 'found';
+    } else status = 'unresolved';
+    navigation.push({ destination, origin: navigationOrigin, status });
+    if (status === 'missing' || status === 'excluded' || status === 'unresolved') {
+      report(`NAVIGATION_${status.toUpperCase()}`, navigationOrigin || '.', `navigation destination ${destination} is ${status}`);
+    }
+  }
   inputs.sort((a, b) => compare(a.path, b.path));
   diagnostics.sort((a, b) => compare(a.path, b.path) || compare(a.code, b.code) || compare(a.message, b.message));
   const fingerprint = createHash('sha256').update(JSON.stringify({ source, configuration, inputs })).digest('hex');
-  return { schema: 1, source, configuration, inputs, diagnostics, fingerprint };
+  return { schema: 1, source, configuration, inputs, navigation, diagnostics, fingerprint };
 }

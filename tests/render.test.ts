@@ -97,10 +97,14 @@ test('inspection records literal legacy exclusions without guessing unsupported 
   const project = await fixture();
   await mkdir(resolve(project, 'docs/overrides'));
   await writeFile(resolve(project, 'docs/overrides/template.html'), '<main>Template</main>');
+  await writeFile(resolve(project, 'docs/overrides/hidden.md'), '# Hidden\n');
   await writeFile(resolve(project, 'docs/notes.bin'), 'other');
-  await writeFile(resolve(project, 'mkdocs.yml'), 'exclude_docs: |\n  /overrides/\n');
+  await writeFile(resolve(project, 'mkdocs.yml'), 'exclude_docs: |\n  /overrides/\nnav:\n  - Home: index.md\n  - Missing: missing.md\n  - Hidden: overrides/hidden.md\n  - External: https://example.invalid/\n');
   const known = await inspectProject(project);
   assert.equal(known.inputs.find((item) => item.path === 'overrides/template.html')?.scope, 'legacy-excluded');
+  assert.deepEqual(known.navigation.map((item) => item.status), ['found', 'missing', 'excluded', 'external']);
+  assert.ok(known.diagnostics.some((item) => item.code === 'NAVIGATION_MISSING'));
+  assert.ok(known.diagnostics.some((item) => item.code === 'NAVIGATION_EXCLUDED'));
   assert.ok(!known.diagnostics.some((item) => item.code === 'INPUT_UNRESOLVED' && item.path === 'overrides/template.html'));
   assert.ok(known.diagnostics.some((item) => item.code === 'PUBLICATION_SCOPE_UNRESOLVED'));
   await writeFile(resolve(project, 'mkdocs.yml'), 'exclude_docs: |\n  /overrides/\n  !/overrides/template.html\n');
