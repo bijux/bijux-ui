@@ -2,6 +2,11 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#38](https://github.com/bijux/bijux-ui/pull/38) — search index encoding
+
+- Escape HTML-significant characters in serialized search data without changing searchable text.
+- Check the encoded output and search behavior across three browser engines.
+
 ### [#37](https://github.com/bijux/bijux-ui/pull/37) — literal diagram placeholders
 
 - Support standalone flowchart nodes and bounded angle-bracket placeholders in quoted labels.
