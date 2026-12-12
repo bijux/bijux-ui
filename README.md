@@ -34,6 +34,8 @@ The diagram runtime rechecks every matching code block, including authored HTML,
 
 The supported flowchart subset includes bounded plain or quoted node labels, quoted decision-node labels, plain branch labels, and plain or quoted dotted-edge labels. Builds report the source path when document content is unsupported. Broader Mermaid syntax remains unsupported.
 
+For wrapped diagram text, the runtime restores verified word boundaries in the accessibility text without adding visible glyphs. If a wrapped label cannot be matched to the source, the preview is refused and the source remains available.
+
 ## OCI build
 
 The Dockerfile builds the same CLI for Linux from a digest-pinned Node base and runs it as a non-root user. `npm run test:oci` requires Docker and exercises an image with network disabled, a read-only source mount and a separate writable artifacts mount. The caller must provide a writable artifacts directory for the container user. An OCI candidate does not constitute a fully qualified release.
