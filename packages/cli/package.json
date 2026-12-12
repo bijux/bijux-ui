@@ -1,0 +1,8 @@
+{
+  "name": "@bijux/ui-cli",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "bin": { "bijux-ui": "./dist/index.js" },
+  "dependencies": { "@bijux/ui-core": "0.0.0" }
+}

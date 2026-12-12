@@ -1,0 +1,16 @@
+{
+  "name": "bijux-ui",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24 <25" },
+  "workspaces": ["packages/core", "packages/cli"],
+  "scripts": {
+    "build": "tsc -b",
+    "test": "node --test artifacts/build/tests/render.test.js"
+  },
+  "devDependencies": {
+    "@types/markdown-it": "14.1.2",
+    "@types/node": "24.10.1",
+    "typescript": "5.9.3"
+  }
+}
