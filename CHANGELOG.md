@@ -2,6 +2,12 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#48](https://github.com/bijux/bijux-ui/pull/48) — document references and search compilation
+
+- Inventory authored HTML links and media separately from Markdown and code.
+- Derive search text from admitted document content during compilation.
+- Leave source lines unknown when their precise position cannot be established.
+
 ### [#47](https://github.com/bijux/bijux-ui/pull/47) — legacy navigation and redirect intent
 
 - Preserve ordered navigation sections and redirect declarations with their source origins.
