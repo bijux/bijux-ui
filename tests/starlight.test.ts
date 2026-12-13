@@ -1,0 +1,39 @@
+import assert from 'node:assert/strict';
+import { mkdir, mkdtemp, readFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { test } from 'node:test';
+import { parse, serializeOuter, type DefaultTreeAdapterTypes } from 'parse5';
+
+type Document = { path: string; output: string; content: string };
+type Build = (input: { title: string; basePath: string; documents: Document[]; images: never[] }, staging: string, output: string) => Promise<void>;
+const moduleUrl = pathToFileURL(resolve('packages/core/dist/rendering/starlight/build.js')).href;
+const { buildStarlight } = await import(moduleUrl) as { buildStarlight: Build };
+
+test('builds a sanitized site with real Markdown content and rejects executable source extensions', async () => {
+  await mkdir('artifacts/starlight-tests', { recursive: true });
+  const root = await mkdtemp(resolve('artifacts/starlight-tests/build-'));
+  const input = { title: 'Example', basePath: '/pilot/', images: [] as never[], documents: [
+    { path: 'index.md', output: 'index.html', content: '---\ntitle: Home\ndescription: Real reading\naudience: mixed\n---\n# Home\n\n[Guide](guide/index.md#details)\n\n<script>globalThis.bad = true</script>\n\n<img src="x" onerror="globalThis.bad = true">\n\n<a href="javascript:alert(1)">unsafe</a>\n\n{{ 7 * 7 }}\n' },
+    { path: 'guide/index.md', output: 'guide/index.html', content: '---\ntitle: Guide\n---\n# Guide\n\n## Details\n\nA readable page.\n' },
+  ] };
+  await buildStarlight(input, resolve(root, 'staging'), resolve(root, 'site'));
+  const html = await readFile(resolve(root, 'site/index.html'), 'utf8');
+  const document = parse(html);
+  let article: DefaultTreeAdapterTypes.Element | undefined;
+  const visit = (node: DefaultTreeAdapterTypes.Node): void => {
+    if ('attrs' in node && node.attrs.some((a) => a.name === 'class' && a.value.split(/\s+/).includes('sl-markdown-content'))) article = node;
+    if ('childNodes' in node) node.childNodes.forEach(visit);
+  };
+  visit(document);
+  assert.ok(article, 'rendered article exists');
+  const content = serializeOuter(article);
+  assert.match(content, /readable|Home/);
+  assert.match(content, /guide\/#details/);
+  assert.match(content, /\{\{ 7 \* 7 \}\}/);
+  assert.doesNotMatch(content, /globalThis\.bad|onerror|javascript:alert/);
+  assert.match(html, /name="description" content="Real reading"/);
+  assert.match(await readFile(resolve(root, 'site/guide/index.html'), 'utf8'), /id="details"/);
+  const unsafe = { ...input, documents: [{ path: 'index.mdx', output: '', content: 'export const value = 1' }] };
+  await assert.rejects(buildStarlight(unsafe, resolve(root, 'unsupported'), resolve(root, 'rejected')), /unsupported Starlight document path/);
+});

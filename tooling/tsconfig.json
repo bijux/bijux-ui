@@ -1,7 +1,7 @@
 {
   "compilerOptions": {
     "composite": true, "strict": true, "noUncheckedIndexedAccess": true, "rewriteRelativeImportExtensions": true,
-    "exactOptionalPropertyTypes": true, "module": "NodeNext", "target": "ES2022",
+    "exactOptionalPropertyTypes": true, "module": "NodeNext", "target": "ES2022", "types": ["node"],
     "outDir": "../artifacts/build/tooling", "rootDir": ".", "tsBuildInfoFile": "../artifacts/build/tooling.tsbuildinfo"
   },
   "include": ["*.ts"]
