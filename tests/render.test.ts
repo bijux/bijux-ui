@@ -127,7 +127,7 @@ test('diagnostic preview reports when its rendered page limit is reached', async
 test('diagnostic preview links only rendered pages and verified passive images', async () => {
   const project = await fixture();
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=', 'base64');
-  await writeFile(resolve(project, 'docs/index.md'), '# Home\n\n[Guide](guide.md) [Omitted](omitted.md) [Hidden](.hidden.md) ![Pixel](pixel.png) ![Invalid](invalid.png) ![Hidden image](.hidden.png)\n');
+  await writeFile(resolve(project, 'docs/index.md'), '# Home\n\n[Guide](guide.md) [Omitted](omitted.md) [Hidden](.hidden.md) [Missing anchor](#absent) ![Pixel](pixel.png) ![Invalid](invalid.png) ![Hidden image](.hidden.png) Note[^1].\n\n[^1]: A footnote.\n');
   await writeFile(resolve(project, 'docs/guide.md'), '# Guide\n\n[Home](index.md) <a href="index.md">HTML home</a>\n');
   await writeFile(resolve(project, 'docs/omitted.md'), '!!! note\n    Unsupported\n');
   await writeFile(resolve(project, 'docs/pixel.png'), png);
@@ -138,6 +138,9 @@ test('diagnostic preview links only rendered pages and verified passive images',
   const home = result.pages.get('/pages/') ?? '';
   assert.match(home, /href="\/pages\/guide\/"/);
   assert.doesNotMatch(home, /href="omitted\.md"/);
+  assert.doesNotMatch(home, /href="#absent"/);
+  assert.match(home, /href="#fn1"/);
+  assert.match(home, /href="#fnref1"/);
   assert.match(home, /src="\/assets\/pixel\.png"/);
   assert.doesNotMatch(result.pages.get('/pages/guide/') ?? '', /href="\/pages\/"/);
   assert.doesNotMatch(home, /src="invalid\.png"/);

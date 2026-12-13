@@ -11,6 +11,15 @@ export function rewritePreviewLinks(html: string, references: InspectedReference
     else if (previous === null || previous.status !== reference.status || previous.target !== reference.target) lookup.set(key, null);
   }
   const fragment = parseFragment(html);
+  const ids = new Set<string>();
+  const collectIds = (node: DefaultTreeAdapterTypes.Node): void => {
+    if ('attrs' in node) {
+      const id = node.attrs.find((attribute) => attribute.name === 'id')?.value;
+      if (id) ids.add(id);
+    }
+    if ('childNodes' in node) node.childNodes.forEach(collectIds);
+  };
+  collectIds(fragment);
   const visit = (node: DefaultTreeAdapterTypes.Node): void => {
     if ('tagName' in node && 'attrs' in node) {
       const kind = node.tagName === 'a' ? 'link' : node.tagName === 'img' ? 'image' : null;
@@ -19,8 +28,12 @@ export function rewritePreviewLinks(html: string, references: InspectedReference
         const attribute = node.attrs.find((item) => item.name === name);
         if (attribute) {
           const reference = lookup.get(`${kind}\0${attribute.value}`);
-          if (kind === 'link' && reference?.status === 'external') {
-            // External links remain an explicit reader navigation, not an embedded resource.
+          let localAnchor = false;
+          if (kind === 'link' && attribute.value.startsWith('#')) {
+            try { localAnchor = ids.has(decodeURIComponent(attribute.value.slice(1))); } catch { /* Leave malformed anchors disabled. */ }
+          }
+          if (localAnchor || (kind === 'link' && reference?.status === 'external')) {
+            // Existing local anchors and explicit external links need no route rewriting.
           } else {
             const target = reference?.status === 'present' && reference.target !== null
               ? (kind === 'link' ? pages.get(reference.target) : assets.get(reference.target)) : undefined;
