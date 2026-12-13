@@ -42,7 +42,7 @@ export async function validateSiteResources(output: string, basePath: string): P
       if ('tagName' in node) {
         const attrs = new Map(node.attrs.map((attribute) => [attribute.name.toLowerCase(), attribute.value]));
         if ([...attrs.keys()].some((name) => name.startsWith('on'))) throw new Error(`event handler in generated site: ${page}`);
-        if (['iframe', 'object', 'embed', 'form', 'base'].includes(node.tagName)) throw new Error(`embedded active content in generated site: ${page}`);
+        if (['iframe', 'object', 'embed', 'form', 'base', 'image', 'use', 'foreignObject', 'animate', 'animateMotion', 'animateTransform', 'set', 'feImage'].includes(node.tagName)) throw new Error(`embedded active content in generated site: ${page}`);
         if (attrs.has('srcset')) throw new Error(`unsupported responsive resource in generated site: ${page}`);
         if (node.tagName === 'a' && attrs.has('href')) anchors.push(attrs.get('href')!);
         if (node.tagName === 'meta') {
