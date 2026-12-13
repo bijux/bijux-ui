@@ -31,7 +31,7 @@ test.beforeAll(async () => {
   await buildSite(project, 'artifacts/site');
   await checkSite(project, 'artifacts/site');
   const site = resolve(project, 'artifacts/site');
-  const routes = new Map([['/preview/', 'index.html'], ['/preview/guide/', 'guide/index.html'], ['/preview/unsafe/', 'unsafe/index.html'], ['/preview/notes/', 'notes/index.html'], ['/preview/unverified/', 'unverified/index.html'], ['/preview/site-index.html', 'site-index.html'], ['/preview/search.html', 'search.html'], ['/preview/search-index.json', 'search-index.json'], ['/preview/search-runtime.js', 'search-runtime.js'], ['/preview/theme.css', 'theme.css'], ['/preview/diagram-runtime.js', 'diagram-runtime.js'], ['/preview/images/dot.png', 'images/dot.png'], ['/preview/images/demo.mp4', 'images/demo.mp4'], ['/preview/images/demo.vtt', 'images/demo.vtt']]);
+  const routes = new Map([['/preview/', 'index.html'], ['/preview/guide/', 'guide/index.html'], ['/preview/unsafe/', 'unsafe/index.html'], ['/preview/notes/', 'notes/index.html'], ['/preview/unverified/', 'unverified/index.html'], ['/preview/site-index.html', 'site-index.html'], ['/preview/search.html', 'search.html'], ['/preview/search-index.json', 'search-index.json'], ['/preview/search-runtime.js', 'search-runtime.js'], ['/preview/theme.css', 'theme.css'], ['/preview/diagram-runtime.js', 'diagram-runtime.js'], ['/preview/code-copy-runtime.js', 'code-copy-runtime.js'], ['/preview/images/dot.png', 'images/dot.png'], ['/preview/images/demo.mp4', 'images/demo.mp4'], ['/preview/images/demo.vtt', 'images/demo.vtt']]);
   server = createServer((request, response) => {
     const file = routes.get(request.url ?? '');
     if (!file) { response.writeHead(404).end(); return; }
@@ -113,9 +113,34 @@ test('highlighted code remains selectable without JavaScript', async ({ browser 
     await expect(code.locator('span')).not.toHaveCount(0);
     await expect(code.locator('script')).toHaveCount(0);
     await expect(page.locator('script[src*="highlight"]')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /Copy code block/ })).toHaveCount(0);
   } finally {
     await context.close();
   }
+});
+
+test('code copy uses exact text and reports clipboard failures', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+      writeText: async (text: string) => { (window as Window & { copied?: string }).copied = text; },
+    } });
+  });
+  await page.goto(pageUrl);
+  const button = page.getByRole('button', { name: 'Copy code block 2' });
+  const status = page.locator('.code-copy-status').nth(1);
+  await button.focus();
+  await page.keyboard.press('Enter');
+  await expect.poll(() => page.evaluate(() => (window as Window & { copied?: string }).copied)).toBe('<script>example & more</script>\n');
+  await expect(status).toContainText('Code copied.');
+  await expect(button).toBeFocused();
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async () => { throw new Error('denied'); } } });
+  });
+  await button.focus();
+  await page.keyboard.press('Enter');
+  await expect(status).toContainText('Copy unavailable. Select the code to copy.');
+  await expect(button).toBeFocused();
+  await expect(page.locator('pre code.language-html')).toHaveText('<script>example & more</script>\n');
 });
 
 test('narrow layouts keep long code inside the viewport', async ({ page }) => {

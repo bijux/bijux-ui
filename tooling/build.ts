@@ -32,4 +32,14 @@ await build({
   minify: true,
   legalComments: 'inline',
 });
+await build({
+  entryPoints: ['packages/core/src/browser/code-copy.ts'],
+  outfile: 'packages/core/dist/browser/code-copy-runtime.js',
+  bundle: true,
+  format: 'esm',
+  platform: 'browser',
+  target: 'es2022',
+  minify: true,
+  legalComments: 'inline',
+});
 execFileSync(process.execPath, ['tooling/output-integrity.ts'], { stdio: 'inherit' });

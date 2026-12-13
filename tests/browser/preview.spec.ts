@@ -18,7 +18,7 @@ test.beforeAll(async () => {
   const sha = createHash('sha256').update(legacy).digest('hex');
   await writeFile(resolve(project, 'bijux.toml'), `[docs]\nbase_path = "/preview/"\nnavigation = [{ label = "Read", children = [{ label = "Read Guide", page = "guide.md#details" }, { label = "Read Home", page = "index.md" }] }]\nredirects = [{ from = "old.md", to = "guide.md#details" }, { from = "old-home.md", to = "index.md" }]\n[docs.identity]\nsite_url = "https://example.invalid/preview/"\nrepository_url = "https://github.com/bijux/example"\nrepository_name = "Source repo"\nedit_path = "edit/main/docs/"\n[docs.legacy]\nmode = "native"\nsources = [{ path = "mkdocs.yml", sha256 = "${sha}" }]\n`);
   await writeFile(resolve(project, 'docs/index.md'), '# Preview home\n\n[Guide](guide.md)\n');
-  await writeFile(resolve(project, 'docs/guide.md'), '# Preview guide\n\n## Details\n\n[Home](index.md)\n');
+  await writeFile(resolve(project, 'docs/guide.md'), '# Preview guide\n\n## Details\n\n[Home](index.md)\n\n```bash\nprintf "hello\\n"\n```\n');
   await buildSite(project, 'artifacts/site');
   process_ = spawn(process.execPath, ['packages/cli/dist/index.js', 'preview', '--project', project, '--site', 'artifacts/site']);
   let errors = '';
@@ -53,6 +53,18 @@ test('preview serves navigable pages at the configured subpath', async ({ page }
   await expect(page.getByRole('heading', { name: 'Preview guide' })).toBeVisible();
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://example.invalid/preview/guide/');
   await expect(page.getByRole('link', { name: 'Edit this page' })).toHaveAttribute('href', 'https://github.com/bijux/example/edit/main/docs/guide.md');
+});
+
+test('preview serves the code-copy runtime at a nested route', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+      writeText: async (text: string) => { (window as Window & { copied?: string }).copied = text; },
+    } });
+  });
+  await page.goto(`${url}guide/`);
+  await page.getByRole('button', { name: 'Copy code block 1' }).click();
+  await expect.poll(() => page.evaluate(() => (window as Window & { copied?: string }).copied)).toBe('printf "hello\\n"\n');
+  await expect(page.getByRole('status')).toContainText('Code copied.');
 });
 
 test('configured navigation works at a narrow viewport with keyboard focus', async ({ page }) => {

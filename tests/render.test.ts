@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
 import { createHash } from 'node:crypto';
-import { mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises';
+import { appendFile, mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises';
 import { relative, resolve } from 'node:path';
 import { test } from 'node:test';
 import MarkdownIt from 'markdown-it';
@@ -58,6 +58,23 @@ test('build-time code highlighting preserves exact text and reports fallback', a
   const page = await readFile(resolve(project, 'artifacts/site/index.html'), 'utf8');
   assert.equal(codeText(page), source);
   assert.match(await readFile(resolve(project, 'artifacts/site/search-index.json'), 'utf8'), /echo/);
+});
+
+test('code-copy runtime is scoped to code pages and verified with the site', async () => {
+  const project = await fixture();
+  const plain = await planSite(project);
+  assert.ok(!plain.outputs.some((item) => item.path === 'code-copy-runtime.js'));
+  await writeFile(resolve(project, 'docs/index.md'), '# Code\n\n```bash\necho hi\n```\n\n```mermaid\nflowchart LR\nA --> B\n```\n');
+  const plan = await planSite(project);
+  assert.ok(plan.outputs.some((item) => item.path === 'code-copy-runtime.js'));
+  assert.ok(plan.outputs.some((item) => item.path === 'diagram-runtime.js'));
+  await buildSite(project, 'artifacts/site');
+  const html = await readFile(resolve(project, 'artifacts/site/index.html'), 'utf8');
+  assert.match(html, /src="code-copy-runtime\.js"/);
+  assert.match(html, /src="diagram-runtime\.js"/);
+  await checkSite(project, 'artifacts/site');
+  await appendFile(resolve(project, 'artifacts/site/code-copy-runtime.js'), '\n// modified\n');
+  await assert.rejects(checkSite(project, 'artifacts/site'), /stale or modified/);
 });
 
 test('reading components preserve nested content, references and search without scripts', async () => {
