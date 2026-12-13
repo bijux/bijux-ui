@@ -11,6 +11,7 @@ import { planRedirects, renderRedirect } from '../../navigation/redirects.js';
 import { planNavigation } from '../../navigation/site-navigation.js';
 import { parseSiteDocument } from '../../content/front-matter.js';
 import { rewriteDirectoryIndexLinks } from './links.js';
+import { validateSiteResources } from './resources.js';
 
 interface StarlightInput {
   title: string;
@@ -124,4 +125,5 @@ export async function buildStarlight(input: StarlightInput, staging: string, out
       }
     }
   }
+  await validateSiteResources(output, input.basePath);
 }

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { appendFile, mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import { appendFile, mkdir, mkdtemp, readFile, symlink, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { test } from 'node:test';
@@ -11,6 +11,8 @@ type Build = (input: { title: string; basePath: string; documents: Document[]; i
 const moduleUrl = pathToFileURL(resolve('packages/core/dist/rendering/starlight/build.js')).href;
 const { buildStarlight } = await import(moduleUrl) as { buildStarlight: Build };
 const verifiedUrl = pathToFileURL(resolve('packages/core/dist/rendering/starlight/verified.js')).href;
+const resourcesUrl = pathToFileURL(resolve('packages/core/dist/rendering/starlight/resources.js')).href;
+const { validateSiteResources } = await import(resourcesUrl) as { validateSiteResources: (output: string, basePath: string) => Promise<void> };
 const { buildVerifiedStarlight, checkVerifiedStarlight } = await import(verifiedUrl) as {
   buildVerifiedStarlight: (input: Parameters<Build>[0], project: string, output: string) => Promise<void>;
   checkVerifiedStarlight: (input: Parameters<Build>[0], project: string, output: string) => Promise<void>;
@@ -20,7 +22,7 @@ test('builds a sanitized site with real Markdown content and rejects executable 
   await mkdir('artifacts/starlight-tests', { recursive: true });
   const root = await mkdtemp(resolve('artifacts/starlight-tests/build-'));
   const input = { title: 'Example', basePath: '/pilot/', images: [{ path: 'assets/logo.png', content: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/aXcAAAAASUVORK5CYII=', 'base64') }], logo: 'assets/logo.png', preview: { sourceRevision: 'a'.repeat(40), imageDigest: `sha256:${'b'.repeat(64)}`, workflowUrl: 'https://github.com/bijux/bijux-ui/actions/runs/1', limitations: ['Literal <script> and {7 * 7}'] }, navigation: [{ label: 'Read guide', page: 'guide/index.md#details' }], redirects: [{ from: 'old/index.md', to: 'guide/index.md#details' }], documents: [
-    { path: 'index.md', output: 'index.html', content: '---\ntitle: Home\ndescription: Real reading\naudience: mixed\n---\n# Home\n\n[Guide](guide/index.md#details)\n\n<script>globalThis.bad = true</script>\n\n<img src="x" onerror="globalThis.bad = true">\n\n<a href="javascript:alert(1)">unsafe</a>\n\n{{ 7 * 7 }}\n' },
+    { path: 'index.md', output: 'index.html', content: '---\ntitle: Home\ndescription: Real reading\naudience: mixed\n---\n# Home\n\n[Guide](guide/index.md#details)\n\n<script>globalThis.bad = true</script>\n\n<img src="/pilot/favicon.svg" onerror="globalThis.bad = true">\n\n<a href="javascript:alert(1)">unsafe</a>\n\n{{ 7 * 7 }}\n' },
     { path: 'guide/index.md', output: 'guide/index.html', content: '---\ntitle: Guide\n---\n# Guide\n\n## Details\n\nA readable page.\n' },
   ] };
   await buildStarlight(input, resolve(root, 'staging'), resolve(root, 'site'));
@@ -66,6 +68,25 @@ test('builds a sanitized site with real Markdown content and rejects executable 
   await assert.rejects(buildStarlight(missingLogo, resolve(root, 'missing-logo'), resolve(root, 'missing-logo-site')), /logo is not an admitted image/);
   const untrustedWorkflow = { ...input, preview: { ...input.preview, workflowUrl: 'https://example.invalid/run' } };
   await assert.rejects(buildStarlight(untrustedWorkflow, resolve(root, 'untrusted-workflow'), resolve(root, 'untrusted-workflow-site')), /invalid preview workflow URL/);
+});
+
+test('rejects external, missing and active resources in generated HTML', async () => {
+  await mkdir('artifacts/starlight-tests', { recursive: true });
+  const root = await mkdtemp(resolve('artifacts/starlight-tests/resources-'));
+  await writeFile(resolve(root, 'logo.png'), 'fixture');
+  await writeFile(resolve(root, 'index.html'), '<img src="/pilot/logo.png"><a href="https://example.org/">External link</a>');
+  await validateSiteResources(root, '/pilot/');
+  for (const html of [
+    '<img src="https://example.org/tracker.png">', '<script src="/outside/script.js"></script>',
+    '<img src="/pilot/missing.png">', '<img src="/pilot/logo.png" onerror="bad()">',
+    '<iframe src="/pilot/logo.png"></iframe>', '<img srcset="/pilot/logo.png 1x">',
+  ]) {
+    await writeFile(resolve(root, 'index.html'), html);
+    await assert.rejects(validateSiteResources(root, '/pilot/'));
+  }
+  await writeFile(resolve(root, 'index.html'), '<img src="/pilot/logo.png">');
+  await symlink('logo.png', resolve(root, 'linked.png'));
+  await assert.rejects(validateSiteResources(root, '/pilot/'), /site contains symlink/);
 });
 
 test('rebuilds and verifies source-bound adapter output and refuses stale artifacts', async () => {

@@ -14,6 +14,7 @@ Repository changes are recorded by pull request, newest merge first.
 - Bind adapter builds to their inputs and verify output against an independent rebuild, rejecting stale or altered sites.
 - Label preview pages with their source, image, build record and disclosed limitations when those identities are supplied.
 - Refuse a full adapter build with unrendered Mermaid diagrams and disclose those diagrams in scoped previews.
+- Reject missing, out-of-prefix or external HTML image, script, media and stylesheet references, and active embeds.
 - Keep the existing public renderer until the new engine completes its content, distribution and publication requirements.
 
 ### [#69](https://github.com/bijux/bijux-ui/pull/69) — legacy process observations
