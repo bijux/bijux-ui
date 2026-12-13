@@ -50,6 +50,7 @@ The inspection reference inventory reports source-relative targets as present, e
 Markdown-like prose inside HTML blocks and the legacy `markdown` attribute remain unsupported. CSS class names, HTML attributes and literal code do not by themselves count as Markdown syntax; the separate HTML admission checks still apply.
 
 For a clean, pinned Git checkout, `node tooling/inspect-corpus.ts <checkout> <full-commit-sha> docs` verifies the revision and tracked/untracked state before and after inspection. Keep the checkout and diagnostic output separate; ignored files are not covered by Git status, so use a fresh checkout when establishing reference evidence.
+To compare two saved corpus reports, run `node tooling/compare-corpus.ts <before.json> <after.json>`. The command requires the same revision, source directory and input fingerprint, and reports changes to diagnostic and reference inventories with occurrence counts. It describes differences; it does not decide whether they establish compatibility or constitute regressions.
 
 `bijux-ui migrate --dry-run --project <dir>` analyzes `mkdocs.yml` and its local inheritance as data. It reports source hashes, effective field origins and a limited native proposal without running configuration code or changing files. The proposal includes labeled navigation when it fits the native contract and explains when it cannot be converted. Navigation and other unmapped settings remain pending, and the command exits nonzero. The report does not authorize a build with legacy configuration or establish migration equivalence.
 
