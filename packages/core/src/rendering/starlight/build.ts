@@ -1,7 +1,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { parse, type DefaultTreeAdapterTypes } from 'parse5';
-import type { DocumentSource, ImageSource } from '../../content/discovery.js';
+import { imageMatches, type DocumentSource, type ImageSource } from '../../content/discovery.js';
 import type { ConfiguredNavigation } from '../../configuration/navigation.js';
 import type { PublicationScope } from '../../configuration/scope.js';
 import { configuredRedirects, type ConfiguredRedirect } from '../../configuration/redirects.js';
@@ -15,6 +15,7 @@ interface StarlightInput {
   basePath: string;
   documents: DocumentSource[];
   images: ImageSource[];
+  logo?: string;
   navigation?: ConfiguredNavigation[];
   redirects?: ConfiguredRedirect[];
   scope?: PublicationScope;
@@ -63,16 +64,18 @@ export async function buildStarlight(input: StarlightInput, staging: string, out
   }
   for (const image of input.images) {
     if (!/^[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)*\.(?:png|jpe?g|gif|webp)$/i.test(image.path) || image.path.split('/').some((part) => part === '.' || part === '..')) throw new Error('unsupported Starlight image path');
+    if (!imageMatches(image.path, image.content)) throw new Error(`image signature does not match extension: ${image.path}`);
     const target = resolve(docs, image.path);
     await mkdir(dirname(target), { recursive: true });
     await writeFile(target, image.content, { flag: 'wx' });
   }
+  if (input.logo && !input.images.some((image) => image.path === input.logo)) throw new Error('configured logo is not an admitted image');
   await astro.build({
     root, configFile: false, outDir: resolve(output), cacheDir: resolve(root, '.cache'),
     base: input.basePath,
     markdown: { processor: markdown.unified({ remarkPlugins: [rewriteDirectoryIndexLinks], rehypePlugins: [raw.default, sanitize.default] }) },
     vite: { environments: { prerender: { resolve: { noExternal: ['@astrojs/starlight'] } } } },
-    integrations: [integration.default({ title: input.title, sidebar: sidebar(input.navigation ?? [], input.documents), head: [{ tag: 'meta', attrs: { name: 'robots', content: 'noindex,nofollow' } }], components: { ThemeProvider: './src/components/ThemeProvider.astro', ThemeSelect: './src/components/ThemeSelect.astro' } })], logLevel: 'warn',
+    integrations: [integration.default({ title: input.title, ...(input.logo ? { logo: { src: `./src/content/docs/${input.logo}`, alt: input.title } } : {}), sidebar: sidebar(input.navigation ?? [], input.documents), head: [{ tag: 'meta', attrs: { name: 'robots', content: 'noindex,nofollow' } }], components: { ThemeProvider: './src/components/ThemeProvider.astro', ThemeSelect: './src/components/ThemeSelect.astro' } })], logLevel: 'warn',
   });
   const redirects = configuredRedirects(input.redirects, 'redirects');
   if (redirects.length) {
