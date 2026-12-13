@@ -103,6 +103,21 @@ test('nested callouts and grouped reading sections work without JavaScript', asy
   }
 });
 
+test('highlighted code remains selectable without JavaScript', async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
+  try {
+    const page = await context.newPage();
+    await page.goto(pageUrl);
+    const code = page.locator('pre code.language-html');
+    await expect(code).toHaveText('<script>example & more</script>\n');
+    await expect(code.locator('span')).not.toHaveCount(0);
+    await expect(code.locator('script')).toHaveCount(0);
+    await expect(page.locator('script[src*="highlight"]')).toHaveCount(0);
+  } finally {
+    await context.close();
+  }
+});
+
 test('narrow layouts keep long code inside the viewport', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto(pageUrl);
