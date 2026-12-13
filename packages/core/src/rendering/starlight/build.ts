@@ -22,6 +22,9 @@ export async function buildStarlight(input: StarlightInput, staging: string, out
   const root = resolve(staging);
   const docs = resolve(root, 'src/content/docs');
   await mkdir(docs, { recursive: true });
+  const publicAssets = resolve(root, 'public');
+  await mkdir(publicAssets, { recursive: true });
+  await writeFile(resolve(publicAssets, 'favicon.svg'), '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#27233a"/><path d="M19 12h17c9 0 14 4 14 11 0 4-2 7-6 9 5 1 8 5 8 10 0 7-6 11-15 11H19zm10 8v9h6c3 0 5-2 5-5s-2-4-5-4zm0 17v9h7c4 0 6-2 6-5s-2-4-6-4z" fill="#fff"/></svg>\n', { flag: 'wx' });
   const components = resolve(root, 'src/components');
   await mkdir(components, { recursive: true });
   await writeFile(resolve(components, 'ThemeProvider.astro'), `<script>import './theme.js';</script>\n`, { flag: 'wx' });
@@ -45,9 +48,9 @@ export async function buildStarlight(input: StarlightInput, staging: string, out
   }
   await astro.build({
     root, configFile: false, outDir: resolve(output), cacheDir: resolve(root, '.cache'),
-    base: input.basePath, site: 'https://example.invalid',
+    base: input.basePath,
     markdown: { processor: markdown.unified({ remarkPlugins: [rewriteDirectoryIndexLinks], rehypePlugins: [raw.default, sanitize.default] }) },
     vite: { environments: { prerender: { resolve: { noExternal: ['@astrojs/starlight'] } } } },
-    integrations: [integration.default({ title: input.title, components: { ThemeProvider: './src/components/ThemeProvider.astro', ThemeSelect: './src/components/ThemeSelect.astro' } })], logLevel: 'warn',
+    integrations: [integration.default({ title: input.title, head: [{ tag: 'meta', attrs: { name: 'robots', content: 'noindex,nofollow' } }], components: { ThemeProvider: './src/components/ThemeProvider.astro', ThemeSelect: './src/components/ThemeSelect.astro' } })], logLevel: 'warn',
   });
 }

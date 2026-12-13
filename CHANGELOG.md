@@ -6,6 +6,7 @@ Repository changes are recorded by pull request, newest merge first.
 
 - Add an internal Starlight adapter with Markdown content sanitization and directory-index link handling.
 - Scope theme preferences to the site's base path and exercise the adapter against the frozen hub.
+- Mark adapter output as non-indexable and provide a local site icon without an invented canonical URL.
 - Keep the existing public renderer until the new engine completes its content, distribution and publication requirements.
 
 ### [#69](https://github.com/bijux/bijux-ui/pull/69) — legacy process observations

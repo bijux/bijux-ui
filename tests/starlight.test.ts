@@ -33,6 +33,10 @@ test('builds a sanitized site with real Markdown content and rejects executable 
   assert.match(content, /\{\{ 7 \* 7 \}\}/);
   assert.doesNotMatch(content, /globalThis\.bad|onerror|javascript:alert/);
   assert.match(html, /name="description" content="Real reading"/);
+  assert.match(html, /name="robots" content="noindex,nofollow"/);
+  assert.match(await readFile(resolve(root, 'site/404.html'), 'utf8'), /name="robots" content="noindex,nofollow"/);
+  assert.doesNotMatch(html, /example\.invalid/);
+  assert.match(await readFile(resolve(root, 'site/favicon.svg'), 'utf8'), /<svg/);
   assert.match(await readFile(resolve(root, 'site/guide/index.html'), 'utf8'), /id="details"/);
   const unsafe = { ...input, documents: [{ path: 'index.mdx', output: '', content: 'export const value = 1' }] };
   await assert.rejects(buildStarlight(unsafe, resolve(root, 'unsupported'), resolve(root, 'rejected')), /unsupported Starlight document path/);
