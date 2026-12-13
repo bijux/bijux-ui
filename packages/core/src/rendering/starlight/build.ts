@@ -1,6 +1,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import type { DocumentSource, ImageSource } from '../../content/discovery.js';
+import type { ConfiguredNavigation } from '../../configuration/navigation.js';
 import { parseSiteDocument } from '../../content/front-matter.js';
 import { rewriteDirectoryIndexLinks } from './links.js';
 
@@ -9,6 +10,19 @@ interface StarlightInput {
   basePath: string;
   documents: DocumentSource[];
   images: ImageSource[];
+  navigation?: ConfiguredNavigation[];
+}
+
+function sidebar(entries: ConfiguredNavigation[], documents: DocumentSource[]): Record<string, unknown>[] {
+  const sources = new Set(documents.map((document) => document.path));
+  return entries.map((entry) => {
+    if ('children' in entry) return { label: entry.label, items: sidebar(entry.children, documents) };
+    const [source, anchor] = entry.page.split('#');
+    if (!source || !sources.has(source)) throw new Error(`navigation page is missing: ${entry.page}`);
+    if (anchor) throw new Error(`navigation heading is not yet supported: ${entry.page}`);
+    const path = source === 'index.md' ? '' : source.endsWith('/index.md') ? source.slice(0, -'index.md'.length) : `${source.slice(0, -3)}/`;
+    return { label: entry.label, link: `/${path}` };
+  });
 }
 
 /** Build from already-discovered inputs in a fresh, product-owned staging directory. */
@@ -51,6 +65,6 @@ export async function buildStarlight(input: StarlightInput, staging: string, out
     base: input.basePath,
     markdown: { processor: markdown.unified({ remarkPlugins: [rewriteDirectoryIndexLinks], rehypePlugins: [raw.default, sanitize.default] }) },
     vite: { environments: { prerender: { resolve: { noExternal: ['@astrojs/starlight'] } } } },
-    integrations: [integration.default({ title: input.title, head: [{ tag: 'meta', attrs: { name: 'robots', content: 'noindex,nofollow' } }], components: { ThemeProvider: './src/components/ThemeProvider.astro', ThemeSelect: './src/components/ThemeSelect.astro' } })], logLevel: 'warn',
+    integrations: [integration.default({ title: input.title, sidebar: sidebar(input.navigation ?? [], input.documents), head: [{ tag: 'meta', attrs: { name: 'robots', content: 'noindex,nofollow' } }], components: { ThemeProvider: './src/components/ThemeProvider.astro', ThemeSelect: './src/components/ThemeSelect.astro' } })], logLevel: 'warn',
   });
 }
