@@ -2,6 +2,12 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#49](https://github.com/bijux/bijux-ui/pull/49) — validated site planning
+
+- Plan routes, source references and output hashes through the same checks as a build.
+- Expose plans through the core API and CLI without writing a site.
+- Reject invalid UTF-8 documentation instead of replacing source bytes silently.
+
 ### [#48](https://github.com/bijux/bijux-ui/pull/48) — document references and search compilation
 
 - Inventory authored HTML links and media separately from Markdown and code.
