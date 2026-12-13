@@ -169,6 +169,36 @@ test('diagnostic preview exposes diagram source without weakening strict builds'
   await assert.rejects(buildSite(project, 'artifacts/site'), /diagram exceeds limits/);
 });
 
+test('diagnostic preview preserves observed navigation without admitting missing targets', async () => {
+  const project = await fixture();
+  await writeFile(resolve(project, 'docs/index.md'), '# Home\n');
+  await writeFile(resolve(project, 'docs/guide.md'), '# Guide\n\n## Details\n');
+  await writeFile(resolve(project, 'mkdocs.yml'), 'nav:\n  - Basics:\n      - Welcome: index.md\n      - Guide: guide.md#details\n      - Missing: missing.md\n      - Unknown heading: guide.md#absent\n');
+  const result = await diagnosticPreview(project);
+  const home = result.pages.get('/pages/') ?? '';
+  assert.match(home, /aria-label="Observed documentation navigation"/);
+  assert.match(home, /<span>Basics<\/span>/);
+  assert.match(home, /href="\/pages\/" aria-current="page">Welcome/);
+  assert.match(home, /href="\/pages\/guide\/#details">Guide/);
+  assert.match(home, /aria-disabled="true"[^>]*>Missing/);
+  assert.match(home, /aria-disabled="true"[^>]*>Unknown heading/);
+  assert.doesNotMatch(home, /href="[^"]*#absent"/);
+  assert.equal(result.report.navigationTree.length, 1);
+  await assert.rejects(checkSite(project, 'artifacts/site'));
+});
+
+test('diagnostic preview refuses unrepresentable navigation and escapes labels', async () => {
+  const project = await fixture();
+  await writeFile(resolve(project, 'mkdocs.yml'), "nav:\n  - '<script>': index.md\n");
+  const safe = await diagnosticPreview(project);
+  const home = safe.pages.get('/pages/') ?? '';
+  assert.match(home, /&lt;script&gt;/);
+  assert.doesNotMatch(home, /<script>/);
+  await writeFile(resolve(project, 'mkdocs.yml'), 'nav:\n  - index.md\n');
+  const unsupported = await diagnosticPreview(project);
+  assert.match(unsupported.pages.get('/pages/') ?? '', /navigation cannot be represented safely/);
+});
+
 test('inspection inventories independent failures without treating fenced examples as extensions', async () => {
   const project = await fixture();
   await writeFile(resolve(project, 'docs/index.md'), '# Example\n\n```text\n!!! note\n```\n');
