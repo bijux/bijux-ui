@@ -323,6 +323,7 @@ test('explicit legacy admission binds every inherited source and rejects unmappe
     legacy: { mode: 'native', sources: [{ path: 'mkdocs.shared.yml', sha256: hash(parent) }, { path: 'mkdocs.yml', sha256: hash(child) }] } };
   const save = async (): Promise<void> => { await writeFile(resolve(project, 'package.json'), JSON.stringify({ bijux: { docs: config } })); };
   await save();
+  assert.deepEqual((await analyzeLegacyConfiguration(project)).proposal.navigation, config.navigation);
   const plan = await planSite(project);
   assert.equal(plan.navigation[0]?.kind, 'page');
   await buildSite(project, 'artifacts/site');
@@ -371,6 +372,8 @@ test('legacy navigation intent preserves hierarchy, order, redirects and origins
     ] }, diagnostics: [],
   });
   assert.equal(report.fields.find((field) => field.path === '/nav')?.status, 'pending');
+  assert.equal(report.proposal.navigation, undefined);
+  assert.match(report.proposalIssues[0]?.message ?? '', /without an explicit label/);
   assert.equal(report.fields.find((field) => field.path === '/plugins')?.status, 'pending');
   assert.equal(report.ready, false);
   await writeFile(resolve(project, 'mkdocs.yml'), 'nav:\n  - Bad: [null, {A: x.md, B: y.md}]\nplugins:\n  - redirects: {redirect_maps: {old.md: null}}\n  - redirects: {redirect_maps: {other.md: new.md}}\n');

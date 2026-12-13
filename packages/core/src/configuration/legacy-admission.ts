@@ -1,5 +1,5 @@
 import { analyzeLegacyConfiguration } from './legacy-analysis.js';
-import type { NavigationItem } from './legacy-navigation.js';
+import { nativeNavigationIntent } from './legacy-navigation.js';
 import type { ConfiguredNavigation } from './navigation.js';
 
 export interface LegacySource { path: string; sha256: string }
@@ -26,12 +26,7 @@ export async function admitLegacyConfiguration(project: string, mapping: unknown
   const source = analysis.fields.find((field) => field.path === '/docs_dir')?.value ?? 'docs';
   if (typeof title !== 'string' || title !== native.title || source !== native.source) throw new Error('legacy mapping title or source differs from native settings');
   if (analysis.navigationIntent.diagnostics.length) throw new Error('legacy navigation contains unresolved intent');
-  const convert = (items: NavigationItem[]): ConfiguredNavigation[] => items.map((item): ConfiguredNavigation => {
-    if (item.kind === 'section') return { label: item.label, children: convert(item.children) };
-    if (item.label === null) throw new Error('legacy navigation without an explicit label is unsupported');
-    return { label: item.label, page: item.destination };
-  });
-  const nav = analysis.navigationIntent.navigation ? convert(analysis.navigationIntent.navigation.entries) : [];
+  const nav = analysis.navigationIntent.navigation ? nativeNavigationIntent(analysis.navigationIntent.navigation.entries) : [];
   if (JSON.stringify(nav) !== JSON.stringify(native.navigation)) throw new Error('legacy navigation differs from native settings');
   return expected;
 }

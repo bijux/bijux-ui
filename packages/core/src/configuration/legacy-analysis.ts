@@ -3,7 +3,8 @@ import { lstat, readFile, realpath } from 'node:fs/promises';
 import { isAbsolute, relative, resolve, sep } from 'node:path';
 import { isAlias, isMap, isScalar, isSeq, parseDocument } from 'yaml';
 import type { Node } from 'yaml';
-import { extractLegacyNavigationIntent, type LegacyNavigationIntent } from './legacy-navigation.js';
+import { extractLegacyNavigationIntent, nativeNavigationIntent, type LegacyNavigationIntent } from './legacy-navigation.js';
+import type { ConfiguredNavigation } from './navigation.js';
 
 export type Value = null | boolean | number | string | Value[] | { [key: string]: Value };
 interface Source { path: string; sha256: string }
@@ -12,7 +13,8 @@ export interface LegacyAnalysis {
   schema: 1;
   sources: Source[];
   fields: Field[];
-  proposal: { title?: string; source?: string };
+  proposal: { title?: string; source?: string; navigation?: ConfiguredNavigation[] };
+  proposalIssues: { path: string; message: string }[];
   navigationIntent: LegacyNavigationIntent;
   ready: false;
 }
@@ -109,11 +111,16 @@ export async function analyzeLegacyConfiguration(project: string): Promise<Legac
   const source = fields.get('/docs_dir');
   if (source && typeof source.value === 'string' && /^[A-Za-z0-9_-]+(?:\/[A-Za-z0-9_-]+)*$/.test(source.value)) { proposal.source = source.value; source.status = 'mapped'; }
   const navigationIntent = extractLegacyNavigationIntent(fields.get('/nav'), fields.get('/plugins'));
+  const proposalIssues: LegacyAnalysis['proposalIssues'] = [];
   for (const key of ['/nav', '/plugins']) {
     if (!fields.has(key)) {
       const descendant = [...fields.values()].find((field) => field.path.startsWith(`${key}/`));
       if (descendant) navigationIntent.diagnostics.push({ origin: descendant.origin, path: key, message: `${key.slice(1)} configuration is not an ordered sequence` });
     }
   }
-  return { schema: 1, sources, fields: [...fields.values()].sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0), proposal, navigationIntent, ready: false };
+  if (navigationIntent.navigation && !navigationIntent.diagnostics.some((issue) => issue.path === '/nav' || issue.path.startsWith('/nav/'))) {
+    try { proposal.navigation = nativeNavigationIntent(navigationIntent.navigation.entries); }
+    catch (error: unknown) { proposalIssues.push({ path: '/nav', message: error instanceof Error ? error.message : String(error) }); }
+  }
+  return { schema: 1, sources, fields: [...fields.values()].sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0), proposal, proposalIssues, navigationIntent, ready: false };
 }
