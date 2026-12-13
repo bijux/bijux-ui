@@ -13,10 +13,10 @@ test.beforeAll(async () => {
   await mkdir('artifacts/browser/fixtures', { recursive: true });
   const project = await mkdtemp(resolve('artifacts/browser/fixtures/preview-'));
   await mkdir(resolve(project, 'docs'));
-  const legacy = 'site_name: Documentation\ndocs_dir: docs\nnav:\n  - Read:\n      - Read Guide: guide.md#details\n      - Read Home: index.md\n';
+  const legacy = 'site_name: Documentation\ndocs_dir: docs\nsite_url: https://example.invalid/preview/\nrepo_url: https://github.com/bijux/example\nrepo_name: Source repo\nedit_uri: edit/main/docs/\nnav:\n  - Read:\n      - Read Guide: guide.md#details\n      - Read Home: index.md\n';
   await writeFile(resolve(project, 'mkdocs.yml'), legacy);
   const sha = createHash('sha256').update(legacy).digest('hex');
-  await writeFile(resolve(project, 'bijux.toml'), `[docs]\nbase_path = "/preview/"\nnavigation = [{ label = "Read", children = [{ label = "Read Guide", page = "guide.md#details" }, { label = "Read Home", page = "index.md" }] }]\n[docs.legacy]\nmode = "native"\nsources = [{ path = "mkdocs.yml", sha256 = "${sha}" }]\n`);
+  await writeFile(resolve(project, 'bijux.toml'), `[docs]\nbase_path = "/preview/"\nnavigation = [{ label = "Read", children = [{ label = "Read Guide", page = "guide.md#details" }, { label = "Read Home", page = "index.md" }] }]\n[docs.identity]\nsite_url = "https://example.invalid/preview/"\nrepository_url = "https://github.com/bijux/example"\nrepository_name = "Source repo"\nedit_path = "edit/main/docs/"\n[docs.legacy]\nmode = "native"\nsources = [{ path = "mkdocs.yml", sha256 = "${sha}" }]\n`);
   await writeFile(resolve(project, 'docs/index.md'), '# Preview home\n\n[Guide](guide.md)\n');
   await writeFile(resolve(project, 'docs/guide.md'), '# Preview guide\n\n## Details\n\n[Home](index.md)\n');
   await buildSite(project, 'artifacts/site');
@@ -51,6 +51,8 @@ test('preview serves navigable pages at the configured subpath', async ({ page }
   await page.locator('main').getByRole('link', { name: 'Guide', exact: true }).click();
   await expect(page).toHaveURL(/\/preview\/guide\/$/);
   await expect(page.getByRole('heading', { name: 'Preview guide' })).toBeVisible();
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://example.invalid/preview/guide/');
+  await expect(page.getByRole('link', { name: 'Edit this page' })).toHaveAttribute('href', 'https://github.com/bijux/example/edit/main/docs/guide.md');
 });
 
 test('configured navigation works at a narrow viewport with keyboard focus', async ({ page }) => {

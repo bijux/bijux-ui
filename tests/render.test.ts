@@ -496,6 +496,74 @@ test('configured navigation preserves sections and links while leaving unlisted 
   assert.deepEqual(pythonPlan.navigation, rustPlan.navigation);
 });
 
+test('site identity produces canonical and source links with validated subpaths', async () => {
+  const project = await fixture();
+  await mkdir(resolve(project, 'docs/guide'));
+  await writeFile(resolve(project, 'docs/index.md'), '# Home\n');
+  await writeFile(resolve(project, 'docs/guide/index.md'), '---\ndescription: Page description\n---\n# Guide\n');
+  const docs = { base_path: '/docs/', identity: { site_url: 'https://example.invalid/docs/', description: 'Shared & clear', author: 'Bijux', repository_url: 'https://github.com/bijux/example', repository_name: 'Source & code', edit_path: 'edit/main/docs/' } };
+  const save = async (): Promise<void> => { await writeFile(resolve(project, 'package.json'), JSON.stringify({ bijux: { docs } })); };
+  await save();
+  const plan = await planSite(project);
+  const guide = plan.pages.find((item) => item.source === 'guide/index.md');
+  assert.equal(guide?.canonicalUrl, 'https://example.invalid/docs/guide/');
+  assert.equal(guide?.editUrl, 'https://github.com/bijux/example/edit/main/docs/guide/index.md');
+  await buildSite(project, 'artifacts/site');
+  const home = await readFile(resolve(project, 'artifacts/site/index.html'), 'utf8');
+  assert.match(home, /rel="canonical" href="https:\/\/example\.invalid\/docs\/"/);
+  assert.match(home, /name="description" content="Shared &amp; clear"/);
+  assert.match(home, /name="author" content="Bijux"/);
+  assert.match(home, /Source &amp; code/);
+  const html = await readFile(resolve(project, 'artifacts/site/guide/index.html'), 'utf8');
+  assert.match(html, /name="description" content="Page description"/);
+  assert.match(html, /href="https:\/\/github\.com\/bijux\/example\/edit\/main\/docs\/guide\/index\.md"/);
+  assert.doesNotMatch(await readFile(resolve(project, 'artifacts/site/search.html'), 'utf8'), /rel="canonical"/);
+  docs.identity.site_url = 'https://example.invalid/wrong/';
+  await save();
+  await assert.rejects(planSite(project), /path must equal base_path/);
+  docs.identity.site_url = 'https://user:password@example.invalid/docs/';
+  await save();
+  await assert.rejects(planSite(project), /without credentials/);
+  docs.identity.site_url = 'https://example.invalid/docs/';
+  docs.identity.edit_path = '../outside/';
+  await save();
+  await assert.rejects(planSite(project), /without traversal/);
+  docs.identity.edit_path = 'edit/main/docs/';
+  docs.identity.site_url = 'https://example.invalid/docs/?';
+  await save();
+  await assert.rejects(planSite(project), /without credentials, query or fragment/);
+  docs.base_path = '/';
+  docs.identity.site_url = 'https://example.invalid/';
+  await save();
+  const rootPlan = await planSite(project);
+  assert.equal(rootPlan.pages.find((item) => item.source === 'index.md')?.canonicalUrl, 'https://example.invalid/');
+  assert.equal(rootPlan.pages.find((item) => item.source === 'guide/index.md')?.canonicalUrl, 'https://example.invalid/guide/');
+});
+
+test('legacy identity admission binds declared environment values without executing configuration', async () => {
+  const project = await fixture();
+  const name = 'BIJUX_UI_TEST_SITE_URL';
+  const previous = process.env[name];
+  delete process.env[name];
+  try {
+    const legacy = 'site_name: Mapped\nsite_url: !ENV [BIJUX_UI_TEST_SITE_URL, https://example.invalid/docs/]\nsite_description: Shared\nsite_author: Bijux\nrepo_url: https://github.com/bijux/example\nrepo_name: Example\nedit_uri: edit/main/docs/\n';
+    await writeFile(resolve(project, 'mkdocs.yml'), legacy);
+    const docs = { title: 'Mapped', base_path: '/docs/', identity: { site_url: 'https://example.invalid/docs/', description: 'Shared', author: 'Bijux', repository_url: 'https://github.com/bijux/example', repository_name: 'Example', edit_path: 'edit/main/docs/' },
+      legacy: { mode: 'native', sources: [{ path: 'mkdocs.yml', sha256: createHash('sha256').update(legacy).digest('hex') }] } };
+    await writeFile(resolve(project, 'package.json'), JSON.stringify({ bijux: { docs } }));
+    assert.equal((await planSite(project)).pages[0]?.canonicalUrl, 'https://example.invalid/docs/');
+    process.env[name] = 'https://example.invalid/different/';
+    await assert.rejects(planSite(project), /path must equal base_path|site URL differs/);
+    process.env[name] = 'https://example.invalid/docs/';
+    await buildSite(project, 'artifacts/site');
+    await checkSite(project, 'artifacts/site');
+    process.env[name] = 'https://other.invalid/docs/';
+    await assert.rejects(checkSite(project, 'artifacts/site'), /site URL differs/);
+  } finally {
+    if (previous === undefined) delete process.env[name]; else process.env[name] = previous;
+  }
+});
+
 test('a failed replacement attempt preserves output but invalidates its prior success', async () => {
   const project = await fixture();
   await buildSite(project, 'artifacts/site');
