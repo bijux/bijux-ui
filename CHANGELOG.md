@@ -2,6 +2,13 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#58](https://github.com/bijux/bijux-ui/pull/58) — diagnostic diagram source
+
+- Show diagram source in incomplete previews with a clear warning.
+- Retain unsupported-diagram diagnostics and strict publication checks.
+- Keep pages with other unsupported syntax or unsafe markup out of the snapshot.
+- Keep diagnostic tables within narrow screens for the inspected hub pages.
+
 ### [#57](https://github.com/bijux/bijux-ui/pull/57) — diagnostic preview navigation
 
 - Connect included pages and disable local links outside the preview snapshot.

@@ -11,8 +11,9 @@ test.beforeAll(async () => {
   await mkdir('artifacts/browser/fixtures', { recursive: true });
   const project = await mkdtemp(resolve('artifacts/browser/fixtures/diagnostic-'));
   await mkdir(resolve(project, 'docs'));
-  await writeFile(resolve(project, 'docs/index.md'), '# Available\n\nReadable content. [Guide](guide.md) [Unavailable](missing.md) ![Pixel](pixel.png)\n');
+  await writeFile(resolve(project, 'docs/index.md'), '# Available\n\nReadable content. [Guide](guide.md) [Diagram](diagram.md) [Unavailable](missing.md) ![Pixel](pixel.png)\n');
   await writeFile(resolve(project, 'docs/guide.md'), '# Guide\n\n[Home](index.md)\n');
+  await writeFile(resolve(project, 'docs/diagram.md'), '# Diagram\n\n| One | Two | Three | Four | Five | Six |\n| --- | --- | --- | --- | --- | --- |\n| Supercalifragilisticexpialidocious | Supercalifragilisticexpialidocious | Supercalifragilisticexpialidocious | Supercalifragilisticexpialidocious | Supercalifragilisticexpialidocious | Supercalifragilisticexpialidocious |\n\n```mermaid\nsequenceDiagram\n  participant A\n```\n');
   await writeFile(resolve(project, 'docs/pixel.png'), Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=', 'base64'));
   await writeFile(resolve(project, 'docs/missing.md'), '!!! note\n    Unsupported\n');
   process_ = spawn(process.execPath, ['packages/cli/dist/index.js', 'preview', '--diagnostic', '--project', project, '--source', 'docs']);
@@ -59,4 +60,14 @@ test('diagnostic preview labels omissions and serves only the supported snapshot
   await expect(page.getByRole('heading', { name: 'Guide' })).toBeVisible();
   await page.getByRole('link', { name: 'Home' }).click();
   await expect(page.getByRole('heading', { name: 'Available' })).toBeVisible();
+  await page.getByRole('link', { name: 'Diagram' }).click();
+  await expect(page.getByText('Diagram source only.')).toBeVisible();
+  await expect(page.locator('pre code.language-mermaid')).toContainText('sequenceDiagram');
+  await expect(page.locator('svg')).toHaveCount(0);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const dimensions = await page.evaluate(() => ({ viewport: document.documentElement.clientWidth, page: document.documentElement.scrollWidth }));
+  expect(dimensions.page).toBeLessThanOrEqual(dimensions.viewport);
+  const table = page.getByRole('table');
+  expect(await table.evaluate((element) => element.scrollWidth)).toBeLessThanOrEqual(await table.evaluate((element) => element.clientWidth));
+  await expect(table).toBeVisible();
 });

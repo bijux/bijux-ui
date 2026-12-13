@@ -153,6 +153,22 @@ test('diagnostic preview links only rendered pages and verified passive images',
   assert.match(result.pages.get('/') ?? '', /invalid\.png — not rendered/);
 });
 
+test('diagnostic preview exposes diagram source without weakening strict builds', async () => {
+  const project = await fixture();
+  const diagram = '# Diagram\n\n```mermaid\nsequenceDiagram\n  participant A\n  A->>A: <script>bad()</script>\n```\n';
+  await writeFile(resolve(project, 'docs/index.md'), diagram);
+  await writeFile(resolve(project, 'docs/mixed.md'), `${diagram}\n!!! note\n    Unsupported extension\n`);
+  const result = await diagnosticPreview(project);
+  assert.deepEqual(result.rendered, ['index.md']);
+  const home = result.pages.get('/pages/') ?? '';
+  assert.match(home, /Diagram source only/);
+  assert.match(home, /sequenceDiagram/);
+  assert.match(home, /&lt;script&gt;bad\(\)&lt;\/script&gt;/);
+  assert.doesNotMatch(home, /<script>/);
+  assert.ok(result.report.diagnostics.some((item) => item.path === 'index.md' && item.message.includes('diagram exceeds limits')));
+  await assert.rejects(buildSite(project, 'artifacts/site'), /diagram exceeds limits/);
+});
+
 test('inspection inventories independent failures without treating fenced examples as extensions', async () => {
   const project = await fixture();
   await writeFile(resolve(project, 'docs/index.md'), '# Example\n\n```text\n!!! note\n```\n');

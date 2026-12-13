@@ -51,6 +51,7 @@ function useTableAlignment(engine: MarkdownIt): MarkdownIt {
 
 const markdown = addFootnotes(new MarkdownIt({ html: false, linkify: false, typographer: false }));
 const inspection = useTableAlignment(addFootnotes(new MarkdownIt({ html: true })));
+export const DIAGRAM_DIAGNOSTIC_MESSAGE = 'diagram exceeds limits or uses unsupported syntax or directives';
 function diagnosticsForTokens(tokens: Token[]): { line: number | null; message: string }[] {
   let diagrams = 0;
   const diagnostics: { line: number | null; message: string }[] = [];
@@ -71,7 +72,7 @@ function diagnosticsForTokens(tokens: Token[]): { line: number | null; message: 
     if (isDiagram(token.type, token.info)) {
       diagrams += 1;
       if (diagrams > 20 || !isAdmittedDiagram(token.content)) {
-        report('diagram exceeds limits or uses unsupported syntax or directives');
+        report(DIAGRAM_DIAGNOSTIC_MESSAGE);
       }
     }
   }
