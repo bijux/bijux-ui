@@ -2,6 +2,12 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#55](https://github.com/bijux/bijux-ui/pull/55) — documentation redirects
+
+- Publish validated internal redirect routes with a no-JavaScript fallback.
+- Preserve bounded search highlights and fragments when scripts are available.
+- Match supported legacy redirect mappings and include routes in site plans.
+
 ### [#54](https://github.com/bijux/bijux-ui/pull/54) — documentation publication exclusions
 
 - Exclude explicitly declared source paths from generated sites and search.

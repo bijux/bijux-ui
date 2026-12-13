@@ -13,10 +13,10 @@ test.beforeAll(async () => {
   await mkdir('artifacts/browser/fixtures', { recursive: true });
   const project = await mkdtemp(resolve('artifacts/browser/fixtures/preview-'));
   await mkdir(resolve(project, 'docs'));
-  const legacy = 'site_name: Documentation\ndocs_dir: docs\nsite_url: https://example.invalid/preview/\nrepo_url: https://github.com/bijux/example\nrepo_name: Source repo\nedit_uri: edit/main/docs/\nnav:\n  - Read:\n      - Read Guide: guide.md#details\n      - Read Home: index.md\n';
+  const legacy = 'site_name: Documentation\ndocs_dir: docs\nsite_url: https://example.invalid/preview/\nrepo_url: https://github.com/bijux/example\nrepo_name: Source repo\nedit_uri: edit/main/docs/\nnav:\n  - Read:\n      - Read Guide: guide.md#details\n      - Read Home: index.md\nplugins:\n  - redirects:\n      redirect_maps:\n        old.md: guide.md#details\n        old-home.md: index.md\n';
   await writeFile(resolve(project, 'mkdocs.yml'), legacy);
   const sha = createHash('sha256').update(legacy).digest('hex');
-  await writeFile(resolve(project, 'bijux.toml'), `[docs]\nbase_path = "/preview/"\nnavigation = [{ label = "Read", children = [{ label = "Read Guide", page = "guide.md#details" }, { label = "Read Home", page = "index.md" }] }]\n[docs.identity]\nsite_url = "https://example.invalid/preview/"\nrepository_url = "https://github.com/bijux/example"\nrepository_name = "Source repo"\nedit_path = "edit/main/docs/"\n[docs.legacy]\nmode = "native"\nsources = [{ path = "mkdocs.yml", sha256 = "${sha}" }]\n`);
+  await writeFile(resolve(project, 'bijux.toml'), `[docs]\nbase_path = "/preview/"\nnavigation = [{ label = "Read", children = [{ label = "Read Guide", page = "guide.md#details" }, { label = "Read Home", page = "index.md" }] }]\nredirects = [{ from = "old.md", to = "guide.md#details" }, { from = "old-home.md", to = "index.md" }]\n[docs.identity]\nsite_url = "https://example.invalid/preview/"\nrepository_url = "https://github.com/bijux/example"\nrepository_name = "Source repo"\nedit_path = "edit/main/docs/"\n[docs.legacy]\nmode = "native"\nsources = [{ path = "mkdocs.yml", sha256 = "${sha}" }]\n`);
   await writeFile(resolve(project, 'docs/index.md'), '# Preview home\n\n[Guide](guide.md)\n');
   await writeFile(resolve(project, 'docs/guide.md'), '# Preview guide\n\n## Details\n\n[Home](index.md)\n');
   await buildSite(project, 'artifacts/site');
@@ -70,4 +70,25 @@ test('configured navigation works at a narrow viewport with keyboard focus', asy
   await expect(page).toHaveURL(/\/preview\/$/);
   const dimensions = await page.evaluate(() => ({ viewport: document.documentElement.clientWidth, page: document.documentElement.scrollWidth }));
   expect(dimensions.page).toBeLessThanOrEqual(dimensions.viewport);
+});
+
+test('internal redirects work at a subpath without JavaScript', async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  try {
+    const page = await context.newPage();
+    await page.goto(`${url}old/`);
+    await expect(page).toHaveURL(/\/preview\/guide\/#details$/);
+    await expect(page.getByRole('heading', { name: 'Details' })).toBeVisible();
+  } finally {
+    await context.close();
+  }
+});
+
+test('redirects preserve bounded highlights and incoming fragments when scripts are enabled', async ({ page }) => {
+  await page.goto(`${url}old-home/?h=needle&ignored=value#kept`);
+  await expect(page).toHaveURL(/\/preview\/\?h=needle#kept$/);
+  await page.goto(`${url}old/?h=needle#replaced`);
+  await expect(page).toHaveURL(/\/preview\/guide\/\?h=needle#details$/);
+  await page.goto(`${url}old-home/?h=${'x'.repeat(4097)}#kept`);
+  await expect(page).toHaveURL(/\/preview\/#kept$/);
 });

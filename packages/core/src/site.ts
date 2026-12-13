@@ -9,6 +9,7 @@ import { beginBuild, isReservedOutput, successfulBuild } from './verification/bu
 import { rendererIdentity } from './verification/renderer-identity.js';
 import { searchIndex } from './navigation/search-index.js';
 import { planNavigation, renderNavigation, type PlannedNavigation } from './navigation/site-navigation.js';
+import { planRedirects, renderRedirect, type PlannedRedirect } from './navigation/redirects.js';
 import type { MarkdownHeading, MarkdownReference } from './rendering/markdown.js';
 import type { SiteIdentity } from './configuration/identity.js';
 import { excludedByScope } from './configuration/scope.js';
@@ -19,6 +20,7 @@ export interface SitePlan {
   configurationSha256: string;
   legacySources: { path: string; sha256: string }[];
   navigation: PlannedNavigation[];
+  redirects: PlannedRedirect[];
   scope: { exclude: string[]; skipped: ExcludedSource[]; unobserved: string[]; hidden: ExcludedSource[] };
   pages: { source: string; output: string; route: string; label: string; canonicalUrl: string | null; editUrl: string | null; sourceSha256: string; headings: MarkdownHeading[]; references: MarkdownReference[] }[];
   resources: { path: string; kind: 'image' | 'video' | 'caption' }[];
@@ -108,6 +110,7 @@ async function prepare(project: string): Promise<{ files: Map<string, string | B
   });
   const tree = planNavigation(settings.navigation, pages, settings.basePath);
   const resolved = resolveSiteLinks(pages, images.map((image) => image.path), videos.map((video) => video.path), captions.map((caption) => caption.path), settings.basePath);
+  const redirects = planRedirects(settings.redirects, pages, settings.basePath, settings.scope, settings.identity.siteUrl);
   const css = await theme();
   const entries = pages.map((item) => {
     const directory = posix.dirname(item.output);
@@ -130,6 +133,7 @@ async function prepare(project: string): Promise<{ files: Map<string, string | B
     ['search.html', withNavigation(search, 'search.html', tree)], ['search-index.json', searchData],
     ['search-runtime.js', await readFile(new URL('./browser/search-runtime.js', import.meta.url))],
     ...resolved.map((item): [string, string] => [item.output, withNavigation(item.html, item.output, tree)]),
+    ...redirects.map((item): [string, string] => [item.output, renderRedirect(item)]),
     ...images.map((image): [string, Buffer] => [image.path, image.content]),
     ...videos.map((video): [string, Buffer] => [video.path, video.content]),
     ...captions.map((caption): [string, Buffer] => [caption.path, caption.content]),
@@ -137,12 +141,14 @@ async function prepare(project: string): Promise<{ files: Map<string, string | B
   if (pages.some((item) => item.diagram)) {
     files.set('diagram-runtime.js', await readFile(new URL('./browser/diagram-runtime.js', import.meta.url)));
   }
+  if (redirects.length) files.set('redirect-runtime.js', await readFile(new URL('./browser/redirect-runtime.js', import.meta.url)));
   const plan: SitePlan = {
     schema: 1,
     basePath: settings.basePath,
     configurationSha256: digest(JSON.stringify(settings)),
     legacySources: settings.legacySources,
     navigation: tree,
+    redirects,
     scope: { exclude: settings.scope.exclude, skipped: excluded, hidden,
       unobserved: settings.scope.exclude.filter((pattern) => !excluded.some((item) => excludedByScope([pattern], item.path, item.kind === 'directory'))) },
     pages: pages.map((item) => ({ source: item.source, output: item.output,
