@@ -95,4 +95,10 @@ test('rebuilds and verifies source-bound adapter output and refuses stale artifa
   await assert.rejects(checkVerifiedStarlight(input, project, 'artifacts/site'), /stale or modified/);
   await assert.rejects(buildVerifiedStarlight(input, project, 'artifacts/site'), /output already exists/);
   await assert.rejects(checkVerifiedStarlight(input, project, 'artifacts/site'), /stale|failed/);
+  const diagram = { ...input, documents: [{ ...input.documents[0]!, content: '# Diagram\n\n```mermaid\ngraph LR\nA --> B\n```\n' }] };
+  await assert.rejects(buildVerifiedStarlight(diagram, project, 'artifacts/full-diagram'), /full build cannot admit unrendered Mermaid diagrams/);
+  const preview = { ...diagram, preview: { sourceRevision: 'a'.repeat(40), imageDigest: `sha256:${'b'.repeat(64)}`, workflowUrl: 'https://github.com/bijux/bijux-ui/actions/runs/1', limitations: ['Limited preview'] } };
+  await buildVerifiedStarlight(preview, project, 'artifacts/preview-diagram');
+  assert.match(await readFile(resolve(project, 'artifacts/preview-diagram/index.html'), 'utf8'), /1 Mermaid diagram is shown as source and not rendered/);
+  await checkVerifiedStarlight(preview, project, 'artifacts/preview-diagram');
 });

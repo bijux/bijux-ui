@@ -3,7 +3,7 @@ import { lstat, mkdir, mkdtemp, readFile, readdir, realpath, writeFile } from 'n
 import { dirname, isAbsolute, relative, resolve, sep } from 'node:path';
 import { beginBuild, isReservedOutput, successfulBuild } from '../../verification/build-state.js';
 import { rendererIdentity } from '../../verification/renderer-identity.js';
-import { buildStarlight } from './build.js';
+import { buildStarlight, countUnrenderedDiagrams } from './build.js';
 
 type Input = Parameters<typeof buildStarlight>[0];
 const digest = (value: string | Uint8Array): string => createHash('sha256').update(value).digest('hex');
@@ -59,6 +59,7 @@ export async function buildVerifiedStarlight(input: Input, project: string, outp
       if (!(error instanceof Error && 'code' in error && error.code === 'ENOENT')) throw error;
     }
     const before = inputIdentity(input);
+    if (!input.preview && countUnrenderedDiagrams(input)) throw new Error('full build cannot admit unrendered Mermaid diagrams');
     const staging = await mkdtemp(resolve(work, 'build-'));
     await buildStarlight(input, staging, target);
     if (before !== inputIdentity(input)) throw new Error('inputs changed during build');
@@ -73,6 +74,7 @@ export async function checkVerifiedStarlight(input: Input, project: string, outp
   const attempt = await successfulBuild(artifacts, target);
   if (!(await lstat(target)).isDirectory() || await realpath(target) !== target) throw new Error('site must be a real directory');
   const before = inputIdentity(input);
+  if (!input.preview && countUnrenderedDiagrams(input)) throw new Error('full build cannot admit unrendered Mermaid diagrams');
   const fresh = await mkdtemp(resolve(work, 'check-'));
   const candidate = resolve(fresh, 'site');
   await buildStarlight(input, resolve(fresh, 'stage'), candidate);
