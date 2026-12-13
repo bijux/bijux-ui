@@ -19,6 +19,7 @@ Repository changes are recorded by pull request, newest merge first.
 - Check stylesheet and inline CSS resource references, including escaped syntax and embedded SVG icons.
 - Read native project settings and admitted source through an internal adapter build/check path, rejecting unmapped identity and media.
 - Validate generated local links and fragments against the site output before accepting an adapter build.
+- Restrict generated connection hints, forms and redirects to the supported same-base publication behavior.
 - Keep the existing public renderer until the new engine completes its content, distribution and publication requirements.
 
 ### [#69](https://github.com/bijux/bijux-ui/pull/69) — legacy process observations

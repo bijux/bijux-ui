@@ -37,19 +37,29 @@ export async function validateSiteResources(output: string, basePath: string): P
     const document = parse(await readFile(resolve(root, page), 'utf8'));
     const pageUrl = new URL(`${basePath}${page.replace(/index\.html$/, '')}`, host);
     const urls: string[] = [];
+    const refreshes: string[] = [], declaredRedirects: string[] = [], anchors: string[] = [];
     function visit(node: DefaultTreeAdapterTypes.Node): void {
       if ('tagName' in node) {
         const attrs = new Map(node.attrs.map((attribute) => [attribute.name.toLowerCase(), attribute.value]));
         if ([...attrs.keys()].some((name) => name.startsWith('on'))) throw new Error(`event handler in generated site: ${page}`);
-        if (node.tagName === 'iframe' || node.tagName === 'object' || node.tagName === 'embed') throw new Error(`embedded active content in generated site: ${page}`);
+        if (['iframe', 'object', 'embed', 'form', 'base'].includes(node.tagName)) throw new Error(`embedded active content in generated site: ${page}`);
         if (attrs.has('srcset')) throw new Error(`unsupported responsive resource in generated site: ${page}`);
+        if (node.tagName === 'a' && attrs.has('href')) anchors.push(attrs.get('href')!);
+        if (node.tagName === 'meta') {
+          if ((attrs.get('http-equiv') ?? '').toLowerCase() === 'refresh') refreshes.push(attrs.get('content') ?? '');
+          if ((attrs.get('name') ?? '').toLowerCase() === 'bijux:redirect') declaredRedirects.push(attrs.get('content') ?? '');
+        }
         const inlineStyle = attrs.get('style');
         if (inlineStyle) urls.push(...cssResourceReferences(inlineStyle));
         if (['img', 'script', 'audio', 'video', 'source', 'track'].includes(node.tagName)) {
           for (const attribute of ['src', 'poster']) { const value = attrs.get(attribute); if (value) urls.push(value); }
         }
-        if (node.tagName === 'link' && /(?:^|\s)(?:stylesheet|icon|preload|modulepreload)(?:\s|$)/i.test(attrs.get('rel') ?? '')) {
-          const href = attrs.get('href'); if (href) urls.push(href);
+        if (node.tagName === 'link') {
+          const rel = attrs.get('rel') ?? '';
+          if (/(?:^|\s)(?:preconnect|dns-prefetch)(?:\s|$)/i.test(rel)) throw new Error(`unsupported connection hint in generated site: ${page}`);
+          if (/(?:^|\s)(?:stylesheet|icon|preload|modulepreload|prefetch|manifest)(?:\s|$)/i.test(rel)) {
+            const href = attrs.get('href'); if (href) urls.push(href);
+          }
         }
       }
       if ('tagName' in node && node.tagName === 'style') {
@@ -59,6 +69,13 @@ export async function validateSiteResources(output: string, basePath: string): P
       if ('childNodes' in node) node.childNodes.forEach(visit);
     }
     visit(document);
+    if (refreshes.length || declaredRedirects.length) {
+      if (refreshes.length !== 1 || declaredRedirects.length !== 1 || !declaredRedirects[0]
+          || refreshes[0] !== `0; url=${declaredRedirects[0]}` || !anchors.includes(declaredRedirects[0])) throw new Error(`unapproved redirect in generated site: ${page}`);
+      let redirect: URL;
+      try { redirect = new URL(declaredRedirects[0], pageUrl); } catch { throw new Error(`invalid redirect in generated site: ${page}`); }
+      if (redirect.origin !== host || !redirect.pathname.startsWith(basePath)) throw new Error(`unapproved redirect in generated site: ${page}`);
+    }
     for (const reference of urls) await check(reference, page, pageUrl);
   }
   for (const stylesheet of stylesheets.sort()) {

@@ -87,10 +87,16 @@ test('rejects external, missing and active resources in generated HTML', async (
     '<img src="https://example.org/tracker.png">', '<script src="/outside/script.js"></script>',
     '<img src="/pilot/missing.png">', '<img src="/pilot/logo.png" onerror="bad()">',
     '<iframe src="/pilot/logo.png"></iframe>', '<img srcset="/pilot/logo.png 1x">',
+    '<base href="https://example.org/">', '<form action="https://example.org/"></form>',
+    '<link rel="preconnect" href="https://example.org/">', '<link rel="manifest" href="https://example.org/app.json">',
+    '<meta http-equiv="refresh" content="0; url=https://example.org/">',
+    '<meta name="bijux:redirect" content="https://example.org/"><meta http-equiv="refresh" content="0; url=https://example.org/"><a href="https://example.org/">Continue</a>',
   ]) {
     await writeFile(resolve(root, 'index.html'), html);
     await assert.rejects(validateSiteResources(root, '/pilot/'));
   }
+  await writeFile(resolve(root, 'index.html'), '<meta name="bijux:redirect" content="guide/"><meta http-equiv="refresh" content="0; url=guide/"><a href="guide/">Continue</a>');
+  await validateSiteResources(root, '/pilot/');
   await writeFile(resolve(root, 'index.html'), '<img src="/pilot/logo.png">');
   await symlink('logo.png', resolve(root, 'linked.png'));
   await assert.rejects(validateSiteResources(root, '/pilot/'), /site contains symlink/);
