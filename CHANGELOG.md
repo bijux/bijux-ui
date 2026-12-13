@@ -2,6 +2,12 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#50](https://github.com/bijux/bijux-ui/pull/50) — configured documentation navigation
+
+- Define ordered navigation sections and links in native documentation settings.
+- Validate page and heading destinations and render subpath-safe navigation.
+- Keep unlisted pages published and include navigation in the site plan.
+
 ### [#49](https://github.com/bijux/bijux-ui/pull/49) — validated site planning
 
 - Plan routes, source references and output hashes through the same checks as a build.
