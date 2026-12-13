@@ -317,6 +317,34 @@ test('inspection classifies source references without claiming publication admis
   assert.equal(flat?.status, 'present');
 });
 
+test('inspection graph records candidate routes, collisions and observed resource use', async () => {
+  const project = await fixture();
+  const png = Buffer.from('89504e470d0a1a0a', 'hex');
+  await writeFile(resolve(project, 'docs/index.md'), '# Home\n\n![Dot](dot.png) [Download](dot.png) [Guide](guide.md)\n');
+  await writeFile(resolve(project, 'docs/guide.md'), '# Guide\n');
+  await writeFile(resolve(project, 'docs/dot.png'), png);
+  const plan = await planSite(project);
+  const initial = await inspectProject(project);
+  assert.equal(initial.graph.publicationScope, 'unresolved');
+  assert.equal(initial.graph.referenceCoverage, 'observed-only');
+  assert.deepEqual(initial.graph.routes.map(({ source, output }) => [source, output]), plan.pages.map(({ source, output }) => [source, output]));
+  assert.ok(initial.graph.routes.every((route) => route.status === 'candidate' && route.parsed));
+  const image = initial.graph.resources.find((item) => item.path === 'dot.png');
+  assert.equal(image?.observedReferences, 2);
+  assert.deepEqual(image?.observedFrom, ['index.md']);
+  await mkdir(resolve(project, 'docs/guide'));
+  await writeFile(resolve(project, 'docs/guide/index.md'), '# Other guide\n');
+  await writeFile(resolve(project, 'docs/.hidden.md'), '# Hidden\n');
+  await writeFile(resolve(project, 'docs/odd.name.md'), '# Odd\n');
+  await writeFile(resolve(project, 'docs/private.md'), '# Private\n');
+  await writeFile(resolve(project, 'mkdocs.yml'), 'exclude_docs: |\n  /private.md\n');
+  const graph = (await inspectProject(project)).graph;
+  assert.deepEqual(graph.routes.filter((route) => route.status === 'collision').map((route) => route.source), ['guide.md', 'guide/index.md']);
+  assert.equal(graph.routes.find((route) => route.source === '.hidden.md')?.status, 'hidden');
+  assert.equal(graph.routes.find((route) => route.source === 'odd.name.md')?.status, 'unsupported-path');
+  assert.equal(graph.routes.find((route) => route.source === 'private.md')?.status, 'excluded');
+});
+
 test('corpus comparison requires identical pinned inputs and records changes with multiplicity', async () => {
   const project = await fixture();
   const inspection = await inspectProject(project);
@@ -330,11 +358,22 @@ test('corpus comparison requires identical pinned inputs and records changes wit
   const identical = compare();
   assert.equal(identical.status, 0, identical.stderr);
   assert.deepEqual(JSON.parse(identical.stdout).diagnostics, []);
+  assert.deepEqual(JSON.parse(identical.stdout).graph, { routes: [], resources: [] });
   const diagnostic = { code: 'EXAMPLE', path: 'index.md', line: 1, message: 'example' };
   await writeFile(after, JSON.stringify({ revision, inspection: { ...inspection, diagnostics: [...inspection.diagnostics, diagnostic, diagnostic] } }));
   const changed = compare();
   assert.equal(changed.status, 0, changed.stderr);
   assert.equal(JSON.parse(changed.stdout).diagnostics[0].after, 2);
+  const routes = inspection.graph.routes.map((route, index) => index === 0 ? { ...route, status: 'collision' } : route);
+  await writeFile(after, JSON.stringify({ revision, inspection: { ...inspection, graph: { ...inspection.graph, routes } } }));
+  const graphChange = compare();
+  assert.equal(graphChange.status, 0, graphChange.stderr);
+  assert.equal(JSON.parse(graphChange.stdout).graph.routes.length, 2);
+  const { graph: _graph, ...olderInspection } = inspection;
+  await writeFile(after, JSON.stringify({ revision, inspection: olderInspection }));
+  assert.equal(JSON.parse(compare().stdout).graph, null);
+  await writeFile(after, JSON.stringify({ revision, inspection: { ...inspection, graph: { ...inspection.graph, resources: [{}] } } }));
+  assert.notEqual(compare().status, 0);
   await writeFile(after, JSON.stringify({ revision, inspection: { ...inspection, fingerprint: '0'.repeat(64) } }));
   assert.notEqual(compare().status, 0);
   await writeFile(after, JSON.stringify({ revision, inspection: { ...inspection, references: [{}] } }));

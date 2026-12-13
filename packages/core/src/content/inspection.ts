@@ -8,6 +8,7 @@ import type { NavigationItem } from '../configuration/legacy-navigation.js';
 import { excludedByScope, legacyExclusions } from '../configuration/scope.js';
 import { compileSiteDocument, DocumentMetadataError } from './compiler.js';
 import { inventoryReferences, type InspectedReference } from './reference-inventory.js';
+import { inventorySiteGraph, type InspectedSiteGraph } from './site-inventory.js';
 import type { MarkdownBlock, MarkdownHeading, MarkdownReference } from '../rendering/markdown.js';
 import type { Metadata } from './front-matter.js';
 
@@ -55,6 +56,7 @@ export interface ProjectInspection {
   documents: InspectedDocument[];
   references: InspectedReference[];
   navigationTree: NavigationItem[];
+  graph: InspectedSiteGraph;
   navigation: InspectedNavigationTarget[];
   redirects: InspectedRedirect[];
   diagnostics: InspectionDiagnostic[];
@@ -285,6 +287,7 @@ export async function inspectProject(project: string, source = 'docs'): Promise<
     }
   }
   diagnostics.sort((a, b) => compare(a.path, b.path) || compare(a.code, b.code) || compare(a.message, b.message));
+  const graph = inventorySiteGraph(inputs, documents, references, diagnostics);
   const fingerprint = createHash('sha256').update(JSON.stringify({ source, configuration, inputs })).digest('hex');
-  return { schema: 1, source, configuration, inputs, documents, references, navigationTree: navigationValue ?? [], navigation, redirects, diagnostics, fingerprint };
+  return { schema: 1, source, configuration, inputs, documents, references, navigationTree: navigationValue ?? [], graph, navigation, redirects, diagnostics, fingerprint };
 }
