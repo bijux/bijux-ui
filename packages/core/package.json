@@ -13,6 +13,7 @@
     "@astrojs/starlight": "0.43.3",
     "@mdit/plugin-tasklist": "0.22.1",
     "astro": "7.5.1",
+    "css-tree": "3.2.1",
     "github-slugger": "2.0.0",
     "highlight.js": "11.11.1",
     "jsonc-parser": "3.3.1",

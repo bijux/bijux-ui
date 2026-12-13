@@ -89,6 +89,30 @@ test('rejects external, missing and active resources in generated HTML', async (
   await assert.rejects(validateSiteResources(root, '/pilot/'), /site contains symlink/);
 });
 
+test('checks stylesheet resources including escaped functions and embedded SVG', async () => {
+  await mkdir('artifacts/starlight-tests', { recursive: true });
+  const root = await mkdtemp(resolve('artifacts/starlight-tests/styles-'));
+  await writeFile(resolve(root, 'logo.png'), 'fixture');
+  await writeFile(resolve(root, 'index.html'), '<link rel="stylesheet" href="/pilot/site.css"><style>.ok{background:url(logo.png)}</style>');
+  const css = resolve(root, 'site.css');
+  await writeFile(css, '.ok{background:url("logo.png")} .icon{background:url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%3E%3Cpath%20d=%22M0%200L1%201%22/%3E%3C/svg%3E")}');
+  await validateSiteResources(root, '/pilot/');
+  for (const unsafe of [
+    '.x{background:url(https://example.org/tracker)}',
+    '.x{background:u\\72l("https://example.org/tracker")}',
+    '@\\69mport "https://example.org/theme.css";',
+    '.x{background:image-set("https://example.org/tracker" 1x)}',
+    '.x{background:url("data:image/svg+xml,%3Csvg%3E%3Cscript%3Ebad()%3C/script%3E%3C/svg%3E")}',
+    '.x{background:url(/outside/logo.png)}',
+  ]) {
+    await writeFile(css, unsafe);
+    await assert.rejects(validateSiteResources(root, '/pilot/'));
+  }
+  await writeFile(css, '.ok{color:red}');
+  await writeFile(resolve(root, 'index.html'), '<style>.x{background:url(https://example.org/tracker)}</style>');
+  await assert.rejects(validateSiteResources(root, '/pilot/'));
+});
+
 test('rejects oversized inputs and ambiguous or forged routes before staging', async () => {
   await mkdir('artifacts/starlight-tests', { recursive: true });
   const root = await mkdtemp(resolve('artifacts/starlight-tests/input-'));
