@@ -8,11 +8,13 @@ import { compileSiteDocument, type CompiledDocument } from './content/compiler.j
 import { beginBuild, isReservedOutput, successfulBuild } from './verification/build-state.js';
 import { rendererIdentity } from './verification/renderer-identity.js';
 import { searchIndex } from './navigation/search-index.js';
+import { planNavigation, renderNavigation, type PlannedNavigation } from './navigation/site-navigation.js';
 import type { MarkdownHeading, MarkdownReference } from './rendering/markdown.js';
 
 export interface SitePlan {
   schema: 1;
   basePath: string;
+  navigation: PlannedNavigation[];
   pages: { source: string; output: string; route: string; label: string; sourceSha256: string; headings: MarkdownHeading[]; references: MarkdownReference[] }[];
   resources: { path: string; kind: 'image' | 'video' | 'caption' }[];
   outputs: { path: string; sha256: string }[];
@@ -52,8 +54,8 @@ function navigation(output: string): string {
   return `<nav class="site-nav" aria-label="Site"><a href="${home}">Home</a><a href="${index}">All pages</a><a href="${search}">Search</a></nav>`;
 }
 
-function withNavigation(html: string, output: string): string {
-  return html.replace('<main id="bijux-main-content"', `${navigation(output)}<main id="bijux-main-content"`);
+function withNavigation(html: string, output: string, tree: PlannedNavigation[]): string {
+  return html.replace('<main id="bijux-main-content"', `${navigation(output)}${renderNavigation(tree, output)}<main id="bijux-main-content"`);
 }
 
 async function destination(project: string, output: string): Promise<string> {
@@ -89,6 +91,7 @@ async function prepare(project: string): Promise<{ files: Map<string, string | B
       throw new Error(`${source.path}: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
     }
   });
+  const tree = planNavigation(settings.navigation, pages, settings.basePath);
   const resolved = resolveSiteLinks(pages, images.map((image) => image.path), videos.map((video) => video.path), captions.map((caption) => caption.path), settings.basePath);
   const css = await theme();
   const entries = pages.map((item) => {
@@ -108,10 +111,10 @@ async function prepare(project: string): Promise<{ files: Map<string, string | B
     return { ...item, label: labels.get(item.source) ?? item.source, text };
   }));
   const files = new Map<string, string | Buffer>([
-    ['theme.css', css], ['site-index.html', withNavigation(index, 'site-index.html')],
-    ['search.html', withNavigation(search, 'search.html')], ['search-index.json', searchData],
+    ['theme.css', css], ['site-index.html', withNavigation(index, 'site-index.html', tree)],
+    ['search.html', withNavigation(search, 'search.html', tree)], ['search-index.json', searchData],
     ['search-runtime.js', await readFile(new URL('./browser/search-runtime.js', import.meta.url))],
-    ...resolved.map((item): [string, string] => [item.output, withNavigation(item.html, item.output)]),
+    ...resolved.map((item): [string, string] => [item.output, withNavigation(item.html, item.output, tree)]),
     ...images.map((image): [string, Buffer] => [image.path, image.content]),
     ...videos.map((video): [string, Buffer] => [video.path, video.content]),
     ...captions.map((caption): [string, Buffer] => [caption.path, caption.content]),
@@ -122,6 +125,7 @@ async function prepare(project: string): Promise<{ files: Map<string, string | B
   const plan: SitePlan = {
     schema: 1,
     basePath: settings.basePath,
+    navigation: tree,
     pages: pages.map((item) => ({ source: item.source, output: item.output,
       route: `${settings.basePath}${posix.dirname(item.output) === '.' ? '' : `${posix.dirname(item.output)}/`}`,
       label: item.label, sourceSha256: item.sourceSha256, headings: item.headings, references: item.references })),

@@ -27,6 +27,18 @@ Projects containing `mkdocs.yml` or `mkdocs.yaml` are rejected until an explicit
 `bijux-ui plan --project <dir>` runs the same strict preparation as a build without writing site output. It reports admitted source pages, their routes, headings and references, copied resources and hashes of planned output files. A plan is a snapshot and does not lock its inputs against later changes. The build receipt is created only by a successful build and is not included in this plan. Legacy configuration remains unsupported in strict planning.
 Documentation source must be valid UTF-8; invalid bytes fail planning and builds instead of being silently replaced.
 
+Native documentation settings may declare ordered navigation, for example:
+
+```toml
+[docs]
+navigation = [
+  { label = "Start", page = "index.md" },
+  { label = "Guides", children = [{ label = "Preview", page = "guides/preview.md#usage" }] },
+]
+```
+
+The same `navigation` array can be placed in the existing Node, Python or Rust documentation authority. Each entry has a label and either a relative Markdown page, optionally with a generated heading anchor, or nonempty children. Path components and anchors currently admit ASCII letters, digits, hyphens and underscores. Missing pages and headings fail planning and building. The navigation tree controls presentation only; it does not exclude unlisted source pages or migrate legacy configuration.
+
 Site building and inspection share the same parsed Markdown result for syntax checks, headings, diagrams, sanitized rendering and search text. Inspection exposes source-located headings, selected block types and Markdown and authored HTML references. Inline HTML and multiline Markdown references have no precise source line where the Markdown parser does not provide one. Reference extraction does not admit markup or establish resource safety, and extension nodes remain incomplete; this is not yet a complete structured-content model.
 
 For a clean, pinned Git checkout, `node tooling/inspect-corpus.ts <checkout> <full-commit-sha> docs` verifies the revision and tracked/untracked state before and after inspection. Keep the checkout and diagnostic output separate; ignored files are not covered by Git status, so use a fresh checkout when establishing reference evidence.
@@ -44,7 +56,7 @@ For an incomplete source tree, `bijux-ui preview --diagnostic --project <dir> --
 
 The generated pages include a small native CSS theme and a skip link. Markdown tables support left, center and right alignment without permitting authored inline styles. Front matter supports string fields `title`, `description`, `audience`, `type`, `status`, `owner`, `last_reviewed` and `review_scope`; unknown fields, duplicate keys and aliases are rejected. The description is emitted as standard page metadata, and the review scope is preserved as authored metadata without verifying a review. A leading `---` is interpreted as front matter and requires a closing delimiter. A limited set of authored HTML tags and attributes is admitted only when sanitization does not change the effective markup; comments are omitted. Local PNG, JPEG, GIF and WebP files are copied with size limits and basic signature checks; SVG and other local assets are not yet supported. Mermaid fences support a bounded flowchart subset with plain or quoted labels and basic or labelled dotted edges, using a local browser runtime with source retained as a fallback; other diagram syntax and directives are rejected. Markdown inside HTML blocks, query-string links and some route forms are unsupported. Other unsupported extensions are not yet exhaustively detected. The check verifies the receipt, generated pages, runtime, copied images, stylesheet and local anchors; external destinations are not fetched. This is not an accessibility, browser, image-decoder security or concurrent-writer check, and does not provide an independent trust boundary for a malicious writer.
 
-Each page links to a generated, script-free index of discovered pages. Labels use front-matter titles, then the first level-one heading, then the source path. Browser document titles use the front-matter title, then the first level-one heading, then the configured site title. A local search page matches up to ten case-insensitive terms against rendered main-content text and shows the first 20 results. Search needs JavaScript and a local HTTP server; its index contains the published page text, including code, and should be served as `application/json`. Builds fail if the search index exceeds 25 MiB. Configured navigation and legacy search and shell behavior are not yet supported.
+Each page links to a generated, script-free index of discovered pages. Labels use front-matter titles, then the first level-one heading, then the source path. Browser document titles use the front-matter title, then the first level-one heading, then the configured site title. A local search page matches up to ten case-insensitive terms against rendered main-content text and shows the first 20 results. Search needs JavaScript and a local HTTP server; its index contains the published page text, including code, and should be served as `application/json`. Builds fail if the search index exceeds 25 MiB. Legacy search and shell behavior are not yet supported.
 
 Supported raster images are limited to 10 MiB each and 50 MiB in total per site. Signature checks do not replace image-decoder security checks.
 
