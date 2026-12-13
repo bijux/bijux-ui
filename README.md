@@ -24,7 +24,7 @@ Projects containing `mkdocs.yml` or `mkdocs.yaml` are rejected until an explicit
 
 `bijux-ui inspect --project <dir> --source docs` produces a JSON inventory with content hashes and diagnostics across the source tree. It exits nonzero when an input or configuration needs attention; assets are conservatively reported as unverified until a full build checks them. Inspection does not produce a site, establish publication scope or replace build and browser checks.
 
-`bijux-ui plan --project <dir>` runs the same strict preparation as a build without writing site output. It reports admitted source pages, their routes, headings and references, copied resources and hashes of planned output files. A plan is a snapshot and does not lock its inputs against later changes. The build receipt is created only by a successful build and is not included in this plan. Legacy configuration remains unsupported in strict planning.
+`bijux-ui plan --project <dir>` runs the same strict preparation as a build without writing site output. It reports admitted source pages, their routes, headings and references, resolved content links, copied resources and hashes of planned output files. External references are listed but not checked over the network. A plan is a snapshot and does not lock its inputs against later changes. The build receipt is created only by a successful build and is not included in this plan. Legacy configuration remains unsupported in strict planning.
 Documentation source must be valid UTF-8; invalid bytes fail planning and builds instead of being silently replaced.
 
 Native documentation settings may declare ordered navigation, for example:

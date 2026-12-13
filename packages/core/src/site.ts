@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { lstat, mkdir, readFile, readdir, realpath, writeFile } from 'node:fs/promises';
 import { dirname, isAbsolute, relative, resolve, sep, posix } from 'node:path';
-import { resolveSiteLinks } from './navigation/links.js';
+import { resolveSiteLinks, type ResolvedReference } from './navigation/links.js';
 import { discoverContent } from './content/discovery.js';
 import { siteSettings } from './configuration/settings.js';
 import { compileSiteDocument, type CompiledDocument } from './content/compiler.js';
@@ -17,6 +17,7 @@ export interface SitePlan {
   navigation: PlannedNavigation[];
   pages: { source: string; output: string; route: string; label: string; sourceSha256: string; headings: MarkdownHeading[]; references: MarkdownReference[] }[];
   resources: { path: string; kind: 'image' | 'video' | 'caption' }[];
+  links: { source: string; references: ResolvedReference[] }[];
   outputs: { path: string; sha256: string }[];
 }
 
@@ -134,6 +135,7 @@ async function prepare(project: string): Promise<{ files: Map<string, string | B
       ...videos.map((item) => ({ path: item.path, kind: 'video' as const })),
       ...captions.map((item) => ({ path: item.path, kind: 'caption' as const })),
     ],
+    links: resolved.map((item) => ({ source: item.source, references: item.resolvedReferences })),
     outputs: [...files].map(([path, content]) => ({ path, sha256: digest(content) })),
   };
   const receipt = JSON.stringify({
