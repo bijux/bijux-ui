@@ -25,7 +25,8 @@ export async function runIsolated(program: string, args: string[], cwd: string, 
   const child = spawn(program, args, { cwd, env, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
   const samples: ProcessSample[] = [];
   const sample = (): void => {
-    const result = spawnSync('ps', ['-Ao', 'pid=,ppid=,pgid=,stat=,etime=,pcpu=,wchan=,comm='], { encoding: 'utf8', timeout: 2_000, maxBuffer: 4_194_304 });
+    const result = spawnSync('ps', ['-Ao', 'pid=,ppid=,pgid=,stat=,etime=,pcpu=,wchan=,comm='],
+      { encoding: 'utf8', timeout: 2_000, maxBuffer: 4_194_304, env: { ...process.env, LC_ALL: 'C' } });
     if (result.error || result.status !== 0) {
       samples.push({ milliseconds: Date.now() - started, processes: [], error: result.error?.message ?? 'process observation unavailable' });
       return;
