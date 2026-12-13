@@ -21,6 +21,11 @@ body { margin: 0; }
 .site-tree ul { margin: 0.35rem 0; padding-inline-start: 1.25rem; }
 
 main { max-width: 68rem; margin: 0 auto; padding: 2rem 1.25rem; overflow-wrap: anywhere; }
+dt { font-weight: 650; }
+dd { margin-block: 0.25rem 0.75rem; }
+.task-list-container { list-style: none; padding-inline-start: 1.25rem; }
+.task-list-item-label { display: block; position: relative; padding-inline-start: 1.5rem; }
+.task-list-item-checkbox { position: absolute; inset-inline-start: 0; top: 0.4em; margin: 0; accent-color: #0756a5; }
 a { color: #14539b; }
 .footnotes { font-size: 0.9rem; }
 .footnote-backref { margin-inline-start: 0.35em; }
