@@ -1,0 +1,30 @@
+name: Legacy Make diagnostic
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  diagnostic:
+    if: github.repository == 'bijux/bijux-ui' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.21.0'
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.13.18'
+      - run: node tooling/hosted-legacy-diagnostic.ts
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: focused-legacy-diagnostic
+          if-no-files-found: warn
+          path: |
+            artifacts/hosted-legacy-diagnostic/setup.json
+            artifacts/hosted-legacy-diagnostic/results/report.json
+            artifacts/hosted-legacy-diagnostic/results/*.log
