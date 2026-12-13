@@ -4,6 +4,7 @@ export type { SitePlan } from './site.js';
 export { inspectProject } from './content/inspection.js';
 export type { InspectionDiagnostic, InspectedDocument, InspectedInput, InspectedNavigationTarget, ProjectInspection } from './content/inspection.js';
 export type { InspectedReference } from './content/reference-inventory.js';
+export type { InspectedRoute, InspectedResource, InspectedSiteGraph } from './content/site-inventory.js';
 export type { NavigationItem } from './configuration/legacy-navigation.js';
 export { diagnosticPreview } from './content/diagnostic-preview.js';
 export type { DiagnosticPreview } from './content/diagnostic-preview.js';

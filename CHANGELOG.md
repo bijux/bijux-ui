@@ -2,6 +2,12 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#61](https://github.com/bijux/bijux-ui/pull/61) — candidate site graphs
+
+- Record candidate document routes, exclusions and collisions during inspection.
+- Report resource references observed in parsed documents without inferring unused files.
+- Compare route and resource records across matching pinned corpus reports.
+
 ### [#60](https://github.com/bijux/bijux-ui/pull/60) — documentation reading lists
 
 - Render definition lists and labeled, read-only task lists.
