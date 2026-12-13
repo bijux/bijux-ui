@@ -13,9 +13,14 @@ const { buildStarlight } = await import(moduleUrl) as { buildStarlight: Build };
 const verifiedUrl = pathToFileURL(resolve('packages/core/dist/rendering/starlight/verified.js')).href;
 const resourcesUrl = pathToFileURL(resolve('packages/core/dist/rendering/starlight/resources.js')).href;
 const { validateSiteResources } = await import(resourcesUrl) as { validateSiteResources: (output: string, basePath: string) => Promise<void> };
+const projectUrl = pathToFileURL(resolve('packages/core/dist/rendering/starlight/project.js')).href;
+const { buildStarlightProject, checkStarlightProject } = await import(projectUrl) as {
+  buildStarlightProject: (project: string, output: string) => Promise<void>;
+  checkStarlightProject: (project: string, output: string) => Promise<void>;
+};
 const { buildVerifiedStarlight, checkVerifiedStarlight } = await import(verifiedUrl) as {
-  buildVerifiedStarlight: (input: Parameters<Build>[0], project: string, output: string) => Promise<void>;
-  checkVerifiedStarlight: (input: Parameters<Build>[0], project: string, output: string) => Promise<void>;
+  buildVerifiedStarlight: (input: Parameters<Build>[0] | (() => Promise<Parameters<Build>[0]>), project: string, output: string) => Promise<void>;
+  checkVerifiedStarlight: (input: Parameters<Build>[0] | (() => Promise<Parameters<Build>[0]>), project: string, output: string) => Promise<void>;
 };
 
 test('builds a sanitized site with real Markdown content and rejects executable source extensions', async () => {
@@ -166,4 +171,36 @@ test('rebuilds and verifies source-bound adapter output and refuses stale artifa
   await buildVerifiedStarlight(preview, project, 'artifacts/preview-diagram');
   assert.match(await readFile(resolve(project, 'artifacts/preview-diagram/index.html'), 'utf8'), /1 Mermaid diagram is shown as source and not rendered/);
   await checkVerifiedStarlight(preview, project, 'artifacts/preview-diagram');
+  let checks = 0;
+  const changingPreview = async () => ++checks === 1 ? preview : { ...preview, documents: changed.documents };
+  await assert.rejects(checkVerifiedStarlight(changingPreview, project, 'artifacts/preview-diagram'), /inputs changed during verification/);
+  let observations = 0;
+  const changing = async () => ++observations === 1 ? input : changed;
+  await assert.rejects(buildVerifiedStarlight(changing, project, 'artifacts/changing-site'), /inputs changed during build/);
+  await assert.rejects(checkVerifiedStarlight(input, project, 'artifacts/changing-site'), /stale|failed/);
+});
+
+test('builds and checks admitted source from native project settings', async () => {
+  await mkdir('artifacts/starlight-tests', { recursive: true });
+  const project = await mkdtemp(resolve('artifacts/starlight-tests/project-'));
+  await mkdir(resolve(project, 'docs/ignored'), { recursive: true });
+  const configuration = { bijux: { docs: { title: 'Native project', source: 'docs', base_path: '/pilot/', scope: { exclude: ['/ignored/'] } } } };
+  await writeFile(resolve(project, 'package.json'), JSON.stringify(configuration));
+  await writeFile(resolve(project, 'docs/index.md'), '# Native source\n');
+  await writeFile(resolve(project, 'docs/ignored/private.txt'), 'excluded source');
+  await buildStarlightProject(project, 'artifacts/site');
+  await checkStarlightProject(project, 'artifacts/site');
+  const html = await readFile(resolve(project, 'artifacts/site/index.html'), 'utf8');
+  assert.match(html, /Native source/);
+  assert.match(html, /\/pilot\//);
+  assert.doesNotMatch(html, /excluded source/);
+  await writeFile(resolve(project, 'docs/index.md'), '# Changed source\n');
+  await assert.rejects(checkStarlightProject(project, 'artifacts/site'), /stale or modified/);
+  await writeFile(resolve(project, 'docs/index.md'), '# Native source\n');
+  await checkStarlightProject(project, 'artifacts/site');
+  await writeFile(resolve(project, 'package.json'), JSON.stringify({ bijux: { docs: { ...configuration.bijux.docs, identity: { description: 'Not yet mapped' } } } }));
+  await assert.rejects(checkStarlightProject(project, 'artifacts/site'), /identity mapping is not yet available/);
+  await writeFile(resolve(project, 'package.json'), JSON.stringify(configuration));
+  await assert.rejects(buildStarlightProject(project, 'artifacts/site'), /output already exists/);
+  await assert.rejects(checkStarlightProject(project, 'artifacts/site'), /stale|failed/);
 });

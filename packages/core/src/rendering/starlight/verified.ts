@@ -51,36 +51,40 @@ async function receipt(input: Input, output: string): Promise<string> {
 }
 
 /** Build a fresh adapter site with the existing failed-attempt and lock discipline. */
-export async function buildVerifiedStarlight(input: Input, project: string, output: string): Promise<void> {
+export async function buildVerifiedStarlight(source: Input | (() => Promise<Input>), project: string, output: string): Promise<void> {
   const { artifacts, target, work } = await paths(project, output);
   const build = await beginBuild(artifacts, target);
   try {
     try { await lstat(target); throw new Error('output already exists'); } catch (error: unknown) {
       if (!(error instanceof Error && 'code' in error && error.code === 'ENOENT')) throw error;
     }
+    const input = typeof source === 'function' ? await source() : source;
     validateStarlightInput(input);
     const before = inputIdentity(input);
     if (!input.preview && countUnrenderedDiagrams(input)) throw new Error('full build cannot admit unrendered Mermaid diagrams');
     const staging = await mkdtemp(resolve(work, 'build-'));
     await buildStarlight(input, staging, target);
-    if (before !== inputIdentity(input)) throw new Error('inputs changed during build');
+    const current = typeof source === 'function' ? await source() : input;
+    if (before !== inputIdentity(input) || before !== inputIdentity(current)) throw new Error('inputs changed during build');
     await writeFile(resolve(target, 'build.json'), await receipt(input, target), { flag: 'wx' });
     await build.succeed();
   } finally { await build.release(); }
 }
 
 /** Rebuild in isolation and compare all output bytes and the source-bound receipt. */
-export async function checkVerifiedStarlight(input: Input, project: string, output: string): Promise<void> {
+export async function checkVerifiedStarlight(source: Input | (() => Promise<Input>), project: string, output: string): Promise<void> {
   const { artifacts, target, work } = await paths(project, output);
   const attempt = await successfulBuild(artifacts, target);
   if (!(await lstat(target)).isDirectory() || await realpath(target) !== target) throw new Error('site must be a real directory');
+  const input = typeof source === 'function' ? await source() : source;
   validateStarlightInput(input);
   const before = inputIdentity(input);
   if (!input.preview && countUnrenderedDiagrams(input)) throw new Error('full build cannot admit unrendered Mermaid diagrams');
   const fresh = await mkdtemp(resolve(work, 'check-'));
   const candidate = resolve(fresh, 'site');
   await buildStarlight(input, resolve(fresh, 'stage'), candidate);
-  if (before !== inputIdentity(input)) throw new Error('inputs changed during verification');
+  const current = typeof source === 'function' ? await source() : input;
+  if (before !== inputIdentity(input) || before !== inputIdentity(current)) throw new Error('inputs changed during verification');
   const expected = await receipt(input, candidate);
   if (await readFile(resolve(target, 'build.json'), 'utf8') !== expected || await receipt(input, target) !== expected) throw new Error('site is stale or modified');
   if (await successfulBuild(artifacts, target) !== attempt) throw new Error('site is stale or its build changed during verification');
