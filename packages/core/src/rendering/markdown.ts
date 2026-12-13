@@ -4,6 +4,7 @@ import footnote from 'markdown-it-footnote';
 import GithubSlugger from 'github-slugger';
 import { admitHtml } from './safe-html.js';
 import { isAdmittedDiagram } from './diagram-syntax.js';
+import { authoredHtmlReferences } from '../content/html-references.js';
 
 function addFootnotes(engine: MarkdownIt): MarkdownIt {
   engine.use(footnote);
@@ -82,7 +83,7 @@ export function renderMarkdown(source: string): string {
 }
 
 export interface MarkdownHeading { level: number; id: string; text: string; line: number | null }
-export interface MarkdownReference { kind: 'link' | 'image'; destination: string; line: number | null }
+export interface MarkdownReference { kind: 'link' | 'image' | 'media' | 'caption'; destination: string; line: number | null; origin: 'markdown' | 'html' }
 export interface MarkdownBlock { kind: 'heading' | 'paragraph' | 'code' | 'diagram' | 'html'; line: number; endLine: number }
 
 export interface CompiledMarkdown {
@@ -107,6 +108,7 @@ export function compileSiteMarkdown(source: string): CompiledMarkdown {
   const blocks: MarkdownBlock[] = [];
   for (const token of tokens) {
     const line = token.map ? token.map[0] + 1 : null;
+    if (token.type === 'html_block') references.push(...authoredHtmlReferences(token.content, line));
     if (token.map) {
       const kind = token.type === 'heading_open' ? 'heading' : token.type === 'paragraph_open' ? 'paragraph'
         : isDiagram(token.type, token.info) ? 'diagram' : ['fence', 'code_block'].includes(token.type) ? 'code'
@@ -114,9 +116,10 @@ export function compileSiteMarkdown(source: string): CompiledMarkdown {
       if (kind) blocks.push({ kind, line: token.map[0] + 1, endLine: token.map[1] });
     }
     for (const child of token.children ?? []) {
+      if (child.type === 'html_inline') references.push(...authoredHtmlReferences(child.content, null));
       const kind = child.type === 'link_open' ? 'link' : child.type === 'image' ? 'image' : undefined;
       const destination = kind === 'link' ? child.attrGet('href') : kind === 'image' ? child.attrGet('src') : null;
-      if (kind && destination !== null) references.push({ kind, destination, line });
+      if (kind && destination !== null) references.push({ kind, destination, line, origin: 'markdown' });
     }
   }
   let html: string | undefined;
