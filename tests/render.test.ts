@@ -6,6 +6,7 @@ import { mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from 'node
 import { relative, resolve } from 'node:path';
 import { test } from 'node:test';
 import MarkdownIt from 'markdown-it';
+import { parseFragment, type DefaultTreeAdapterTypes } from 'parse5';
 import { tasklist } from '@mdit/plugin-tasklist';
 import { analyzeLegacyConfiguration, buildSite, checkSite, diagnosticPreview, inspectProject, planSite, renderMarkdown } from '@bijux/ui-core';
 
@@ -14,6 +15,49 @@ test('renders Markdown and escapes raw HTML', () => {
   assert.match(result, /<h1 id="hello">Hello<\/h1>/);
   assert.match(result, /&lt;script&gt;/);
   assert.doesNotMatch(result, /<script>/);
+});
+
+test('build-time code highlighting preserves exact text and reports fallback', async () => {
+  const codeText = (html: string): string => {
+    let result = '';
+    const visit = (node: DefaultTreeAdapterTypes.Node, inCode = false): void => {
+      const inside = inCode || ('tagName' in node && node.tagName === 'code');
+      if (inside && node.nodeName === '#text' && 'value' in node) result += node.value;
+      if ('childNodes' in node) node.childNodes.forEach((child) => visit(child, inside));
+    };
+    visit(parseFragment(html));
+    return result;
+  };
+  const source = 'if test "<script>alert(1)</script>"; then echo "$value"; fi\n';
+  const highlighted = renderMarkdown(`\`\`\`bash\n${source}\`\`\`\n`);
+  assert.match(highlighted, /class="hljs-keyword"/);
+  assert.doesNotMatch(highlighted, /<script>/);
+  assert.equal(codeText(highlighted), source);
+  const unusual = 'α & < > "\n';
+  const fallback = renderMarkdown(`\`\`\`unrecognized-language\n${unusual}\`\`\`\n`);
+  assert.match(fallback, /Code is shown without syntax highlighting/);
+  assert.equal(codeText(fallback), unusual);
+  const boundary = `${'x'.repeat(65_535)}\n`;
+  const boundaryResult = renderMarkdown(`\`\`\`python\n${boundary}\`\`\`\n`);
+  assert.doesNotMatch(boundaryResult, /code-fallback/);
+  assert.equal(codeText(boundaryResult), boundary);
+  const large = `${'x'.repeat(65_536)}\n`;
+  const largeResult = renderMarkdown(`\`\`\`python\n${large}\`\`\`\n`);
+  assert.match(largeResult, /Code is shown without syntax highlighting/);
+  assert.equal(codeText(largeResult), large);
+  const multibyte = `${'é'.repeat(32_768)}\n`;
+  const multibyteResult = renderMarkdown(`\`\`\`python\n${multibyte}\`\`\`\n`);
+  assert.match(multibyteResult, /Code is shown without syntax highlighting/);
+  assert.equal(codeText(multibyteResult), multibyte);
+  assert.match(renderMarkdown('```python\ndef sample():\n    return 1\n```\n'), /hljs-keyword/);
+  assert.doesNotMatch(renderMarkdown('```text\nplain\n```\n'), /code-fallback/);
+  const project = await fixture();
+  await writeFile(resolve(project, 'docs/index.md'), `# Code\n\n\`\`\`bash\n${source}\`\`\`\n`);
+  await buildSite(project, 'artifacts/site');
+  await checkSite(project, 'artifacts/site');
+  const page = await readFile(resolve(project, 'artifacts/site/index.html'), 'utf8');
+  assert.equal(codeText(page), source);
+  assert.match(await readFile(resolve(project, 'artifacts/site/search-index.json'), 'utf8'), /echo/);
 });
 
 test('reading components preserve nested content, references and search without scripts', async () => {

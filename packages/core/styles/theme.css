@@ -38,6 +38,11 @@ a { color: #14539b; }
 .table-align-right { text-align: right; }
 video { max-width: 100%; height: auto; }
 pre { overflow-x: auto; padding: 1rem; background: #e8edf5; border-radius: 0.4rem; }
+.code-fallback { font-size: 0.9rem; margin-block-end: -0.5rem; }
+.hljs-keyword, .hljs-selector-tag, .hljs-literal { color: #742a5b; font-weight: 600; }
+.hljs-string, .hljs-attr, .hljs-attribute { color: #185d34; }
+.hljs-comment, .hljs-quote { color: #465b70; font-style: italic; }
+.hljs-number, .hljs-symbol { color: #79400b; }
 :focus-visible { outline: 3px solid #d27b00; outline-offset: 3px; }
 .skip-link { position: absolute; left: 1rem; top: -5rem; padding: 0.5rem; background: #fff; }
 .skip-link:focus { top: 0.5rem; z-index: 1; }
@@ -46,5 +51,9 @@ pre { overflow-x: auto; padding: 1rem; background: #e8edf5; border-radius: 0.4re
   :root { color: #ecf1f8; background: #151d29; }
   a { color: #a7ceff; }
   pre { background: #263345; }
+  .hljs-keyword, .hljs-selector-tag, .hljs-literal { color: #ffb9df; }
+  .hljs-string, .hljs-attr, .hljs-attribute { color: #a5e8b5; }
+  .hljs-comment, .hljs-quote { color: #bed0e0; }
+  .hljs-number, .hljs-symbol { color: #ffd09a; }
   .skip-link { color: #101927; }
 }

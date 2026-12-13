@@ -9,6 +9,7 @@ import { isAdmittedDiagram } from './diagram-syntax.js';
 import { authoredHtmlReferences } from '../content/html-references.js';
 import { contentSearchText } from '../content/search-text.js';
 import { readingComponents } from './reading-components.js';
+import { codeHighlighting } from './code-highlighting.js';
 
 function addFootnotes(engine: MarkdownIt): MarkdownIt {
   engine.use(footnote);
@@ -74,8 +75,8 @@ function addReadingLists(engine: MarkdownIt): MarkdownIt {
   return engine;
 }
 
-const markdown = readingComponents(addReadingLists(addFootnotes(new MarkdownIt({ html: false, linkify: false, typographer: false }))));
-const inspection = readingComponents(addReadingLists(useTableAlignment(addFootnotes(new MarkdownIt({ html: true })))));
+const markdown = codeHighlighting(readingComponents(addReadingLists(addFootnotes(new MarkdownIt({ html: false, linkify: false, typographer: false })))));
+const inspection = codeHighlighting(readingComponents(addReadingLists(useTableAlignment(addFootnotes(new MarkdownIt({ html: true }))))));
 export const DIAGRAM_DIAGNOSTIC_MESSAGE = 'diagram exceeds limits or uses unsupported syntax or directives';
 function diagnosticsForTokens(tokens: Token[]): { line: number | null; message: string }[] {
   let diagrams = 0;

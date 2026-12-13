@@ -2,6 +2,12 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#65](https://github.com/bijux/bijux-ui/pull/65) — readable code fences
+
+- Highlight recognized code languages during the build without a browser runtime.
+- Preserve parsed code text and show a plain-text fallback for unknown or oversized blocks.
+- Add a code-reading guide and checks for script-free use and unsafe markup.
+
 ### [#64](https://github.com/bijux/bijux-ui/pull/64) — structured reading components
 
 - Render bounded nested callouts and disclosures with local links and searchable text.
