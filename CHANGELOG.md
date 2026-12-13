@@ -2,6 +2,12 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#54](https://github.com/bijux/bijux-ui/pull/54) — documentation publication exclusions
+
+- Exclude explicitly declared source paths from generated sites and search.
+- Match supported legacy exclusions and report skipped, hidden and unobserved entries.
+- Reject unclassified source inputs and links to excluded pages in strict builds.
+
 ### [#53](https://github.com/bijux/bijux-ui/pull/53) — documentation site identity
 
 - Generate canonical, repository and edit links from validated site identity settings.
