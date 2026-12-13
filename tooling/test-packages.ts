@@ -49,5 +49,6 @@ assert.match(changedRenderer.stderr, /stale|modified/);
 
 await build({ entryPoints: ['packages/core/src/browser/diagrams.ts'], bundle: true, platform: 'browser', format: 'esm', target: 'es2022', write: false, logLevel: 'silent' });
 await build({ entryPoints: ['packages/core/src/browser/search.ts'], bundle: true, platform: 'browser', format: 'esm', target: 'es2022', write: false, logLevel: 'silent' });
+await build({ entryPoints: ['packages/core/src/browser/code-copy.ts'], bundle: true, platform: 'browser', format: 'esm', target: 'es2022', write: false, logLevel: 'silent' });
 await assert.rejects(build({ stdin: { contents: "import 'node:fs';", resolveDir: root }, bundle: true, platform: 'browser', write: false, logLevel: 'silent' }), /Could not resolve "node:fs"/);
 process.stdout.write('Packed core and CLI work in an isolated consumer; the browser graph excludes Node built-ins.\n');

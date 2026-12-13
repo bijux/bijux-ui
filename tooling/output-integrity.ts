@@ -2,7 +2,7 @@ import { lstat, readdir } from 'node:fs/promises';
 import { relative, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const bundles = new Set(['browser/diagram-runtime.js', 'browser/search-runtime.js', 'browser/redirect-runtime.js']);
+const bundles = new Set(['browser/diagram-runtime.js', 'browser/search-runtime.js', 'browser/redirect-runtime.js', 'browser/code-copy-runtime.js']);
 
 /** Refuse unexpected generated files without deleting potentially valuable data. */
 export async function checkCoreOutput(source: string, output: string): Promise<void> {

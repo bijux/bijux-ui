@@ -2,6 +2,12 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#66](https://github.com/bijux/bijux-ui/pull/66) — code copy controls
+
+- Add keyboard-accessible copy controls to Markdown code blocks when scripts are available.
+- Preserve selectable code and explain clipboard failures.
+- Verify the copy runtime with the site and load it only on pages that need it.
+
 ### [#65](https://github.com/bijux/bijux-ui/pull/65) — readable code fences
 
 - Highlight recognized code languages during the build without a browser runtime.

@@ -37,7 +37,7 @@ function contains(root: string, child: string): boolean {
 
 const escapeHtml = (value: string): string => value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
 
-function page(document: CompiledDocument, title: string, stylesheet: string, basePath: string, script: string | undefined, identity: SiteIdentity = {}, canonicalUrl?: string, editUrl?: string): string {
+function page(document: CompiledDocument, title: string, stylesheet: string, basePath: string, scripts: string[], identity: SiteIdentity = {}, canonicalUrl?: string, editUrl?: string): string {
   const { metadata } = document;
   const first = document.diagnostics[0];
   if (first) throw new Error(first.message);
@@ -53,7 +53,7 @@ function page(document: CompiledDocument, title: string, stylesheet: string, bas
   const canonical = canonicalUrl === undefined ? '' : `<link rel="canonical" href="${escapeHtml(canonicalUrl)}">`;
   const repository = identity.repositoryUrl === undefined ? '' : ` <a class="site-source" href="${escapeHtml(identity.repositoryUrl)}">${escapeHtml(identity.repositoryName ?? 'Source')}</a>`;
   const edit = editUrl === undefined ? '' : ` <a class="site-source" href="${escapeHtml(editUrl)}">Edit this page</a>`;
-  const runtime = script === undefined ? '' : `<script type="module" src="${script}"></script>`;
+  const runtime = scripts.map((script) => `<script type="module" src="${escapeHtml(script)}"></script>`).join('');
   return `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="bijux:base-path" content="${escapeHtml(basePath)}"><title>${pageTitle}</title>${description}${author}${canonical}${fields}<link rel="stylesheet" href="${stylesheet}">${runtime}</head><body><a class="skip-link" href="#bijux-main-content">Skip to content</a><header class="site-header">${safeTitle}${repository}${edit}</header><main id="bijux-main-content" tabindex="-1">\n${document.html}</main></body></html>\n`;
 }
 
@@ -93,15 +93,19 @@ async function prepare(project: string): Promise<{ files: Map<string, string | B
       const document = compileSiteDocument(source.content);
       const stylesheet = posix.relative(posix.dirname(source.output), 'theme.css');
       const diagram = document.diagram;
-      const script = diagram ? posix.relative(posix.dirname(source.output), 'diagram-runtime.js') : undefined;
+      const hasCode = document.blocks.some((block) => block.kind === 'code');
+      const scripts = [
+        ...(diagram ? [posix.relative(posix.dirname(source.output), 'diagram-runtime.js')] : []),
+        ...(hasCode ? [posix.relative(posix.dirname(source.output), 'code-copy-runtime.js')] : []),
+      ];
       const directory = posix.dirname(source.output);
       const canonicalUrl = settings.identity.siteUrl === undefined ? undefined : new URL(directory === '.' ? './' : `${directory}/`, settings.identity.siteUrl).href;
       const repositoryBase = settings.identity.repositoryUrl?.replace(/\/?$/, '/');
       const editUrl = repositoryBase && settings.identity.editPath ? new URL(`${settings.identity.editPath}${source.path}`, repositoryBase).href : undefined;
-      const html = page(document, settings.title, stylesheet, settings.basePath, script, settings.identity, canonicalUrl, editUrl);
+      const html = page(document, settings.title, stylesheet, settings.basePath, scripts, settings.identity, canonicalUrl, editUrl);
       if (document.searchText === undefined) throw new Error('document search text was not compiled');
       const offset = document.firstBodyLine - 1;
-      return { source: source.path, output: source.output, label: document.metadata.title ?? document.heading ?? source.path, html, text: document.searchText, diagram, canonicalUrl: canonicalUrl ?? null, editUrl: editUrl ?? null,
+      return { source: source.path, output: source.output, label: document.metadata.title ?? document.heading ?? source.path, html, text: document.searchText, diagram, hasCode, canonicalUrl: canonicalUrl ?? null, editUrl: editUrl ?? null,
         sourceSha256: digest(source.content), headings: document.headings.map((heading) => ({ ...heading, line: heading.line === null ? null : heading.line + offset })),
         references: document.references.map((reference) => ({ ...reference, line: reference.line === null ? null : reference.line + offset })) };
     } catch (error: unknown) {
@@ -117,9 +121,9 @@ async function prepare(project: string): Promise<{ files: Map<string, string | B
     const href = directory === '.' ? './' : `${directory}/`;
     return `<li><a href="${href}">${escapeHtml(item.label)}</a></li>`;
   }).join('');
-  const index = page(compileSiteDocument('---\ntitle: All pages\n---\n# All pages\n'), settings.title, 'theme.css', settings.basePath, undefined, settings.identity)
+  const index = page(compileSiteDocument('---\ntitle: All pages\n---\n# All pages\n'), settings.title, 'theme.css', settings.basePath, [], settings.identity)
     .replace('</main>', `<ul>${entries}</ul></main>`);
-  const search = page(compileSiteDocument('---\ntitle: Search\n---\n# Search\n'), settings.title, 'theme.css', settings.basePath, 'search-runtime.js', settings.identity)
+  const search = page(compileSiteDocument('---\ntitle: Search\n---\n# Search\n'), settings.title, 'theme.css', settings.basePath, ['search-runtime.js'], settings.identity)
     .replace('</main>', '<p>Search requires JavaScript. Use the all-pages index instead if scripts are unavailable.</p><form id="site-search-form" role="search"><label for="site-search-query">Search the site</label> <input id="site-search-query" type="search" maxlength="100"></form><p id="site-search-status" role="status">Enter words to search the site.</p><ol id="site-search-results"></ol></main>');
   const labels = new Map(pages.map((item) => [item.source, item.label]));
   const texts = new Map(pages.map((item) => [item.source, item.text]));
@@ -141,6 +145,7 @@ async function prepare(project: string): Promise<{ files: Map<string, string | B
   if (pages.some((item) => item.diagram)) {
     files.set('diagram-runtime.js', await readFile(new URL('./browser/diagram-runtime.js', import.meta.url)));
   }
+  if (pages.some((item) => item.hasCode)) files.set('code-copy-runtime.js', await readFile(new URL('./browser/code-copy-runtime.js', import.meta.url)));
   if (redirects.length) files.set('redirect-runtime.js', await readFile(new URL('./browser/redirect-runtime.js', import.meta.url)));
   const plan: SitePlan = {
     schema: 1,

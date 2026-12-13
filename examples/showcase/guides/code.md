@@ -2,6 +2,8 @@
 
 Known fenced languages are highlighted during the build. The code remains selectable and readable without JavaScript:
 
+With JavaScript and clipboard access, use **Copy code** to copy a block. If clipboard access is unavailable, select the code and copy it normally.
+
 ```bash
 printf '%s\n' "Keep the original text"
 ```

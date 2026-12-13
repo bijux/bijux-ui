@@ -38,6 +38,8 @@ a { color: #14539b; }
 .table-align-right { text-align: right; }
 video { max-width: 100%; height: auto; }
 pre { overflow-x: auto; padding: 1rem; background: #e8edf5; border-radius: 0.4rem; }
+.code-copy { font: inherit; cursor: pointer; }
+.code-copy-status { display: block; font-size: 0.9rem; }
 .code-fallback { font-size: 0.9rem; margin-block-end: -0.5rem; }
 .hljs-keyword, .hljs-selector-tag, .hljs-literal { color: #742a5b; font-weight: 600; }
 .hljs-string, .hljs-attr, .hljs-attribute { color: #185d34; }
