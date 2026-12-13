@@ -227,6 +227,18 @@ test('inspection records literal legacy exclusions without guessing unsupported 
   assert.ok(differentSource.diagnostics.some((item) => item.code === 'LEGACY_SCOPE_UNAVAILABLE'));
 });
 
+test('inspection reports redirect targets and route collisions without publishing redirects', async () => {
+  const project = await fixture();
+  await mkdir(resolve(project, 'docs/hidden'));
+  await writeFile(resolve(project, 'docs/hidden/index.md'), '# Hidden\n');
+  await writeFile(resolve(project, 'mkdocs.yml'), 'exclude_docs: |\n  /hidden/\nplugins:\n  - redirects:\n      redirect_maps:\n        old.md: index.md\n        missing.md: nowhere.md\n        hidden-old.md: hidden/index.md\n        index.md: index.md\n        ../escape.md: index.md\n');
+  const report = await inspectProject(project);
+  assert.deepEqual(report.redirects.map((item) => item.status), ['found', 'missing', 'excluded', 'collision', 'unresolved']);
+  assert.deepEqual(report.diagnostics.filter((item) => item.code.startsWith('REDIRECT_')).map((item) => item.code).sort(),
+    ['REDIRECT_COLLISION', 'REDIRECT_EXCLUDED', 'REDIRECT_MISSING', 'REDIRECT_UNRESOLVED']);
+  await assert.rejects(buildSite(project, 'artifacts/site'), /MkDocs configuration.*not supported/);
+});
+
 test('legacy analysis merges inherited data without executing tags or modifying files', async () => {
   const project = await fixture();
   const shared = 'site_name: Parent\nextra:\n  group:\n    retained: yes\n    changed: old\n  other:\n    retained: yes\nplugins: [search, autorefs]\n';
@@ -259,6 +271,40 @@ test('legacy analysis merges inherited data without executing tags or modifying 
   await rm(resolve(project, 'mkdocs.shared.yml'));
   await symlink('docs/index.md', resolve(project, 'mkdocs.shared.yml'));
   await assert.rejects(analyzeLegacyConfiguration(project), /without symlinks/);
+});
+
+test('legacy navigation intent preserves hierarchy, order, redirects and origins without admitting them', async () => {
+  const project = await fixture();
+  await writeFile(resolve(project, 'mkdocs.shared.yml'), 'nav:\n  - Parent: old.md\nplugins: [search]\n');
+  await writeFile(resolve(project, 'mkdocs.yml'), 'INHERIT: mkdocs.shared.yml\nnav:\n  - Home: index.md\n  - Guide:\n      - Start: guide/index.md\n      - https://example.invalid/\nplugins:\n  - redirects:\n      redirect_maps:\n        old.md: guide/index.md\n        previous.md: index.md\n');
+  const report = await analyzeLegacyConfiguration(project);
+  assert.deepEqual(report.navigationIntent, {
+    navigation: { origin: 'mkdocs.yml', entries: [
+      { kind: 'page', label: 'Home', destination: 'index.md' },
+      { kind: 'section', label: 'Guide', children: [
+        { kind: 'page', label: 'Start', destination: 'guide/index.md' },
+        { kind: 'page', label: null, destination: 'https://example.invalid/' },
+      ] },
+    ] },
+    redirects: { origin: 'mkdocs.yml', entries: [
+      { source: 'old.md', destination: 'guide/index.md' },
+      { source: 'previous.md', destination: 'index.md' },
+    ] }, diagnostics: [],
+  });
+  assert.equal(report.fields.find((field) => field.path === '/nav')?.status, 'pending');
+  assert.equal(report.fields.find((field) => field.path === '/plugins')?.status, 'pending');
+  assert.equal(report.ready, false);
+  await writeFile(resolve(project, 'mkdocs.yml'), 'nav:\n  - Bad: [null, {A: x.md, B: y.md}]\nplugins:\n  - redirects: {redirect_maps: {old.md: null}}\n  - redirects: {redirect_maps: {other.md: new.md}}\n');
+  const invalid = await analyzeLegacyConfiguration(project);
+  assert.equal(invalid.navigationIntent.diagnostics.length, 4);
+  assert.equal(invalid.ready, false);
+  const inspection = await inspectProject(project);
+  assert.equal(inspection.navigation.length, 0);
+  assert.equal(inspection.diagnostics.filter((item) => item.code === 'LEGACY_INTENT_UNRESOLVED').length, 4);
+  await writeFile(resolve(project, 'mkdocs.yml'), 'plugins: [redirects]\n');
+  assert.match((await analyzeLegacyConfiguration(project)).navigationIntent.diagnostics[0]?.message ?? '', /no explicit maps/);
+  await writeFile(resolve(project, 'mkdocs.yml'), 'plugins: {redirects: {}}\n');
+  assert.match((await analyzeLegacyConfiguration(project)).navigationIntent.diagnostics[0]?.message ?? '', /ordered sequence/);
 });
 
 test('builds a site and rejects stale or altered output', async () => {

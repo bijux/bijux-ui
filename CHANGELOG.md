@@ -2,6 +2,12 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#47](https://github.com/bijux/bijux-ui/pull/47) — legacy navigation and redirect intent
+
+- Preserve ordered navigation sections and redirect declarations with their source origins.
+- Report ambiguous declarations, missing or excluded targets and output collisions.
+- Keep legacy behavior pending until it is implemented and qualified for publication.
+
 ### [#46](https://github.com/bijux/bijux-ui/pull/46) — incomplete corpus preview
 
 - Preview supported documents from an incomplete source tree without writing a site or receipt.
