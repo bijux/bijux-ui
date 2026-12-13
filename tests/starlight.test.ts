@@ -221,6 +221,7 @@ test('builds and checks admitted source from native project settings', async () 
   const configuration = { bijux: { docs: { title: 'Native project', source: 'docs', base_path: '/pilot/', scope: { exclude: ['/ignored/'] } } } };
   await writeFile(resolve(project, 'package.json'), JSON.stringify(configuration));
   await writeFile(resolve(project, 'docs/index.md'), '# Native source\n');
+  await writeFile(resolve(project, 'docs/guide.md'), '# Guide\n');
   await writeFile(resolve(project, 'docs/ignored/private.txt'), 'excluded source');
   await buildStarlightProject(project, 'artifacts/site');
   await checkStarlightProject(project, 'artifacts/site');
@@ -241,6 +242,9 @@ test('builds and checks admitted source from native project settings', async () 
   assert.match(identifiedHtml, /name="description" content="Research documentation"/);
   assert.match(identifiedHtml, /name="author" content="Bijux"/);
   assert.match(identifiedHtml, /rel="canonical" href="https:\/\/example\.org\/pilot\/"/);
+  assert.doesNotMatch(identifiedHtml, /rel="sitemap"/);
+  await assert.rejects(readFile(resolve(project, 'artifacts/identified/sitemap-index.xml')), /ENOENT/);
+  assert.match(await readFile(resolve(project, 'artifacts/identified/guide/index.html'), 'utf8'), /rel="canonical" href="https:\/\/example\.org\/pilot\/guide\/"/);
   assert.match(identifiedHtml, /href="https:\/\/github\.com\/bijux\/example\/edit\/main\/docs\/index\.md"/);
   assert.match(identifiedHtml, /href="https:\/\/github\.com\/bijux\/example"/);
   const legacy = 'site_name: Native project\ndocs_dir: docs\nexclude_docs: /ignored/\n';

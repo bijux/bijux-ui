@@ -151,7 +151,8 @@ export async function buildStarlight(input: StarlightInput, staging: string, out
     const repository = input.identity?.repositoryUrl;
     const editPath = input.identity?.editPath;
     const editUrl = repository && editPath ? new URL(`${editPath}${document.path}`, repository.replace(/\/?$/, '/')).href : undefined;
-    const fields = { ...metadata, title: metadata.title ?? input.title, ...(editUrl ? { editUrl } : {}) };
+    const canonical = input.identity?.siteUrl ? new URL(documentOutput(document.path).replace(/index\.html$/, ''), input.identity.siteUrl).href : undefined;
+    const fields = { ...metadata, title: metadata.title ?? input.title, ...(editUrl ? { editUrl } : {}), ...(canonical ? { head: [{ tag: 'link', attrs: { rel: 'canonical', href: canonical } }] } : {}) };
     const frontmatter = Object.entries(fields).map(([key, value]) => `${key}: ${JSON.stringify(value)}`).join('\n');
     await writeFile(target, `---\n${frontmatter}\n---\n${body}`, { flag: 'wx' });
   }
@@ -161,7 +162,7 @@ export async function buildStarlight(input: StarlightInput, staging: string, out
     await writeFile(target, image.content, { flag: 'wx' });
   }
   await astro.build({
-    root, configFile: false, outDir: resolve(output), cacheDir: resolve(root, '.cache'), ...(input.identity?.siteUrl ? { site: input.identity.siteUrl } : {}),
+    root, configFile: false, outDir: resolve(output), cacheDir: resolve(root, '.cache'),
     base: input.basePath,
     markdown: { processor: markdown.unified({ remarkPlugins: [rewriteDirectoryIndexLinks], rehypePlugins: [raw.default, sanitize.default] }) },
     vite: { environments: { prerender: { resolve: { noExternal: ['@astrojs/starlight'] } } } },

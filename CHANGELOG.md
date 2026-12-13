@@ -6,7 +6,7 @@ Repository changes are recorded by pull request, newest merge first.
 
 - Add an internal Starlight adapter with Markdown content sanitization and directory-index link handling.
 - Scope theme preferences to the site's base path and exercise the adapter against the frozen hub.
-- Mark adapter output as non-indexable and provide a local site icon without an invented canonical URL.
+- Mark adapter output as non-indexable, avoid preview sitemaps and provide canonical URLs only from configured identity.
 - Map configured navigation to admitted Starlight pages and rendered headings, rejecting missing destinations.
 - Generate validated local redirects with readable fallback links and preserve supported query and fragment behavior.
 - Render a configured logo only when it is part of the admitted image set.
