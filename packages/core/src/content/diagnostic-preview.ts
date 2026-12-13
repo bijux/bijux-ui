@@ -3,9 +3,12 @@ import { readFile, realpath } from 'node:fs/promises';
 import { posix, resolve } from 'node:path';
 import { compileSiteDocument } from './compiler.js';
 import { inspectProject, type ProjectInspection } from './inspection.js';
+import { imageMatches } from './discovery.js';
+import { rewritePreviewLinks } from './preview-links.js';
 
 export interface DiagnosticPreview {
   pages: Map<string, string>;
+  assets: Map<string, Buffer>;
   report: ProjectInspection;
   rendered: string[];
 }
@@ -23,12 +26,16 @@ export async function diagnosticPreview(project: string, source = 'docs'): Promi
   const report = await inspectProject(project, source);
   const root = await realpath(resolve(project, source));
   const pages = new Map<string, string>();
+  const assets = new Map<string, Buffer>();
+  const routes = new Map<string, string>();
+  const bodies = new Map<string, { title: string; html: string }>();
   const rendered: string[] = [];
   let renderedBytes = 0;
   let limited = false;
   const failures = new Set(report.diagnostics.filter((item) => item.code.startsWith('DOCUMENT_')).map((item) => item.path));
   for (const input of report.inputs) {
-    if (input.kind !== 'document' || input.scope === 'legacy-excluded' || failures.has(input.path) || input.bytes > 1_048_576) continue;
+    if (input.kind !== 'document' || input.scope === 'legacy-excluded' || failures.has(input.path) || input.bytes > 1_048_576
+        || input.path.split('/').some((part) => part.startsWith('.'))) continue;
     const file = resolve(root, input.path);
     if (await realpath(file) !== file) throw new Error(`source changed during preview: ${input.path}`);
     const bytes = await readFile(file);
@@ -38,16 +45,55 @@ export async function diagnosticPreview(project: string, source = 'docs'): Promi
     const stem = input.path.slice(0, -3);
     const route = posix.basename(stem) === 'index' ? posix.dirname(stem) : stem;
     const url = route === '.' ? '/pages/' : `/pages/${route}/`;
-    if (pages.has(url)) throw new Error(`duplicate diagnostic route: ${input.path}`);
+    if ([...routes.values()].includes(url)) throw new Error(`duplicate diagnostic route: ${input.path}`);
     const output = page(document.metadata.title ?? document.heading ?? input.path, document.html);
     const size = Buffer.byteLength(output);
     if (rendered.length >= 200 || renderedBytes + size > 20_971_520) { limited = true; continue; }
-    pages.set(url, output);
+    routes.set(input.path, url);
+    bodies.set(input.path, { title: document.metadata.title ?? document.heading ?? input.path, html: document.html });
     rendered.push(input.path);
     renderedBytes += size;
   }
   if (limited) report.diagnostics.push({ code: 'PREVIEW_LIMIT', path: '.', line: null, message: 'preview is limited to 200 documents and 20 MiB of rendered pages' });
+  const referencesBySource = new Map<string, typeof report.references>();
+  for (const reference of report.references) {
+    const previous = referencesBySource.get(reference.source) ?? [];
+    previous.push(reference);
+    referencesBySource.set(reference.source, previous);
+  }
+  const assetRoutes = new Map<string, string>();
+  let assetBytes = 0;
+  const requested = new Set(report.references.filter((reference) => routes.has(reference.source) && reference.kind === 'image' && reference.status === 'present' && reference.target !== null).map((reference) => reference.target!));
+  for (const input of report.inputs) {
+    if (!requested.has(input.path) || input.kind !== 'asset' || input.scope === 'legacy-excluded' || !/\.(?:png|jpe?g|gif|webp)$/i.test(input.path)
+        || !input.path.split('/').every((part) => !part.startsWith('.') && /^[A-Za-z0-9_.-]+$/.test(part))) continue;
+    if (input.bytes > 10_485_760 || assetBytes + input.bytes > 52_428_800 || assets.size >= 1000) {
+      report.diagnostics.push({ code: 'PREVIEW_ASSET_LIMIT', path: input.path, line: null, message: 'image exceeds diagnostic preview limits' });
+      continue;
+    }
+    const file = resolve(root, input.path);
+    if (await realpath(file) !== file) throw new Error(`source changed during preview: ${input.path}`);
+    const bytes = await readFile(file);
+    if (bytes.length !== input.bytes || createHash('sha256').update(bytes).digest('hex') !== input.sha256) throw new Error(`source changed during preview: ${input.path}`);
+    if (!imageMatches(input.path, bytes)) {
+      report.diagnostics.push({ code: 'PREVIEW_ASSET_INVALID', path: input.path, line: null, message: 'image signature does not match its extension' });
+      continue;
+    }
+    const url = `/assets/${input.path}`;
+    assets.set(url, bytes);
+    assetRoutes.set(input.path, url);
+    assetBytes += bytes.length;
+  }
+  let finalBytes = 0;
+  for (const [name, body] of bodies) {
+    const references = referencesBySource.get(name) ?? [];
+    const output = page(body.title, rewritePreviewLinks(body.html, references, routes, assetRoutes));
+    finalBytes += Buffer.byteLength(output);
+    if (finalBytes > 20_971_520) throw new Error('rewritten diagnostic preview exceeds 20 MiB');
+    pages.set(routes.get(name)!, output);
+  }
   const shown = new Set(rendered);
+  for (const name of assetRoutes.keys()) shown.add(name);
   const links = rendered.map((name) => {
     const stem = name.slice(0, -3);
     const route = posix.basename(stem) === 'index' ? posix.dirname(stem) : stem;
@@ -56,8 +102,8 @@ export async function diagnosticPreview(project: string, source = 'docs'): Promi
   }).join('');
   const omitted = report.inputs.filter((input) => !shown.has(input.path)).map((input) => `<li>${escape(input.path)} — ${input.scope === 'legacy-excluded' ? 'legacy excluded' : 'not rendered'}</li>`).join('');
   const diagnostics = report.diagnostics.map((item) => `<li>${escape(item.path)}${item.line === null ? '' : `:${item.line}`} — ${escape(item.code)}: ${escape(item.message)}</li>`).join('');
-  const omittedCount = report.inputs.length - rendered.length;
+  const omittedCount = report.inputs.length - shown.size;
   pages.set('/', page('Diagnostic preview', `<h1>Diagnostic preview</h1><p>${rendered.length} documents rendered; ${omittedCount} ${omittedCount === 1 ? 'input' : 'inputs'} omitted. This view is not a complete site.</p><h2>Rendered documents</h2><ul>${links}</ul><h2>Omitted inputs</h2><ul>${omitted}</ul><h2>Diagnostics</h2><ul>${diagnostics}</ul>`));
   pages.set('/diagnostic.css', css);
-  return { pages, report, rendered };
+  return { pages, assets, report, rendered };
 }
