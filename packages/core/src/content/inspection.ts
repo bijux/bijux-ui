@@ -7,6 +7,7 @@ import { analyzeLegacyConfiguration } from '../configuration/legacy-analysis.js'
 import type { NavigationItem } from '../configuration/legacy-navigation.js';
 import { excludedByScope, legacyExclusions } from '../configuration/scope.js';
 import { compileSiteDocument, DocumentMetadataError } from './compiler.js';
+import { inventoryReferences, type InspectedReference } from './reference-inventory.js';
 import type { MarkdownBlock, MarkdownHeading, MarkdownReference } from '../rendering/markdown.js';
 import type { Metadata } from './front-matter.js';
 
@@ -52,6 +53,7 @@ export interface ProjectInspection {
   configuration: InspectedInput[];
   inputs: InspectedInput[];
   documents: InspectedDocument[];
+  references: InspectedReference[];
   navigation: InspectedNavigationTarget[];
   redirects: InspectedRedirect[];
   diagnostics: InspectionDiagnostic[];
@@ -275,7 +277,13 @@ export async function inspectProject(project: string, source = 'docs'): Promise<
   }
   inputs.sort((a, b) => compare(a.path, b.path));
   documents.sort((a, b) => compare(a.path, b.path));
+  const references = inventoryReferences(documents, inputs);
+  for (const reference of references) {
+    if (reference.status === 'missing' || reference.status === 'excluded') {
+      report(`REFERENCE_${reference.status.toUpperCase()}`, reference.source, `reference target ${reference.destination} is ${reference.status}`, reference.line);
+    }
+  }
   diagnostics.sort((a, b) => compare(a.path, b.path) || compare(a.code, b.code) || compare(a.message, b.message));
   const fingerprint = createHash('sha256').update(JSON.stringify({ source, configuration, inputs })).digest('hex');
-  return { schema: 1, source, configuration, inputs, documents, navigation, redirects, diagnostics, fingerprint };
+  return { schema: 1, source, configuration, inputs, documents, references, navigation, redirects, diagnostics, fingerprint };
 }

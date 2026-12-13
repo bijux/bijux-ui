@@ -3,6 +3,7 @@ export { buildSite, checkSite, planSite } from './site.js';
 export type { SitePlan } from './site.js';
 export { inspectProject } from './content/inspection.js';
 export type { InspectionDiagnostic, InspectedDocument, InspectedInput, InspectedNavigationTarget, ProjectInspection } from './content/inspection.js';
+export type { InspectedReference } from './content/reference-inventory.js';
 export { diagnosticPreview } from './content/diagnostic-preview.js';
 export type { DiagnosticPreview } from './content/diagnostic-preview.js';
 export { analyzeLegacyConfiguration } from './configuration/legacy-analysis.js';
