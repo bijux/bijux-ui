@@ -70,7 +70,9 @@ async function prepare(project: string): Promise<{ files: Map<string, string | B
       const stylesheet = posix.relative(posix.dirname(source.output), 'theme.css');
       const diagram = document.diagram;
       const script = diagram ? posix.relative(posix.dirname(source.output), 'diagram-runtime.js') : undefined;
-      return { source: source.path, output: source.output, label: document.metadata.title ?? document.heading ?? source.path, html: page(document, settings.title, stylesheet, settings.basePath, script), diagram };
+      const html = page(document, settings.title, stylesheet, settings.basePath, script);
+      if (document.searchText === undefined) throw new Error('document search text was not compiled');
+      return { source: source.path, output: source.output, label: document.metadata.title ?? document.heading ?? source.path, html, text: document.searchText, diagram };
     } catch (error: unknown) {
       throw new Error(`${source.path}: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
     }
@@ -87,7 +89,12 @@ async function prepare(project: string): Promise<{ files: Map<string, string | B
   const search = page(compileSiteDocument('---\ntitle: Search\n---\n# Search\n'), settings.title, 'theme.css', settings.basePath, 'search-runtime.js')
     .replace('</main>', '<p>Search requires JavaScript. Use the all-pages index instead if scripts are unavailable.</p><form id="site-search-form" role="search"><label for="site-search-query">Search the site</label> <input id="site-search-query" type="search" maxlength="100"></form><p id="site-search-status" role="status">Enter words to search the site.</p><ol id="site-search-results"></ol></main>');
   const labels = new Map(pages.map((item) => [item.source, item.label]));
-  const searchData = searchIndex(resolved.map((item) => ({ ...item, label: labels.get(item.source) ?? item.source })));
+  const texts = new Map(pages.map((item) => [item.source, item.text]));
+  const searchData = searchIndex(resolved.map((item) => {
+    const text = texts.get(item.source);
+    if (text === undefined) throw new Error(`compiled search text is missing: ${item.source}`);
+    return { ...item, label: labels.get(item.source) ?? item.source, text };
+  }));
   const files = new Map<string, string | Buffer>([
     ['theme.css', css], ['site-index.html', withNavigation(index, 'site-index.html')],
     ['search.html', withNavigation(search, 'search.html')], ['search-index.json', searchData],

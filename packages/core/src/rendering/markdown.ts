@@ -5,6 +5,7 @@ import GithubSlugger from 'github-slugger';
 import { admitHtml } from './safe-html.js';
 import { isAdmittedDiagram } from './diagram-syntax.js';
 import { authoredHtmlReferences } from '../content/html-references.js';
+import { contentSearchText } from '../content/search-text.js';
 
 function addFootnotes(engine: MarkdownIt): MarkdownIt {
   engine.use(footnote);
@@ -94,6 +95,7 @@ export interface CompiledMarkdown {
   diagram: boolean;
   diagnostics: { line: number | null; message: string }[];
   html: string | undefined;
+  searchText: string | undefined;
   markupError: Error | undefined;
 }
 
@@ -126,7 +128,8 @@ export function compileSiteMarkdown(source: string): CompiledMarkdown {
   let markupError: Error | undefined;
   try { html = renderTokens(tokens, inspection, true); }
   catch (error: unknown) { markupError = error instanceof Error ? error : new Error(String(error)); }
-  return { heading, headings, references, blocks, diagram, diagnostics, html, markupError };
+  const searchText = html === undefined ? undefined : contentSearchText(html);
+  return { heading, headings, references, blocks, diagram, diagnostics, html, searchText, markupError };
 }
 
 function collectHeadings(tokens: Token[]): MarkdownHeading[] {
