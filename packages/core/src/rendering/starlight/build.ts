@@ -12,6 +12,7 @@ import { planNavigation } from '../../navigation/site-navigation.js';
 import { parseSiteDocument } from '../../content/front-matter.js';
 import { rewriteDirectoryIndexLinks } from './links.js';
 import { validateSiteResources } from './resources.js';
+import { validateSiteLinks } from './site-links.js';
 
 interface StarlightInput {
   title: string;
@@ -162,4 +163,5 @@ export async function buildStarlight(input: StarlightInput, staging: string, out
     }
   }
   await validateSiteResources(output, input.basePath);
+  await validateSiteLinks(output, input.basePath);
 }

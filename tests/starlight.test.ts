@@ -13,6 +13,8 @@ const { buildStarlight } = await import(moduleUrl) as { buildStarlight: Build };
 const verifiedUrl = pathToFileURL(resolve('packages/core/dist/rendering/starlight/verified.js')).href;
 const resourcesUrl = pathToFileURL(resolve('packages/core/dist/rendering/starlight/resources.js')).href;
 const { validateSiteResources } = await import(resourcesUrl) as { validateSiteResources: (output: string, basePath: string) => Promise<void> };
+const linksUrl = pathToFileURL(resolve('packages/core/dist/rendering/starlight/site-links.js')).href;
+const { validateSiteLinks } = await import(linksUrl) as { validateSiteLinks: (output: string, basePath: string) => Promise<void> };
 const projectUrl = pathToFileURL(resolve('packages/core/dist/rendering/starlight/project.js')).href;
 const { buildStarlightProject, checkStarlightProject } = await import(projectUrl) as {
   buildStarlightProject: (project: string, output: string) => Promise<void>;
@@ -116,6 +118,24 @@ test('checks stylesheet resources including escaped functions and embedded SVG',
   await writeFile(css, '.ok{color:red}');
   await writeFile(resolve(root, 'index.html'), '<style>.x{background:url(https://example.org/tracker)}</style>');
   await assert.rejects(validateSiteResources(root, '/pilot/'));
+});
+
+test('validates local link routes and fragments without rejecting external navigation', async () => {
+  await mkdir('artifacts/starlight-tests', { recursive: true });
+  const root = await mkdtemp(resolve('artifacts/starlight-tests/links-'));
+  await mkdir(resolve(root, 'guide'));
+  await writeFile(resolve(root, 'guide/index.html'), '<h1 id="details">Guide</h1>');
+  const index = resolve(root, 'index.html');
+  await writeFile(index, '<a href="guide/#details">Guide</a><a href="https://example.org/">External</a><a href="mailto:reader@example.org">Mail</a>');
+  await validateSiteLinks(root, '/pilot/');
+  for (const html of [
+    '<a href="missing/">Missing</a>', '<a href="guide/#missing">Missing heading</a>',
+    '<a href="/outside/">Outside</a>', '<a href="javascript:alert(1)">Unsafe</a>',
+    '<a href="/pilot/%2e%2e/outside">Traversal</a>', '<a href="guide/#%ff">Invalid fragment</a>',
+  ]) {
+    await writeFile(index, html);
+    await assert.rejects(validateSiteLinks(root, '/pilot/'));
+  }
 });
 
 test('rejects oversized inputs and ambiguous or forged routes before staging', async () => {
