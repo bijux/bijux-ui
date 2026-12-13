@@ -25,6 +25,7 @@ Projects containing `mkdocs.yml` or `mkdocs.yaml` are rejected until an explicit
 `bijux-ui inspect --project <dir> --source docs` produces a JSON inventory with content hashes and diagnostics across the source tree. It exits nonzero when an input or configuration needs attention; assets are conservatively reported as unverified until a full build checks them. Inspection does not produce a site, establish publication scope or replace build and browser checks.
 
 `bijux-ui plan --project <dir>` runs the same strict preparation as a build without writing site output. It reports admitted source pages, their routes, headings and references, copied resources and hashes of planned output files. The build receipt is created only by a successful build and is not included in this plan. Legacy configuration remains unsupported in strict planning.
+Documentation source must be valid UTF-8; invalid bytes fail planning and builds instead of being silently replaced.
 
 Site building and inspection share the same parsed Markdown result for syntax checks, headings, diagrams, sanitized rendering and search text. Inspection exposes source-located headings, selected block types and Markdown and authored HTML references. Inline HTML and multiline Markdown references have no precise source line where the Markdown parser does not provide one. Reference extraction does not admit markup or establish resource safety, and extension nodes remain incomplete; this is not yet a complete structured-content model.
 

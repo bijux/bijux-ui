@@ -364,6 +364,16 @@ test('site plan shares build validation, source routes and output identities wit
   await assert.rejects(planSite(project), /missing|unsupported/i);
 });
 
+test('site planning and builds reject invalid UTF-8 instead of hashing replacement characters', async () => {
+  const project = await fixture();
+  const source = Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from('# Home\n')]);
+  await writeFile(resolve(project, 'docs/index.md'), source);
+  assert.equal((await planSite(project)).pages[0]?.sourceSha256, createHash('sha256').update(source).digest('hex'));
+  await writeFile(resolve(project, 'docs/index.md'), Buffer.from([0x23, 0x20, 0xff]));
+  await assert.rejects(planSite(project), /invalid documentation UTF-8: index\.md/);
+  await assert.rejects(buildSite(project, 'artifacts/site'), /invalid documentation UTF-8: index\.md/);
+});
+
 test('a failed replacement attempt preserves output but invalidates its prior success', async () => {
   const project = await fixture();
   await buildSite(project, 'artifacts/site');
