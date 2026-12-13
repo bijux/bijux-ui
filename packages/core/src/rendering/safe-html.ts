@@ -1,6 +1,20 @@
 import { parseFragment, serialize, type DefaultTreeAdapterTypes } from 'parse5';
 import sanitizeHtml from 'sanitize-html';
 
+/** Isolate authored text from markup attributes and literal code before syntax checks. */
+export function htmlProse(html: string): { text: string; markdownAttribute: boolean } {
+  const chunks: string[] = [];
+  let markdownAttribute = false;
+  const visit = (node: DefaultTreeAdapterTypes.Node): void => {
+    if ('attrs' in node && node.attrs.some((attribute) => attribute.name === 'markdown')) markdownAttribute = true;
+    if ('tagName' in node && (node.tagName === 'code' || node.tagName === 'pre')) { chunks.push(' '); return; }
+    if (node.nodeName === '#text' && 'value' in node) chunks.push(node.value);
+    if ('childNodes' in node) node.childNodes.forEach(visit);
+  };
+  visit(parseFragment(html));
+  return { text: chunks.join(''), markdownAttribute };
+}
+
 function normalizedWithoutComments(html: string): string {
   const fragment = parseFragment(html);
   const strip = (node: DefaultTreeAdapterTypes.ParentNode): void => {

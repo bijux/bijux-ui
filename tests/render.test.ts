@@ -210,6 +210,24 @@ test('compiled inspection distinguishes authored HTML resources from Markdown an
   ]);
 });
 
+test('HTML diagnostics distinguish prose syntax from class names and literal code', async () => {
+  const project = await fixture();
+  await writeFile(resolve(project, 'docs/index.md'), '# Home\n\n<section class="bijux-hero__eyebrow" title="`literal`">\n<p>Intro text</p>\n<pre><code>**literal** [text](example)</code></pre>\n</section>\n');
+  const report = await inspectProject(project);
+  assert.ok(!report.diagnostics.some((item) => item.message.includes('Markdown inside HTML')));
+  await buildSite(project, 'artifacts/site');
+  const html = await readFile(resolve(project, 'artifacts/site/index.html'), 'utf8');
+  assert.match(html, /bijux-hero__eyebrow/);
+  assert.match(html, /\*\*literal\*\*/);
+  await writeFile(resolve(project, 'docs/index.md'), '# Home\n\n<div>**real emphasis** and [link](guide.md)</div>\n');
+  assert.ok((await inspectProject(project)).diagnostics.some((item) => item.message.includes('Markdown inside HTML')));
+  await assert.rejects(buildSite(project, 'artifacts/unsupported'), /Markdown inside HTML/);
+  await writeFile(resolve(project, 'docs/index.md'), '# Home\n\n<div markdown="1">Plain for now</div>\n');
+  await assert.rejects(buildSite(project, 'artifacts/unsupported-attribute'), /Markdown inside HTML/);
+  await writeFile(resolve(project, 'docs/index.md'), '# Home\n\n<div onclick="alert(1)">Unsafe</div>\n');
+  await assert.rejects(buildSite(project, 'artifacts/unsafe'), /unsafe markup/);
+});
+
 test('references in multiline Markdown do not claim an unverified source line', async () => {
   const project = await fixture();
   await writeFile(resolve(project, 'docs/index.md'), '# Home\n\nA paragraph with a\n[link](guide.md) on another line.\n');
@@ -368,7 +386,11 @@ test('site planning and builds reject invalid UTF-8 instead of hashing replaceme
   const project = await fixture();
   const source = Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from('# Home\n')]);
   await writeFile(resolve(project, 'docs/index.md'), source);
-  assert.equal((await planSite(project)).pages[0]?.sourceSha256, createHash('sha256').update(source).digest('hex'));
+  const plan = await planSite(project);
+  assert.equal(plan.pages[0]?.sourceSha256, createHash('sha256').update(source).digest('hex'));
+  const inspection = await inspectProject(project);
+  assert.deepEqual(inspection.documents[0]?.headings, plan.pages[0]?.headings);
+  assert.ok((await diagnosticPreview(project)).rendered.includes('index.md'));
   await writeFile(resolve(project, 'docs/index.md'), Buffer.from([0x23, 0x20, 0xff]));
   await assert.rejects(planSite(project), /invalid documentation UTF-8: index\.md/);
   await assert.rejects(buildSite(project, 'artifacts/site'), /invalid documentation UTF-8: index\.md/);

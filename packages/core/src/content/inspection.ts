@@ -194,7 +194,7 @@ export async function inspectProject(project: string, source = 'docs'): Promise<
         if (info.size > 1_048_576) { report('DOCUMENT_SIZE_LIMIT', name, 'document exceeds 1 MiB'); continue; }
         if (!documentBytes) { report('INPUT_UNREADABLE', name, 'document bytes were not captured'); continue; }
         let content: string;
-        try { content = new TextDecoder('utf-8', { fatal: true }).decode(documentBytes); }
+        try { content = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(documentBytes); }
         catch (error) { report('DOCUMENT_ENCODING', name, error); continue; }
         let document;
         try { document = compileSiteDocument(content); } catch (error) {

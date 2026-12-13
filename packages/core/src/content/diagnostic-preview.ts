@@ -33,7 +33,7 @@ export async function diagnosticPreview(project: string, source = 'docs'): Promi
     if (await realpath(file) !== file) throw new Error(`source changed during preview: ${input.path}`);
     const bytes = await readFile(file);
     if (createHash('sha256').update(bytes).digest('hex') !== input.sha256) throw new Error(`source changed during preview: ${input.path}`);
-    const document = compileSiteDocument(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
+    const document = compileSiteDocument(new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes));
     if (document.diagnostics.length || document.markupError || document.html === undefined) continue;
     const stem = input.path.slice(0, -3);
     const route = posix.basename(stem) === 'index' ? posix.dirname(stem) : stem;
