@@ -2,6 +2,12 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#70](https://github.com/bijux/bijux-ui/pull/70) — documentation engine adapter
+
+- Add an internal Starlight adapter with Markdown content sanitization and directory-index link handling.
+- Scope theme preferences to the site's base path and exercise the adapter against the frozen hub.
+- Keep the existing public renderer until the new engine completes its content, distribution and publication requirements.
+
 ### [#69](https://github.com/bijux/bijux-ui/pull/69) — legacy process observations
 
 - Sample the isolated legacy test process group while each case runs.
