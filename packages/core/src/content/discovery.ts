@@ -1,6 +1,7 @@
 import { lstat, readFile, readdir, realpath } from 'node:fs/promises';
 import { isAbsolute, relative, resolve, sep } from 'node:path';
 import { posix } from 'node:path';
+import { excludedByScope, type PublicationScope } from '../configuration/scope.js';
 
 export interface DocumentSource {
   path: string;
@@ -23,6 +24,8 @@ export interface CaptionSource {
   content: Buffer;
 }
 
+export interface ExcludedSource { path: string; kind: 'directory' | 'file' | 'symlink' | 'other' }
+
 function imageMatches(path: string, data: Buffer): boolean {
   const extension = posix.extname(path).toLowerCase();
   if (extension === '.png') return data.subarray(0, 8).equals(Buffer.from('89504e470d0a1a0a', 'hex'));
@@ -38,7 +41,7 @@ function inside(root: string, child: string): boolean {
 }
 
 /** Discover a bounded, deterministic Markdown tree without following symlinks. */
-export async function discoverContent(project: string, directory: string): Promise<{ documents: DocumentSource[]; images: ImageSource[]; videos: VideoSource[]; captions: CaptionSource[] }> {
+export async function discoverContent(project: string, directory: string, scope: PublicationScope): Promise<{ documents: DocumentSource[]; images: ImageSource[]; videos: VideoSource[]; captions: CaptionSource[]; excluded: ExcludedSource[]; hidden: ExcludedSource[] }> {
   const root = await realpath(project);
   const source = resolve(root, directory);
   const actual = await realpath(source);
@@ -51,6 +54,8 @@ export async function discoverContent(project: string, directory: string): Promi
   const images: ImageSource[] = [];
   const videos: VideoSource[] = [];
   const captions: CaptionSource[] = [];
+  const excluded: ExcludedSource[] = [];
+  const hidden: ExcludedSource[] = [];
   let total = 0;
   let imageBytes = 0;
   let videoBytes = 0;
@@ -60,9 +65,16 @@ export async function discoverContent(project: string, directory: string): Promi
     const entries = await readdir(parent, { withFileTypes: true });
     entries.sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
     for (const entry of entries) {
-      if (entry.name.startsWith('.')) continue;
       const path = prefix ? `${prefix}/${entry.name}` : entry.name;
       const file = resolve(parent, entry.name);
+      if (excludedByScope(scope.exclude, path, entry.isDirectory())) {
+        excluded.push({ path, kind: entry.isDirectory() ? 'directory' : entry.isFile() ? 'file' : entry.isSymbolicLink() ? 'symlink' : 'other' });
+        continue;
+      }
+      if (entry.name.startsWith('.')) {
+        hidden.push({ path, kind: entry.isDirectory() ? 'directory' : entry.isFile() ? 'file' : entry.isSymbolicLink() ? 'symlink' : 'other' });
+        continue;
+      }
       if (entry.isSymbolicLink()) throw new Error(`symlink in documentation source: ${path}`);
       if (entry.isDirectory()) {
         if (!/^[A-Za-z0-9_-]+$/.test(entry.name)) throw new Error(`unsupported documentation directory: ${path}`);
@@ -107,6 +119,8 @@ export async function discoverContent(project: string, directory: string): Promi
         try { text = new TextDecoder('utf-8', { fatal: true }).decode(content); } catch { throw new Error(`invalid WebVTT encoding: ${path}`); }
         if (!/^WEBVTT(?:[ \t][^\r\n]*)?(?:\r?\n|$)/.test(text) || text.includes('\0')) throw new Error(`invalid WebVTT header: ${path}`);
         captions.push({ path, content });
+      } else {
+        throw new Error(`unsupported documentation input: ${path}`);
       }
     }
   };
@@ -123,5 +137,5 @@ export async function discoverContent(project: string, directory: string): Promi
     if (routes.has(path)) throw new Error(`duplicate documentation output: ${asset.path}`);
     routes.add(path);
   }
-  return { documents, images, videos, captions };
+  return { documents, images, videos, captions, excluded, hidden };
 }

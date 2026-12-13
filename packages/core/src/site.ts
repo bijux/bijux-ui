@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { lstat, mkdir, readFile, readdir, realpath, writeFile } from 'node:fs/promises';
 import { dirname, isAbsolute, relative, resolve, sep, posix } from 'node:path';
 import { resolveSiteLinks, type ResolvedReference } from './navigation/links.js';
-import { discoverContent } from './content/discovery.js';
+import { discoverContent, type ExcludedSource } from './content/discovery.js';
 import { siteSettings } from './configuration/settings.js';
 import { compileSiteDocument, type CompiledDocument } from './content/compiler.js';
 import { beginBuild, isReservedOutput, successfulBuild } from './verification/build-state.js';
@@ -11,6 +11,7 @@ import { searchIndex } from './navigation/search-index.js';
 import { planNavigation, renderNavigation, type PlannedNavigation } from './navigation/site-navigation.js';
 import type { MarkdownHeading, MarkdownReference } from './rendering/markdown.js';
 import type { SiteIdentity } from './configuration/identity.js';
+import { excludedByScope } from './configuration/scope.js';
 
 export interface SitePlan {
   schema: 1;
@@ -18,6 +19,7 @@ export interface SitePlan {
   configurationSha256: string;
   legacySources: { path: string; sha256: string }[];
   navigation: PlannedNavigation[];
+  scope: { exclude: string[]; skipped: ExcludedSource[]; unobserved: string[]; hidden: ExcludedSource[] };
   pages: { source: string; output: string; route: string; label: string; canonicalUrl: string | null; editUrl: string | null; sourceSha256: string; headings: MarkdownHeading[]; references: MarkdownReference[] }[];
   resources: { path: string; kind: 'image' | 'video' | 'caption' }[];
   links: { source: string; references: ResolvedReference[] }[];
@@ -83,7 +85,7 @@ async function destination(project: string, output: string): Promise<string> {
 
 async function prepare(project: string): Promise<{ files: Map<string, string | Buffer>; receipt: string; plan: SitePlan }> {
   const settings = await siteSettings(project);
-  const { documents: sources, images, videos, captions } = await discoverContent(project, settings.source);
+  const { documents: sources, images, videos, captions, excluded, hidden } = await discoverContent(project, settings.source, settings.scope);
   const pages = sources.map((source) => {
     try {
       const document = compileSiteDocument(source.content);
@@ -141,6 +143,8 @@ async function prepare(project: string): Promise<{ files: Map<string, string | B
     configurationSha256: digest(JSON.stringify(settings)),
     legacySources: settings.legacySources,
     navigation: tree,
+    scope: { exclude: settings.scope.exclude, skipped: excluded, hidden,
+      unobserved: settings.scope.exclude.filter((pattern) => !excluded.some((item) => excludedByScope([pattern], item.path, item.kind === 'directory'))) },
     pages: pages.map((item) => ({ source: item.source, output: item.output,
       route: `${settings.basePath}${posix.dirname(item.output) === '.' ? '' : `${posix.dirname(item.output)}/`}`,
       label: item.label, canonicalUrl: item.canonicalUrl, editUrl: item.editUrl, sourceSha256: item.sourceSha256, headings: item.headings, references: item.references })),
