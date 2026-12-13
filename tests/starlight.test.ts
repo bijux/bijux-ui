@@ -6,14 +6,14 @@ import { test } from 'node:test';
 import { parse, serializeOuter, type DefaultTreeAdapterTypes } from 'parse5';
 
 type Document = { path: string; output: string; content: string };
-type Build = (input: { title: string; basePath: string; documents: Document[]; images: never[]; navigation?: { label: string; page: string }[] }, staging: string, output: string) => Promise<void>;
+type Build = (input: { title: string; basePath: string; documents: Document[]; images: never[]; navigation?: { label: string; page: string }[]; redirects?: { from: string; to: string }[] }, staging: string, output: string) => Promise<void>;
 const moduleUrl = pathToFileURL(resolve('packages/core/dist/rendering/starlight/build.js')).href;
 const { buildStarlight } = await import(moduleUrl) as { buildStarlight: Build };
 
 test('builds a sanitized site with real Markdown content and rejects executable source extensions', async () => {
   await mkdir('artifacts/starlight-tests', { recursive: true });
   const root = await mkdtemp(resolve('artifacts/starlight-tests/build-'));
-  const input = { title: 'Example', basePath: '/pilot/', images: [] as never[], navigation: [{ label: 'Read guide', page: 'guide/index.md' }], documents: [
+  const input = { title: 'Example', basePath: '/pilot/', images: [] as never[], navigation: [{ label: 'Read guide', page: 'guide/index.md' }], redirects: [{ from: 'old/index.md', to: 'guide/index.md#details' }], documents: [
     { path: 'index.md', output: 'index.html', content: '---\ntitle: Home\ndescription: Real reading\naudience: mixed\n---\n# Home\n\n[Guide](guide/index.md#details)\n\n<script>globalThis.bad = true</script>\n\n<img src="x" onerror="globalThis.bad = true">\n\n<a href="javascript:alert(1)">unsafe</a>\n\n{{ 7 * 7 }}\n' },
     { path: 'guide/index.md', output: 'guide/index.html', content: '---\ntitle: Guide\n---\n# Guide\n\n## Details\n\nA readable page.\n' },
   ] };
@@ -39,6 +39,10 @@ test('builds a sanitized site with real Markdown content and rejects executable 
   assert.match(await readFile(resolve(root, 'site/favicon.svg'), 'utf8'), /<svg/);
   assert.match(await readFile(resolve(root, 'site/guide/index.html'), 'utf8'), /id="details"/);
   assert.match(html, /href="\/pilot\/guide\/"[^>]*>.*?Read guide/s);
+  const redirect = await readFile(resolve(root, 'site/old/index.html'), 'utf8');
+  assert.match(redirect, /content="noindex"/);
+  assert.match(redirect, /\.\.\/guide\/#details/);
+  assert.match(await readFile(resolve(root, 'site/redirect-runtime.js'), 'utf8'), /location\.replace/);
   const unsafe = { ...input, documents: [{ path: 'index.mdx', output: '', content: 'export const value = 1' }] };
   await assert.rejects(buildStarlight(unsafe, resolve(root, 'unsupported'), resolve(root, 'rejected')), /unsupported Starlight document path/);
   const missing = { ...input, navigation: [{ label: 'Missing', page: 'missing.md' }] };

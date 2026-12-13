@@ -1,7 +1,12 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
+import { parse, type DefaultTreeAdapterTypes } from 'parse5';
 import type { DocumentSource, ImageSource } from '../../content/discovery.js';
 import type { ConfiguredNavigation } from '../../configuration/navigation.js';
+import type { PublicationScope } from '../../configuration/scope.js';
+import { configuredRedirects, type ConfiguredRedirect } from '../../configuration/redirects.js';
+import { documentOutput } from '../../navigation/routes.js';
+import { planRedirects, renderRedirect } from '../../navigation/redirects.js';
 import { parseSiteDocument } from '../../content/front-matter.js';
 import { rewriteDirectoryIndexLinks } from './links.js';
 
@@ -11,6 +16,8 @@ interface StarlightInput {
   documents: DocumentSource[];
   images: ImageSource[];
   navigation?: ConfiguredNavigation[];
+  redirects?: ConfiguredRedirect[];
+  scope?: PublicationScope;
 }
 
 function sidebar(entries: ConfiguredNavigation[], documents: DocumentSource[]): Record<string, unknown>[] {
@@ -67,4 +74,25 @@ export async function buildStarlight(input: StarlightInput, staging: string, out
     vite: { environments: { prerender: { resolve: { noExternal: ['@astrojs/starlight'] } } } },
     integrations: [integration.default({ title: input.title, sidebar: sidebar(input.navigation ?? [], input.documents), head: [{ tag: 'meta', attrs: { name: 'robots', content: 'noindex,nofollow' } }], components: { ThemeProvider: './src/components/ThemeProvider.astro', ThemeSelect: './src/components/ThemeSelect.astro' } })], logLevel: 'warn',
   });
+  const redirects = configuredRedirects(input.redirects, 'redirects');
+  if (redirects.length) {
+    const pages = await Promise.all(input.documents.map(async (document) => {
+      const path = documentOutput(document.path);
+      const tree = parse(await readFile(resolve(output, path), 'utf8'));
+      const headings: { level: number; id: string; text: string; line: null }[] = [];
+      const visit = (node: DefaultTreeAdapterTypes.Node): void => {
+        if ('attrs' in node) for (const attr of node.attrs) if (attr.name === 'id') headings.push({ level: 0, id: attr.value, text: '', line: null });
+        if ('childNodes' in node) node.childNodes.forEach(visit);
+      };
+      visit(tree);
+      return { source: document.path, output: path, headings };
+    }));
+    const planned = planRedirects(redirects, pages, input.basePath, input.scope ?? { exclude: [] });
+    await writeFile(resolve(output, 'redirect-runtime.js'), await readFile(new URL('../../browser/redirect-runtime.js', import.meta.url)), { flag: 'wx' });
+    for (const redirect of planned) {
+      const target = resolve(output, redirect.output);
+      await mkdir(dirname(target), { recursive: true });
+      await writeFile(target, renderRedirect(redirect), { flag: 'wx' });
+    }
+  }
 }

@@ -8,6 +8,7 @@ Repository changes are recorded by pull request, newest merge first.
 - Scope theme preferences to the site's base path and exercise the adapter against the frozen hub.
 - Mark adapter output as non-indexable and provide a local site icon without an invented canonical URL.
 - Map configured navigation to admitted Starlight pages, rejecting missing pages and unsupported heading links.
+- Generate validated local redirects with readable fallback links and preserve supported query and fragment behavior.
 - Keep the existing public renderer until the new engine completes its content, distribution and publication requirements.
 
 ### [#69](https://github.com/bijux/bijux-ui/pull/69) — legacy process observations
