@@ -13,7 +13,7 @@ Repository changes are recorded by pull request, newest merge first.
 - Exercise adapter build and verification from an isolated packed installation of the core package.
 - Bind adapter builds to their inputs and verify output against an independent rebuild, rejecting stale or altered sites.
 - Label preview pages with their source, image, build record and disclosed limitations when those identities are supplied.
-- Refuse a full adapter build with unrendered Mermaid diagrams and disclose those diagrams in scoped previews.
+- Render Mermaid experimentally in isolated preview frames, retaining source and rejecting unqualified full builds.
 - Reject missing, out-of-prefix or external HTML image, script, media and stylesheet references, and active embeds.
 - Revalidate source sizes, asset signatures, routes and configuration before staging content for the adapter.
 - Check stylesheet and inline CSS resource references, including escaped syntax and embedded SVG icons.

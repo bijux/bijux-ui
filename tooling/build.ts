@@ -42,4 +42,11 @@ await build({
   minify: true,
   legalComments: 'inline',
 });
+for (const name of ['mermaid-broker', 'mermaid-client']) {
+  await build({
+    entryPoints: [`packages/core/src/browser/${name}.ts`],
+    outfile: `packages/core/dist/browser/${name}-runtime.js`,
+    bundle: true, format: 'iife', platform: 'browser', target: 'es2022', minify: true, legalComments: 'inline',
+  });
+}
 execFileSync(process.execPath, ['tooling/output-integrity.ts'], { stdio: 'inherit' });

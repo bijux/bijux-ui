@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { parse, type DefaultTreeAdapterTypes } from 'parse5';
@@ -28,14 +29,27 @@ interface StarlightInput {
 
 const escapeHtml = (value: string): string => value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;').replaceAll('{', '&#123;').replaceAll('}', '&#125;');
 
-export function countUnrenderedDiagrams(input: StarlightInput): number {
+export function countMermaidDiagrams(input: StarlightInput): number {
   const markdown = new MarkdownIt();
   return input.documents.reduce((total, document) => total + markdown.parse(parseSiteDocument(document.content).body, {})
     .filter((token) => token.type === 'fence' && token.info.trim().split(/\s+/)[0]?.toLowerCase() === 'mermaid').length, 0);
 }
 
+function diagramSources(input: StarlightInput): Record<string, string[]> {
+  const markdown = new MarkdownIt();
+  const result: Record<string, string[]> = Object.create(null) as Record<string, string[]>;
+  for (const document of input.documents) {
+    const sources = markdown.parse(parseSiteDocument(document.content).body, {})
+      .filter((token) => token.type === 'fence' && token.info.trim().split(/\s+/)[0]?.toLowerCase() === 'mermaid')
+      .map((token) => token.content);
+    if (sources.length > 20 || sources.some((source) => source.length > 50_000)) throw new Error(`diagram source exceeds limits: ${document.path}`);
+    if (sources.length) result[documentOutput(document.path).replace(/index\.html$/, '')] = sources;
+  }
+  return result;
+}
+
 function previewBanner(preview: StarlightInput['preview'], diagrams: number): string {
-  const diagramNotice = diagrams ? `<p>${diagrams} Mermaid diagram${diagrams === 1 ? ' is' : 's are'} shown as source and not rendered.</p>` : '';
+  const diagramNotice = diagrams ? `<p>${diagrams} Mermaid diagram${diagrams === 1 ? ' is' : 's are'} shown with experimental isolated rendering; source remains available and rendering may fail.</p>` : '';
   if (!preview) return `<aside data-pagefind-ignore><strong>Bijux UI preview — non-production</strong><p>Local preview; source and image identities are not recorded.</p>${diagramNotice}</aside>`;
   if (!/^[a-f0-9]{40}$/.test(preview.sourceRevision) || !/^sha256:[a-f0-9]{64}$/.test(preview.imageDigest)
       || !Array.isArray(preview.limitations) || !preview.limitations.length || preview.limitations.length > 20
@@ -84,6 +98,7 @@ export function validateStarlightInput(input: StarlightInput): void {
   configuredRedirects(input.redirects, 'redirects');
   publicationScope(input.scope, 'scope');
   previewBanner(input.preview, 0);
+  diagramSources(input);
 }
 
 function sidebar(entries: ConfiguredNavigation[], documents: DocumentSource[]): Record<string, unknown>[] {
@@ -100,6 +115,8 @@ function sidebar(entries: ConfiguredNavigation[], documents: DocumentSource[]): 
 /** Build from already-discovered inputs in a fresh, product-owned staging directory. */
 export async function buildStarlight(input: StarlightInput, staging: string, output: string): Promise<void> {
   validateStarlightInput(input);
+  const diagrams = diagramSources(input);
+  const hasDiagrams = Object.keys(diagrams).length > 0;
   const load = (name: string): Promise<unknown> => import(name);
   const [astro, integration, markdown, raw, sanitize] = await Promise.all([
     load('astro'), load('@astrojs/starlight'), load('@astrojs/markdown-remark'), load('rehype-raw'), load('rehype-sanitize'),
@@ -113,7 +130,7 @@ export async function buildStarlight(input: StarlightInput, staging: string, out
   await writeFile(resolve(publicAssets, 'favicon.svg'), '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#27233a"/><path d="M19 12h17c9 0 14 4 14 11 0 4-2 7-6 9 5 1 8 5 8 10 0 7-6 11-15 11H19zm10 8v9h6c3 0 5-2 5-5s-2-4-5-4zm0 17v9h7c4 0 6-2 6-5s-2-4-6-4z" fill="#fff"/></svg>\n', { flag: 'wx' });
   const components = resolve(root, 'src/components');
   await mkdir(components, { recursive: true });
-  await writeFile(resolve(components, 'Banner.astro'), `${previewBanner(input.preview, countUnrenderedDiagrams(input))}\n`, { flag: 'wx' });
+  await writeFile(resolve(components, 'Banner.astro'), `${previewBanner(input.preview, countMermaidDiagrams(input))}\n`, { flag: 'wx' });
   await writeFile(resolve(components, 'ThemeProvider.astro'), `<script>import './theme.js';</script>\n`, { flag: 'wx' });
   await writeFile(resolve(components, 'ThemeSelect.astro'), `<label>Theme <select data-bijux-theme-key="bijux:theme:${input.basePath}"><option value="auto">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>\n`, { flag: 'wx' });
   await writeFile(resolve(components, 'theme.js'), await readFile(new URL('../../browser/starlight-theme.js', import.meta.url)), { flag: 'wx' });
@@ -136,8 +153,17 @@ export async function buildStarlight(input: StarlightInput, staging: string, out
     base: input.basePath,
     markdown: { processor: markdown.unified({ remarkPlugins: [rewriteDirectoryIndexLinks], rehypePlugins: [raw.default, sanitize.default] }) },
     vite: { environments: { prerender: { resolve: { noExternal: ['@astrojs/starlight'] } } } },
-    integrations: [integration.default({ title: input.title, ...(input.logo ? { logo: { src: `./src/content/docs/${input.logo}`, alt: input.title } } : {}), sidebar: sidebar(input.navigation ?? [], input.documents), head: [{ tag: 'meta', attrs: { name: 'robots', content: 'noindex,nofollow' } }], components: { Banner: './src/components/Banner.astro', ThemeProvider: './src/components/ThemeProvider.astro', ThemeSelect: './src/components/ThemeSelect.astro' } })], logLevel: 'warn',
+    integrations: [integration.default({ title: input.title, ...(input.logo ? { logo: { src: `./src/content/docs/${input.logo}`, alt: input.title } } : {}), sidebar: sidebar(input.navigation ?? [], input.documents), head: [{ tag: 'meta', attrs: { name: 'robots', content: 'noindex,nofollow' } }, ...(hasDiagrams ? [{ tag: 'meta', attrs: { name: 'bijux:base-path', content: input.basePath } }, { tag: 'script', attrs: { src: `${input.basePath}diagram-client.js`, defer: true } }] : [])], components: { Banner: './src/components/Banner.astro', ThemeProvider: './src/components/ThemeProvider.astro', ThemeSelect: './src/components/ThemeSelect.astro' } })], logLevel: 'warn',
   });
+  if (hasDiagrams) {
+    const broker = await readFile(new URL('../../browser/mermaid-broker-runtime.js', import.meta.url));
+    const hash = `sha256-${createHash('sha256').update(broker).digest('base64')}`;
+    const policy = `default-src 'none'; script-src '${hash}'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'`;
+    await writeFile(resolve(output, 'diagram-sources.json'), `${JSON.stringify(diagrams)}\n`, { flag: 'wx' });
+    await writeFile(resolve(output, 'diagram-client.js'), await readFile(new URL('../../browser/mermaid-client-runtime.js', import.meta.url)), { flag: 'wx' });
+    await writeFile(resolve(output, 'diagram-broker.js'), broker, { flag: 'wx' });
+    await writeFile(resolve(output, 'diagram-broker.html'), `<!doctype html><html><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="${policy}"><script src="diagram-broker.js" integrity="${hash}" crossorigin="anonymous" defer></script></head><body></body></html>\n`, { flag: 'wx' });
+  }
   const redirects = configuredRedirects(input.redirects, 'redirects');
   if (redirects.length || input.navigation?.length) {
     const pages = await Promise.all(input.documents.map(async (document) => {
