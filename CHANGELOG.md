@@ -2,6 +2,12 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#67](https://github.com/bijux/bijux-ui/pull/67) — legacy Make diagnostics
+
+- Run two pinned legacy Make checks in isolated process groups.
+- Record blocked, interrupted and failed runs with source and toolchain evidence.
+- Preserve existing artifacts and distinguish focused diagnostics from full qualification.
+
 ### [#66](https://github.com/bijux/bijux-ui/pull/66) — code copy controls
 
 - Add keyboard-accessible copy controls to Markdown code blocks when scripts are available.
