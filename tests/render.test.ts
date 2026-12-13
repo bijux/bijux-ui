@@ -199,6 +199,25 @@ test('compiled inspection preserves heading identities, source lines and Markdow
   assert.ok(document.blocks.some((item) => item.kind === 'code' && item.line === 11 && item.endLine === 13));
 });
 
+test('compiled inspection distinguishes authored HTML resources from Markdown and code', async () => {
+  const project = await fixture();
+  await writeFile(resolve(project, 'docs/index.md'), '---\ntitle: Media\n---\n# Media\n\n[Guide](guide.md) and <a href="inline.md">inline</a>.\n\n<video src="movie.mp4" poster="poster.png" controls>\n<track src="captions.vtt" kind="captions">\n</video>\n\n```html\n<img src="ignored.png">\n```\n');
+  const document = (await inspectProject(project)).documents.find((item) => item.path === 'index.md');
+  assert.ok(document);
+  assert.deepEqual(document.references.map((item) => [item.kind, item.destination, item.line, item.origin]), [
+    ['link', 'guide.md', 6, 'markdown'], ['link', 'inline.md', null, 'html'],
+    ['media', 'movie.mp4', 8, 'html'], ['image', 'poster.png', 8, 'html'], ['caption', 'captions.vtt', 9, 'html'],
+  ]);
+});
+
+test('references in multiline Markdown do not claim an unverified source line', async () => {
+  const project = await fixture();
+  await writeFile(resolve(project, 'docs/index.md'), '# Home\n\nA paragraph with a\n[link](guide.md) on another line.\n');
+  const document = (await inspectProject(project)).documents.find((item) => item.path === 'index.md');
+  assert.ok(document);
+  assert.deepEqual(document.references, [{ kind: 'link', destination: 'guide.md', line: null, origin: 'markdown' }]);
+});
+
 test('inspection records literal legacy exclusions without guessing unsupported patterns', async () => {
   const project = await fixture();
   await mkdir(resolve(project, 'docs/overrides'));
