@@ -409,6 +409,15 @@ test('configured navigation preserves sections and links while leaving unlisted 
   await assert.rejects(planSite(project), /navigation page is missing/);
   await writeFile(resolve(project, 'bijux.toml'), '[docs]\nnavigation = [{ label = "Empty", children = [] }]\n');
   await assert.rejects(planSite(project), /section must contain entries/);
+  await writeFile(resolve(project, 'bijux.toml'), '[docs]\nnavigation = [{ label = "Mixed", page = "index.md", children = [] }]\n');
+  await assert.rejects(planSite(project), /exactly one page or children/);
+  await rm(resolve(project, 'bijux.toml'));
+  await writeFile(resolve(project, 'pyproject.toml'), '[tool.bijux.docs]\nnavigation = [{ label = "Details", page = "guide/index.md#details" }]\n');
+  const pythonPlan = await planSite(project);
+  await rm(resolve(project, 'pyproject.toml'));
+  await writeFile(resolve(project, 'Cargo.toml'), '[package.metadata.bijux.docs]\nnavigation = [{ label = "Details", page = "guide/index.md#details" }]\n');
+  const rustPlan = await planSite(project);
+  assert.deepEqual(pythonPlan.navigation, rustPlan.navigation);
 });
 
 test('a failed replacement attempt preserves output but invalidates its prior success', async () => {
