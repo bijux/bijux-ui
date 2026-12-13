@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { mkdir, mkdtemp, readFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { appendFile, mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { test } from 'node:test';
@@ -9,6 +10,11 @@ type Document = { path: string; output: string; content: string };
 type Build = (input: { title: string; basePath: string; documents: Document[]; images: { path: string; content: Buffer }[]; logo?: string; navigation?: { label: string; page: string }[]; redirects?: { from: string; to: string }[] }, staging: string, output: string) => Promise<void>;
 const moduleUrl = pathToFileURL(resolve('packages/core/dist/rendering/starlight/build.js')).href;
 const { buildStarlight } = await import(moduleUrl) as { buildStarlight: Build };
+const verifiedUrl = pathToFileURL(resolve('packages/core/dist/rendering/starlight/verified.js')).href;
+const { buildVerifiedStarlight, checkVerifiedStarlight } = await import(verifiedUrl) as {
+  buildVerifiedStarlight: (input: Parameters<Build>[0], project: string, output: string) => Promise<void>;
+  checkVerifiedStarlight: (input: Parameters<Build>[0], project: string, output: string) => Promise<void>;
+};
 
 test('builds a sanitized site with real Markdown content and rejects executable source extensions', async () => {
   await mkdir('artifacts/starlight-tests', { recursive: true });
@@ -54,4 +60,31 @@ test('builds a sanitized site with real Markdown content and rejects executable 
   await assert.rejects(buildStarlight(anchor, resolve(root, 'anchored-nav'), resolve(root, 'anchored-site')), /navigation heading is missing/);
   const missingLogo = { ...input, logo: 'assets/missing.png' };
   await assert.rejects(buildStarlight(missingLogo, resolve(root, 'missing-logo'), resolve(root, 'missing-logo-site')), /logo is not an admitted image/);
+});
+
+test('rebuilds and verifies source-bound adapter output and refuses stale artifacts', async () => {
+  await mkdir('artifacts/starlight-tests', { recursive: true });
+  const project = await mkdtemp(resolve('artifacts/starlight-tests/verified-'));
+  const input = { title: 'Verified', basePath: '/pilot/', images: [], documents: [{ path: 'index.md', output: 'index.html', content: '# Verified\n' }] };
+  await buildVerifiedStarlight(input, project, 'artifacts/site');
+  await checkVerifiedStarlight(input, project, 'artifacts/site');
+  const html = resolve(project, 'artifacts/site/index.html');
+  const original = await readFile(html);
+  await appendFile(html, '<p>modified</p>');
+  const receiptPath = resolve(project, 'artifacts/site/build.json');
+  const originalReceipt = await readFile(receiptPath, 'utf8');
+  const forged = JSON.parse(originalReceipt) as { files: { path: string; sha256: string }[] };
+  const entry = forged.files.find((item) => item.path === 'index.html');
+  assert.ok(entry);
+  entry.sha256 = createHash('sha256').update(await readFile(html)).digest('hex');
+  await writeFile(receiptPath, `${JSON.stringify(forged)}\n`);
+  await assert.rejects(checkVerifiedStarlight(input, project, 'artifacts/site'), /stale or modified/);
+  await writeFile(html, original);
+  await writeFile(receiptPath, originalReceipt);
+  const changed = { ...input, documents: [{ ...input.documents[0]!, content: '# Changed\n' }] };
+  await assert.rejects(checkVerifiedStarlight(changed, project, 'artifacts/site'), /stale or modified/);
+  await writeFile(resolve(project, 'artifacts/site/unexpected.txt'), 'unexpected');
+  await assert.rejects(checkVerifiedStarlight(input, project, 'artifacts/site'), /stale or modified/);
+  await assert.rejects(buildVerifiedStarlight(input, project, 'artifacts/site'), /output already exists/);
+  await assert.rejects(checkVerifiedStarlight(input, project, 'artifacts/site'), /stale|failed/);
 });
