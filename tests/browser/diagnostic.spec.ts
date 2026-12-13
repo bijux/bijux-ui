@@ -16,7 +16,7 @@ test.beforeAll(async () => {
   await writeFile(resolve(project, 'docs/guide.md'), '# Guide\n\n[Home](index.md)\n');
   await writeFile(resolve(project, 'docs/diagram.md'), '# Diagram\n\n| One | Two | Three | Four | Five | Six |\n| --- | --- | --- | --- | --- | --- |\n| Supercalifragilisticexpialidocious | Supercalifragilisticexpialidocious | Supercalifragilisticexpialidocious | Supercalifragilisticexpialidocious | Supercalifragilisticexpialidocious | Supercalifragilisticexpialidocious |\n\n```mermaid\nsequenceDiagram\n  participant A\n```\n');
   await writeFile(resolve(project, 'docs/pixel.png'), Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=', 'base64'));
-  await writeFile(resolve(project, 'docs/missing.md'), '!!! note\n    Unsupported\n');
+  await writeFile(resolve(project, 'docs/missing.md'), '!!! note {unsafe}\n    Unsupported\n');
   process_ = spawn(process.execPath, ['packages/cli/dist/index.js', 'preview', '--diagnostic', '--project', project, '--source', 'docs']);
   let errors = '';
   process_.stderr.setEncoding('utf8');

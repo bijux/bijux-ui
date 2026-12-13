@@ -8,6 +8,7 @@ import { admitHtml, hasAuthoredControl, htmlProse } from './safe-html.js';
 import { isAdmittedDiagram } from './diagram-syntax.js';
 import { authoredHtmlReferences } from '../content/html-references.js';
 import { contentSearchText } from '../content/search-text.js';
+import { readingComponents } from './reading-components.js';
 
 function addFootnotes(engine: MarkdownIt): MarkdownIt {
   engine.use(footnote);
@@ -73,14 +74,15 @@ function addReadingLists(engine: MarkdownIt): MarkdownIt {
   return engine;
 }
 
-const markdown = addReadingLists(addFootnotes(new MarkdownIt({ html: false, linkify: false, typographer: false })));
-const inspection = addReadingLists(useTableAlignment(addFootnotes(new MarkdownIt({ html: true }))));
+const markdown = readingComponents(addReadingLists(addFootnotes(new MarkdownIt({ html: false, linkify: false, typographer: false }))));
+const inspection = readingComponents(addReadingLists(useTableAlignment(addFootnotes(new MarkdownIt({ html: true })))));
 export const DIAGRAM_DIAGNOSTIC_MESSAGE = 'diagram exceeds limits or uses unsupported syntax or directives';
 function diagnosticsForTokens(tokens: Token[]): { line: number | null; message: string }[] {
   let diagrams = 0;
   const diagnostics: { line: number | null; message: string }[] = [];
   for (const [index, token] of tokens.entries()) {
     const report = (message: string): void => { diagnostics.push({ line: token.map ? token.map[0] + 1 : null, message }); };
+    if (token.type === 'reading_component_limit') report('reading component nesting exceeds limit');
     if (token.type === 'inline' && tokens[index - 1]?.type === 'paragraph_open') {
       if (/^={3}\s+["']/m.test(token.content)) report('unsupported documentation extension: content tabs');
       if (/^(?:!{3}|\?{3}\+?)\s+[A-Za-z][\w-]*/m.test(token.content)) report('unsupported documentation extension: admonitions');

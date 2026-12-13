@@ -23,6 +23,10 @@ body { margin: 0; }
 main { max-width: 68rem; margin: 0 auto; padding: 2rem 1.25rem; overflow-wrap: anywhere; }
 dt { font-weight: 650; }
 dd { margin-block: 0.25rem 0.75rem; }
+.reading-callout, .reading-tabs { border-inline-start: 0.25rem solid currentColor; padding: 0.25rem 1rem; margin-block: 1rem; }
+.reading-component-title { font-weight: 700; }
+.reading-callout summary, .reading-tabs summary { cursor: pointer; }
+.reading-tabs details + details { border-block-start: 1px solid currentColor; }
 .task-list-container { list-style: none; padding-inline-start: 1.25rem; }
 .task-list-item-label { display: block; position: relative; padding-inline-start: 1.5rem; }
 .task-list-item-checkbox { position: absolute; inset-inline-start: 0; top: 0.4em; margin: 0; accent-color: #0756a5; }

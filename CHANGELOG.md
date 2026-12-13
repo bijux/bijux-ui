@@ -2,6 +2,12 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#64](https://github.com/bijux/bijux-ui/pull/64) — structured reading components
+
+- Render bounded nested callouts and disclosures with local links and searchable text.
+- Present grouped content sections as keyboard-accessible, initially open disclosures.
+- Reject unsupported component syntax and excessive nesting without losing content silently.
+
 ### [#63](https://github.com/bijux/bijux-ui/pull/63) — scoped documentation reinclusions
 
 - Support explicit file reinclusions within excluded documentation trees.
