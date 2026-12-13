@@ -29,7 +29,7 @@ async function paths(project: string, output: string): Promise<{ artifacts: stri
 
 function inputIdentity(input: Input): string {
   return digest(JSON.stringify({ title: input.title, basePath: input.basePath, logo: input.logo ?? null,
-    navigation: input.navigation ?? [], redirects: input.redirects ?? [], scope: input.scope ?? { exclude: [] }, preview: input.preview ?? null,
+    identity: input.identity ?? {}, legacySources: input.legacySources ?? [], navigation: input.navigation ?? [], redirects: input.redirects ?? [], scope: input.scope ?? { exclude: [] }, preview: input.preview ?? null,
     documents: input.documents.map(({ path, output, content }) => ({ path, output, sha256: digest(content) })),
     images: input.images.map(({ path, content }) => ({ path, sha256: digest(content) })) }));
 }

@@ -5,6 +5,7 @@ import { parse, type DefaultTreeAdapterTypes } from 'parse5';
 import MarkdownIt from 'markdown-it';
 import { imageMatches, type DocumentSource, type ImageSource } from '../../content/discovery.js';
 import { configuredNavigation, type ConfiguredNavigation } from '../../configuration/navigation.js';
+import { siteIdentity, type SiteIdentity } from '../../configuration/identity.js';
 import { publicationScope, type PublicationScope } from '../../configuration/scope.js';
 import { configuredRedirects, type ConfiguredRedirect } from '../../configuration/redirects.js';
 import { documentOutput } from '../../navigation/routes.js';
@@ -24,6 +25,8 @@ interface StarlightInput {
   navigation?: ConfiguredNavigation[];
   redirects?: ConfiguredRedirect[];
   scope?: PublicationScope;
+  identity?: SiteIdentity;
+  legacySources?: { path: string; sha256: string }[];
   preview?: { sourceRevision: string; imageDigest: string; workflowUrl: string; limitations: string[] };
 }
 
@@ -97,6 +100,12 @@ export function validateStarlightInput(input: StarlightInput): void {
   configuredNavigation(input.navigation ?? [], 'navigation');
   configuredRedirects(input.redirects, 'redirects');
   publicationScope(input.scope, 'scope');
+  if (input.legacySources !== undefined && (!Array.isArray(input.legacySources) || input.legacySources.length > 11 || input.legacySources.some((source) => !source || typeof source.path !== 'string' || typeof source.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(source.sha256)))) throw new Error('invalid legacy source identities');
+  if (input.identity) {
+    const identity = input.identity;
+    if (Object.keys(identity).some((key) => !['siteUrl', 'description', 'author', 'repositoryUrl', 'repositoryName', 'editPath'].includes(key))) throw new Error('unsupported site identity');
+    siteIdentity({ site_url: identity.siteUrl, description: identity.description, author: identity.author, repository_url: identity.repositoryUrl, repository_name: identity.repositoryName, edit_path: identity.editPath }, input.basePath, 'site identity');
+  }
   previewBanner(input.preview, 0);
   diagramSources(input);
 }
@@ -139,7 +148,10 @@ export async function buildStarlight(input: StarlightInput, staging: string, out
     const { body, metadata } = parseSiteDocument(document.content);
     const target = resolve(docs, document.path);
     await mkdir(dirname(target), { recursive: true });
-    const fields = { ...metadata, title: metadata.title ?? input.title };
+    const repository = input.identity?.repositoryUrl;
+    const editPath = input.identity?.editPath;
+    const editUrl = repository && editPath ? new URL(`${editPath}${document.path}`, repository.replace(/\/?$/, '/')).href : undefined;
+    const fields = { ...metadata, title: metadata.title ?? input.title, ...(editUrl ? { editUrl } : {}) };
     const frontmatter = Object.entries(fields).map(([key, value]) => `${key}: ${JSON.stringify(value)}`).join('\n');
     await writeFile(target, `---\n${frontmatter}\n---\n${body}`, { flag: 'wx' });
   }
@@ -149,11 +161,11 @@ export async function buildStarlight(input: StarlightInput, staging: string, out
     await writeFile(target, image.content, { flag: 'wx' });
   }
   await astro.build({
-    root, configFile: false, outDir: resolve(output), cacheDir: resolve(root, '.cache'),
+    root, configFile: false, outDir: resolve(output), cacheDir: resolve(root, '.cache'), ...(input.identity?.siteUrl ? { site: input.identity.siteUrl } : {}),
     base: input.basePath,
     markdown: { processor: markdown.unified({ remarkPlugins: [rewriteDirectoryIndexLinks], rehypePlugins: [raw.default, sanitize.default] }) },
     vite: { environments: { prerender: { resolve: { noExternal: ['@astrojs/starlight'] } } } },
-    integrations: [integration.default({ title: input.title, ...(input.logo ? { logo: { src: `./src/content/docs/${input.logo}`, alt: input.title } } : {}), sidebar: sidebar(input.navigation ?? [], input.documents), head: [{ tag: 'meta', attrs: { name: 'robots', content: 'noindex,nofollow' } }, ...(hasDiagrams ? [{ tag: 'meta', attrs: { name: 'bijux:base-path', content: input.basePath } }, { tag: 'script', attrs: { src: `${input.basePath}diagram-client.js`, defer: true } }] : [])], components: { Banner: './src/components/Banner.astro', ThemeProvider: './src/components/ThemeProvider.astro', ThemeSelect: './src/components/ThemeSelect.astro' } })], logLevel: 'warn',
+    integrations: [integration.default({ title: input.title, ...(input.identity?.description ? { description: input.identity.description } : {}), ...(input.identity?.repositoryUrl ? { social: [{ icon: 'link', label: input.identity.repositoryName ?? 'Source', href: input.identity.repositoryUrl }] } : {}), ...(input.logo ? { logo: { src: `./src/content/docs/${input.logo}`, alt: input.title } } : {}), sidebar: sidebar(input.navigation ?? [], input.documents), head: [{ tag: 'meta', attrs: { name: 'robots', content: 'noindex,nofollow' } }, ...(input.identity?.author ? [{ tag: 'meta', attrs: { name: 'author', content: input.identity.author } }] : []), ...(hasDiagrams ? [{ tag: 'meta', attrs: { name: 'bijux:base-path', content: input.basePath } }, { tag: 'script', attrs: { src: `${input.basePath}diagram-client.js`, defer: true } }] : [])], components: { Banner: './src/components/Banner.astro', ThemeProvider: './src/components/ThemeProvider.astro', ThemeSelect: './src/components/ThemeSelect.astro' } })], logLevel: 'warn',
   });
   if (hasDiagrams) {
     const broker = await readFile(new URL('../../browser/mermaid-broker-runtime.js', import.meta.url));

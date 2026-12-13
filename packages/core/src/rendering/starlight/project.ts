@@ -9,11 +9,10 @@ type Options = { logo?: string; preview?: Input['preview'] };
 /** Read the ordinary declarative authority and discover its admitted source. */
 async function projectInput(project: string, options: Options): Promise<Input> {
   const settings = await siteSettings(project);
-  if (Object.keys(settings.identity).length || settings.legacySources.length) throw new Error('Starlight source and site identity mapping is not yet available');
   const source = await discoverContent(project, settings.source, settings.scope);
   if (source.videos.length || source.captions.length) throw new Error('Starlight media support is not yet available');
   return { title: settings.title, basePath: settings.basePath, documents: source.documents, images: source.images,
-    navigation: settings.navigation, redirects: settings.redirects, scope: settings.scope,
+    identity: settings.identity, legacySources: settings.legacySources, navigation: settings.navigation, redirects: settings.redirects, scope: settings.scope,
     ...(options.logo === undefined ? {} : { logo: options.logo }), ...(options.preview === undefined ? {} : { preview: options.preview }) };
 }
 

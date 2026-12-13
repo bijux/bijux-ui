@@ -17,7 +17,7 @@ Repository changes are recorded by pull request, newest merge first.
 - Reject missing, out-of-prefix or external HTML image, script, media and stylesheet references, and active embeds.
 - Revalidate source sizes, asset signatures, routes and configuration before staging content for the adapter.
 - Check stylesheet and inline CSS resource references, including escaped syntax and embedded SVG icons.
-- Read native project settings and admitted source through an internal adapter build/check path, rejecting unmapped identity and media.
+- Read native project settings and validated identity and legacy mappings through an internal adapter build/check path; unsupported media remains blocked.
 - Validate generated local links and fragments against the site output before accepting an adapter build.
 - Restrict generated connection hints, forms and redirects to the supported same-base publication behavior.
 - Keep the existing public renderer until the new engine completes its content, distribution and publication requirements.
