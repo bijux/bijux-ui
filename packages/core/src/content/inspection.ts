@@ -5,6 +5,7 @@ import { isAbsolute, posix, relative, resolve, sep } from 'node:path';
 import { siteSettings } from '../configuration/settings.js';
 import { analyzeLegacyConfiguration } from '../configuration/legacy-analysis.js';
 import type { NavigationItem } from '../configuration/legacy-navigation.js';
+import { excludedByScope, legacyExclusions } from '../configuration/scope.js';
 import { compileSiteDocument, DocumentMetadataError } from './compiler.js';
 import type { MarkdownBlock, MarkdownHeading, MarkdownReference } from '../rendering/markdown.js';
 import type { Metadata } from './front-matter.js';
@@ -102,14 +103,8 @@ export async function inspectProject(project: string, source = 'docs'): Promise<
       report('LEGACY_INTENT_UNRESOLVED', issue.origin, `${issue.path}: ${issue.message}`);
     }
     const field = legacy.fields.find((item) => item.path === '/exclude_docs');
-    if (field === undefined) exclusions = [];
-    else if (typeof field.value === 'string') {
-      const patterns = field.value.split(/\r?\n/).map((line) => line.trim()).filter((line) => line && !line.startsWith('#'));
-      if (patterns.every((pattern) => /^\/[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)*\/?$/.test(pattern)
-          && !pattern.split('/').some((part) => part === '.' || part === '..'))) {
-        exclusions = patterns;
-      } else report('EXCLUDE_PATTERN_UNSUPPORTED', field.origin, 'legacy exclusion patterns need explicit interpretation');
-    } else report('EXCLUDE_PATTERN_UNSUPPORTED', field.origin, 'legacy exclusion declaration must be a string');
+    try { exclusions = legacyExclusions(field?.value); }
+    catch (error: unknown) { report('EXCLUDE_PATTERN_UNSUPPORTED', field?.origin ?? '.', error); }
   } catch (error: unknown) {
     let configExists = true;
     try { await lstat(resolve(root, 'mkdocs.yml')); } catch (statError: unknown) {
@@ -120,11 +115,7 @@ export async function inspectProject(project: string, source = 'docs'): Promise<
   }
   report('PUBLICATION_SCOPE_UNRESOLVED', '.', 'complete publication scope has not been established');
   const scope = (path: string): 'legacy-excluded' | 'unresolved' => {
-    for (const pattern of exclusions ?? []) {
-      const target = pattern.slice(1);
-      if (target.endsWith('/') ? path.startsWith(target) : path === target) return 'legacy-excluded';
-    }
-    return 'unresolved';
+    return excludedByScope(exclusions ?? [], path) ? 'legacy-excluded' : 'unresolved';
   };
   for (const name of ['Cargo.toml', 'bijux.toml', 'mkdocs.shared.yml', 'mkdocs.yaml', 'mkdocs.yml', 'package.json', 'pyproject.toml']) {
     const path = resolve(root, name);

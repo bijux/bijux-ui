@@ -3,6 +3,7 @@ import { nativeNavigationIntent } from './legacy-navigation.js';
 import type { ConfiguredNavigation } from './navigation.js';
 import { siteIdentity, type SiteIdentity } from './identity.js';
 import type { Value } from './legacy-analysis.js';
+import { legacyExclusions, type PublicationScope } from './scope.js';
 
 export interface LegacySource { path: string; sha256: string }
 
@@ -10,7 +11,7 @@ const record = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /** Admit only pinned, fully mapped legacy fields whose native values agree. */
-export async function admitLegacyConfiguration(project: string, mapping: unknown, native: { title: string; source: string; basePath: string; navigation: ConfiguredNavigation[]; identity: SiteIdentity }): Promise<LegacySource[]> {
+export async function admitLegacyConfiguration(project: string, mapping: unknown, native: { title: string; source: string; basePath: string; navigation: ConfiguredNavigation[]; identity: SiteIdentity; scope: PublicationScope }): Promise<LegacySource[]> {
   if (!record(mapping) || Object.keys(mapping).some((key) => key !== 'sources' && key !== 'mode') || mapping.mode !== 'native' || !Array.isArray(mapping.sources) || !mapping.sources.length || mapping.sources.length > 11) {
     throw new Error('legacy mapping requires native mode and an ordered list of source identities');
   }
@@ -22,13 +23,14 @@ export async function admitLegacyConfiguration(project: string, mapping: unknown
   });
   const analysis = await analyzeLegacyConfiguration(project);
   if (JSON.stringify(expected) !== JSON.stringify(analysis.sources)) throw new Error('legacy mapping source identities are stale');
-  const supported = ['/site_name', '/docs_dir', '/nav', '/site_url', '/site_description', '/site_author', '/repo_url', '/repo_name', '/edit_uri'];
+  const supported = ['/site_name', '/docs_dir', '/nav', '/site_url', '/site_description', '/site_author', '/repo_url', '/repo_name', '/edit_uri', '/exclude_docs'];
   const unsupported = analysis.fields.filter((field) => !supported.includes(field.path));
   if (unsupported.length) throw new Error(`legacy mapping has unsupported fields: ${unsupported.map((field) => field.path).join(', ')}`);
   const title = analysis.fields.find((field) => field.path === '/site_name')?.value;
   const source = analysis.fields.find((field) => field.path === '/docs_dir')?.value ?? 'docs';
   if (typeof title !== 'string' || title !== native.title || source !== native.source) throw new Error('legacy mapping title or source differs from native settings');
   const field = (name: string): Value | undefined => analysis.fields.find((item) => item.path === name)?.value;
+  if (JSON.stringify(legacyExclusions(field('/exclude_docs'))) !== JSON.stringify(native.scope.exclude)) throw new Error('legacy exclusions differ from native settings');
   const declaredSiteUrl = field('/site_url');
   if (declaredSiteUrl !== undefined) {
     let value: unknown = declaredSiteUrl;

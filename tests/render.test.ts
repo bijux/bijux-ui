@@ -496,6 +496,72 @@ test('configured navigation preserves sections and links while leaving unlisted 
   assert.deepEqual(pythonPlan.navigation, rustPlan.navigation);
 });
 
+test('publication exclusions prevent files and directory contents from reaching outputs and search', async () => {
+  const project = await fixture();
+  await mkdir(resolve(project, 'docs/private'));
+  await mkdir(resolve(project, 'docs/nested'));
+  await writeFile(resolve(project, 'docs/index.md'), '# Home\n');
+  await writeFile(resolve(project, 'docs/private/secret.md'), '# Secret marker\n');
+  await writeFile(resolve(project, 'docs/nested/hidden.md'), '# Nested marker\n');
+  await writeFile(resolve(project, 'docs/notes.md'), '# Notes marker\n');
+  await writeFile(resolve(project, 'docs/hidden.png'), Buffer.from('89504e470d0a1a0a', 'hex'));
+  await writeFile(resolve(project, 'docs/public.md'), '# Public marker\n');
+  await writeFile(resolve(project, 'docs/.draft.md'), '# Hidden marker\n');
+  await symlink('missing', resolve(project, 'docs/private/ignored-link'));
+  const docs = { scope: { exclude: ['/private/', '/nested', '/notes.md', '/hidden.png', '/optional.md'] } };
+  await writeFile(resolve(project, 'package.json'), JSON.stringify({ bijux: { docs } }));
+  const plan = await planSite(project);
+  assert.deepEqual(plan.scope.skipped, [{ path: 'hidden.png', kind: 'file' }, { path: 'nested', kind: 'directory' }, { path: 'notes.md', kind: 'file' }, { path: 'private', kind: 'directory' }]);
+  assert.deepEqual(plan.scope.unobserved, ['/optional.md']);
+  assert.deepEqual(plan.scope.hidden, [{ path: '.draft.md', kind: 'file' }]);
+  assert.deepEqual(plan.pages.map((item) => item.source), ['index.md', 'public.md']);
+  await buildSite(project, 'artifacts/site');
+  await assert.rejects(readFile(resolve(project, 'artifacts/site/private/secret/index.html')), /ENOENT/);
+  await assert.rejects(readFile(resolve(project, 'artifacts/site/hidden.png')), /ENOENT/);
+  const index = await readFile(resolve(project, 'artifacts/site/search-index.json'), 'utf8');
+  assert.match(index, /Public marker/);
+  assert.doesNotMatch(index, /Secret marker|Nested marker|Notes marker|Hidden marker/);
+  await writeFile(resolve(project, 'docs/private/secret.md'), '# Changed but excluded\n');
+  await checkSite(project, 'artifacts/site');
+  await writeFile(resolve(project, 'docs/index.md'), '# Home\n\n[Secret](private/secret.md)\n');
+  await assert.rejects(planSite(project), /missing or unsupported local page/);
+  docs.scope.exclude = ['/*.md'];
+  await writeFile(resolve(project, 'package.json'), JSON.stringify({ bijux: { docs } }));
+  await assert.rejects(planSite(project), /literal root-anchored paths/);
+});
+
+test('strict planning refuses unclassified source files unless explicitly excluded', async () => {
+  const project = await fixture();
+  await writeFile(resolve(project, 'docs/unclassified.bin'), 'unknown');
+  await assert.rejects(planSite(project), /unsupported documentation input: unclassified\.bin/);
+  await assert.rejects(buildSite(project, 'artifacts/site'), /unsupported documentation input: unclassified\.bin/);
+  await writeFile(resolve(project, 'bijux.toml'), '[docs.scope]\nexclude = ["/unclassified.bin"]\n');
+  const plan = await planSite(project);
+  assert.deepEqual(plan.scope.skipped, [{ path: 'unclassified.bin', kind: 'file' }]);
+  await buildSite(project, 'artifacts/site');
+  await assert.rejects(readFile(resolve(project, 'artifacts/site/unclassified.bin')), /ENOENT/);
+});
+
+test('legacy exclusions require an exact supported native scope', async () => {
+  const project = await fixture();
+  await writeFile(resolve(project, 'docs/notes.md'), '# Hidden\n');
+  const legacy = 'site_name: Mapped\nexclude_docs: |\n  # Local files\n  /notes.md\n';
+  await writeFile(resolve(project, 'mkdocs.yml'), legacy);
+  const docs = { title: 'Mapped', scope: { exclude: ['/notes.md'] }, legacy: { mode: 'native', sources: [{ path: 'mkdocs.yml', sha256: createHash('sha256').update(legacy).digest('hex') }] } };
+  const save = async (): Promise<void> => { await writeFile(resolve(project, 'package.json'), JSON.stringify({ bijux: { docs } })); };
+  await save();
+  assert.deepEqual((await analyzeLegacyConfiguration(project)).proposal.scope, { exclude: ['/notes.md'] });
+  assert.deepEqual((await planSite(project)).scope.skipped, [{ path: 'notes.md', kind: 'file' }]);
+  docs.scope.exclude = [];
+  await save();
+  await assert.rejects(planSite(project), /legacy exclusions differ/);
+  const unsupported = 'site_name: Mapped\nexclude_docs: |\n  /private/\n  !/private/public.md\n';
+  await writeFile(resolve(project, 'mkdocs.yml'), unsupported);
+  docs.legacy.sources[0]!.sha256 = createHash('sha256').update(unsupported).digest('hex');
+  await save();
+  await assert.rejects(planSite(project), /literal root-anchored paths/);
+});
+
 test('site identity produces canonical and source links with validated subpaths', async () => {
   const project = await fixture();
   await mkdir(resolve(project, 'docs/guide'));
