@@ -1,8 +1,10 @@
 import MarkdownIt from 'markdown-it';
 import type Token from 'markdown-it/lib/token.mjs';
 import footnote from 'markdown-it-footnote';
+import definitionLists from 'markdown-it-deflist';
+import { tasklist } from '@mdit/plugin-tasklist';
 import GithubSlugger from 'github-slugger';
-import { admitHtml, htmlProse } from './safe-html.js';
+import { admitHtml, hasAuthoredControl, htmlProse } from './safe-html.js';
 import { isAdmittedDiagram } from './diagram-syntax.js';
 import { authoredHtmlReferences } from '../content/html-references.js';
 import { contentSearchText } from '../content/search-text.js';
@@ -49,8 +51,30 @@ function useTableAlignment(engine: MarkdownIt): MarkdownIt {
   return engine;
 }
 
-const markdown = addFootnotes(new MarkdownIt({ html: false, linkify: false, typographer: false }));
-const inspection = useTableAlignment(addFootnotes(new MarkdownIt({ html: true })));
+function addReadingLists(engine: MarkdownIt): MarkdownIt {
+  engine.use(definitionLists).use(tasklist, { disabled: true, label: true });
+  engine.core.ruler.after('task_list', 'task_labels', (state) => {
+    for (const token of state.tokens) {
+      const children = token.children;
+      if (!children) continue;
+      for (let index = 0; index + 1 < children.length; index += 1) {
+        const input = children[index];
+        const label = children[index + 1];
+        if (input?.type !== 'checkbox_input' || label?.type !== 'label_open') continue;
+        const id = input.attrIndex('id');
+        const target = label.attrIndex('for');
+        if (id >= 0) input.attrs?.splice(id, 1);
+        if (target >= 0) label.attrs?.splice(target, 1);
+        children[index] = label;
+        children[index + 1] = input;
+      }
+    }
+  });
+  return engine;
+}
+
+const markdown = addReadingLists(addFootnotes(new MarkdownIt({ html: false, linkify: false, typographer: false })));
+const inspection = addReadingLists(useTableAlignment(addFootnotes(new MarkdownIt({ html: true }))));
 export const DIAGRAM_DIAGNOSTIC_MESSAGE = 'diagram exceeds limits or uses unsupported syntax or directives';
 function diagnosticsForTokens(tokens: Token[]): { line: number | null; message: string }[] {
   let diagrams = 0;
@@ -62,12 +86,16 @@ function diagnosticsForTokens(tokens: Token[]): { line: number | null; message: 
       if (/^(?:!{3}|\?{3}\+?)\s+[A-Za-z][\w-]*/m.test(token.content)) report('unsupported documentation extension: admonitions');
     }
     if (token.type === 'html_block') {
+      if (hasAuthoredControl(token.content)) report('authored form controls are not supported');
       const prose = htmlProse(token.content);
       const inline = markdown.parseInline(prose.text, {});
       const markdownSyntax = new Set(['strong_open', 'em_open', 's_open', 'code_inline', 'link_open', 'image']);
       if (prose.markdownAttribute || inline.some((item) => item.children?.some((child) => markdownSyntax.has(child.type)))) {
         report('Markdown inside HTML blocks is not yet supported');
       }
+    }
+    if (token.children?.some((child) => child.type === 'html_inline' && hasAuthoredControl(child.content))) {
+      report('authored form controls are not supported');
     }
     if (isDiagram(token.type, token.info)) {
       diagrams += 1;

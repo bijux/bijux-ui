@@ -5,6 +5,8 @@ import { createHash } from 'node:crypto';
 import { mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises';
 import { relative, resolve } from 'node:path';
 import { test } from 'node:test';
+import MarkdownIt from 'markdown-it';
+import { tasklist } from '@mdit/plugin-tasklist';
 import { analyzeLegacyConfiguration, buildSite, checkSite, diagnosticPreview, inspectProject, planSite, renderMarkdown } from '@bijux/ui-core';
 
 test('renders Markdown and escapes raw HTML', () => {
@@ -12,6 +14,43 @@ test('renders Markdown and escapes raw HTML', () => {
   assert.match(result, /<h1 id="hello">Hello<\/h1>/);
   assert.match(result, /&lt;script&gt;/);
   assert.doesNotMatch(result, /<script>/);
+});
+
+test('definition and read-only task lists participate in site checks and search', async () => {
+  const project = await fixture();
+  await writeFile(resolve(project, 'docs/index.md'), '# Lists\n\nSource\n: Definition with **important** [guide](guide.md).\n\n- [x] Finished\n- [ ] Remaining\n  - [x] Nested\n\n```text\n- [x] literal\n```\n');
+  await writeFile(resolve(project, 'docs/guide.md'), '# Guide\n');
+  await buildSite(project, 'artifacts/site');
+  await checkSite(project, 'artifacts/site');
+  const page = await readFile(resolve(project, 'artifacts/site/index.html'), 'utf8');
+  assert.match(page, /<dl>\s*<dt>Source<\/dt>\s*<dd>Definition with/);
+  assert.match(page, /<label[^>]*><input(?=[^>]*checked)(?=[^>]*disabled)(?=[^>]*type="checkbox")[^>]*> Finished<\/label>/);
+  assert.match(page, /<label[^>]*><input(?=[^>]*disabled)(?=[^>]*type="checkbox")[^>]*> Remaining<\/label>/);
+  assert.match(page, /<label[^>]*><input(?=[^>]*checked)(?=[^>]*disabled)[^>]*> Nested<\/label>/);
+  assert.match(page, /- \[x\] literal/);
+  assert.doesNotMatch(page, /task-item-\d+/);
+  const search = await readFile(resolve(project, 'artifacts/site/search-index.json'), 'utf8');
+  assert.match(search, /Definition with important guide/);
+  assert.match(search, /Finished Remaining/);
+  const report = await inspectProject(project);
+  assert.ok(report.references.some((item) => item.source === 'index.md' && item.target === 'guide.md' && item.status === 'present'));
+});
+
+test('authored inputs remain unsupported even though generated task checkboxes are inert', async () => {
+  const project = await fixture();
+  for (const input of ['<input type="text">', '<input type="checkbox">', '<input type="checkbox" disabled>', '<input type="checkbox" disabled onclick="alert(1)">', '<input type="checkbox" disabled name="secret">', 'Inline <input type="checkbox" disabled> text']) {
+    await writeFile(resolve(project, 'docs/index.md'), `# Input\n\n${input}\n`);
+    await assert.rejects(buildSite(project, 'artifacts/site'), /authored form controls are not supported/);
+  }
+});
+
+test('task-list settings are isolated from other Markdown engines', () => {
+  const other = new MarkdownIt().use(tasklist, { disabled: false, label: false });
+  assert.doesNotMatch(other.render('- [x] Other\n'), /disabled/);
+  const html = renderMarkdown('- [x] Finished\n');
+  assert.match(html, /<input(?=[^>]*disabled)[^>]*>/);
+  assert.match(html, /<label[^>]*><input/);
+  assert.doesNotMatch(html, /task-item-\d+/);
 });
 
 test('does not render a javascript link', () => {

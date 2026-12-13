@@ -20,7 +20,7 @@ test.beforeAll(async () => {
   await writeFile(resolve(project, 'docs/images/dot.png'), Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64'));
   await writeFile(resolve(project, 'docs/images/demo.mp4'), Buffer.from('000000186674797069736f6d0000000069736f6d69736f32', 'hex'));
   await writeFile(resolve(project, 'docs/images/demo.vtt'), 'WEBVTT\n\n00:00:00.000 --> 00:00:01.000\nHello.\n');
-  await writeFile(resolve(project, 'docs/index.md'), '# Example\n\n[Jump](#details)\n\n[Guide](/preview/guide/#section)\n\n![Dot](/preview/images/dot.png)\n\n## Details\n\n```\n' + 'x'.repeat(200) + '\n```\n\n```html\n<script>example & more</script>\n```\n');
+  await writeFile(resolve(project, 'docs/index.md'), '# Example\n\n[Jump](#details)\n\n[Guide](/preview/guide/#section)\n\n![Dot](/preview/images/dot.png)\n\n## Details\n\nInput documents\n: The original documents.\n\n- [x] Finished\n- [ ] Remaining\n- [ ] Read [section details](/preview/guide/#section)\n\n```\n' + 'x'.repeat(200) + '\n```\n\n```html\n<script>example & more</script>\n```\n');
   await writeFile(resolve(project, 'docs/guide/index.md'), '# Guide\n\n## Section\n\n[Home](../index.md)\n\n```mermaid\nflowchart LR\nA --> B\n```\n\n```mermaid\nflowchart LR\nSource["source release"]\nSource --> Capture["captured identity"]\nCapture -. "trace backward" .-> Source\n```\n\n```mermaid\nflowchart LR\nContext["pollen and aDNA"] -. interpreted separately .-> Point[Nordic evidens]\nPoint --> Needed{"Ready?"}\nNeeded -->|yes| Region[RAÄ Sweden + evidence from northern monitoring]\n```\n\n```mermaid\nflowchart LR\nA["makes/packages/<package>.mk"] --> B["source/<target> with additional words"]\n```\n\n```mermaid\nflowchart LR\nA["literal/<script>"] --> B\n```\n\n```mermaid\nflowchart TB\nsubgraph Outer["data/ — governing evidence state"]\nsubgraph Inner[Nested group]\nA[Human samples]\nend\nend\nOuter --> B[Scope]\n```\n');
   const untrusted = '<pre><code class="language-mermaid">flowchart LR\nX --&gt; Y\nclick X "https://example.invalid"</code></pre>\n\n';
   const overLimit = '<pre><code class="language-mermaid">flowchart LR\nL --&gt; R</code></pre>\n';
@@ -59,6 +59,27 @@ test('keyboard users can skip to the main content', async ({ page }, testInfo) =
   await page.keyboard.press('Enter');
   await expect(page.locator('main')).toBeFocused();
   await expect(page.getByRole('heading', { name: 'Example' })).toBeVisible();
+});
+
+test('definition and task lists remain readable without JavaScript', async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
+  try {
+    const page = await context.newPage();
+    await page.goto(pageUrl);
+    await expect(page.locator('dt', { hasText: 'Input documents' })).toBeVisible();
+    await expect(page.locator('dd', { hasText: 'The original documents.' })).toBeVisible();
+    const finished = page.getByRole('checkbox', { name: 'Finished' });
+    const remaining = page.getByRole('checkbox', { name: 'Remaining' });
+    await expect(finished).toBeDisabled();
+    await expect(finished).toBeChecked();
+    await expect(remaining).toBeDisabled();
+    await expect(remaining).not.toBeChecked();
+    await expect(page.getByRole('checkbox', { name: 'Read section details' })).toBeDisabled();
+    await page.getByRole('link', { name: 'section details' }).click();
+    await expect(page.getByRole('heading', { name: 'Section' })).toBeVisible();
+  } finally {
+    await context.close();
+  }
 });
 
 test('narrow layouts keep long code inside the viewport', async ({ page }) => {
