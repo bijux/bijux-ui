@@ -452,7 +452,7 @@ test('inspection records literal legacy exclusions without guessing unsupported 
   assert.ok(known.diagnostics.some((item) => item.code === 'NAVIGATION_EXCLUDED'));
   assert.ok(!known.diagnostics.some((item) => item.code === 'INPUT_UNRESOLVED' && item.path === 'overrides/template.html'));
   assert.ok(known.diagnostics.some((item) => item.code === 'PUBLICATION_SCOPE_UNRESOLVED'));
-  await writeFile(resolve(project, 'mkdocs.yml'), 'exclude_docs: |\n  /overrides/\n  !/overrides/template.html\n');
+  await writeFile(resolve(project, 'mkdocs.yml'), 'exclude_docs: |\n  /overrides/\n  !/overrides/**\n');
   const unknown = await inspectProject(project);
   assert.equal(unknown.inputs.find((item) => item.path === 'overrides/template.html')?.scope, 'unresolved');
   assert.ok(unknown.diagnostics.some((item) => item.code === 'EXCLUDE_PATTERN_UNSUPPORTED'));
@@ -777,6 +777,53 @@ test('strict planning refuses unclassified source files unless explicitly exclud
   await assert.rejects(readFile(resolve(project, 'artifacts/site/unclassified.bin')), /ENOENT/);
 });
 
+test('ordered publication scope reintroduces only declared files inside excluded trees', async () => {
+  const project = await fixture();
+  await mkdir(resolve(project, 'docs/private/nested'), { recursive: true });
+  await writeFile(resolve(project, 'docs/private/nested/public.md'), '# Public exception\n');
+  await writeFile(resolve(project, 'docs/private/nested/secret.md'), '# Hidden secret\n');
+  await writeFile(resolve(project, 'docs/private/unknown.bin'), 'hidden input');
+  await symlink('missing', resolve(project, 'docs/private/skipped-link'));
+  const legacy = 'site_name: Scoped\nexclude_docs: |\n  /private/**\n  !/private/nested/public.md\n  !/private/missing.md\n';
+  const rules = ['/private/**', '!/private/nested/public.md', '!/private/missing.md'];
+  await writeFile(resolve(project, 'mkdocs.yml'), legacy);
+  const docs = { title: 'Scoped', scope: { exclude: rules }, legacy: { mode: 'native', sources: [{ path: 'mkdocs.yml', sha256: createHash('sha256').update(legacy).digest('hex') }] } };
+  const save = async (): Promise<void> => { await writeFile(resolve(project, 'package.json'), JSON.stringify({ bijux: { docs } })); };
+  await save();
+  const inspection = await inspectProject(project);
+  assert.equal(inspection.inputs.find((item) => item.path === 'private/nested/public.md')?.scope, 'unresolved');
+  assert.equal(inspection.inputs.find((item) => item.path === 'private/nested/secret.md')?.scope, 'legacy-excluded');
+  const plan = await planSite(project);
+  assert.ok(plan.pages.some((item) => item.source === 'private/nested/public.md'));
+  assert.ok(!plan.pages.some((item) => item.source === 'private/nested/secret.md'));
+  assert.ok(plan.scope.unobserved.includes('!/private/missing.md'));
+  assert.ok(!plan.scope.unobserved.includes('!/private/nested/public.md'));
+  await buildSite(project, 'artifacts/site');
+  const search = await readFile(resolve(project, 'artifacts/site/search-index.json'), 'utf8');
+  assert.match(search, /Public exception/);
+  assert.doesNotMatch(search, /Hidden secret/);
+  await assert.rejects(readFile(resolve(project, 'artifacts/site/private/nested/secret/index.html')), /ENOENT/);
+  await checkSite(project, 'artifacts/site');
+  await writeFile(resolve(project, 'docs/private/nested/secret.md'), '# Changed secret\n');
+  await checkSite(project, 'artifacts/site');
+  await writeFile(resolve(project, 'docs/private/nested/public.md'), '# Changed exception\n');
+  await assert.rejects(checkSite(project, 'artifacts/site'), /stale or modified/);
+  const reordered = { ...docs, scope: { exclude: ['/private/**', '!/private/nested/public.md', '/private/'] } };
+  await writeFile(resolve(project, 'package.json'), JSON.stringify({ bijux: { docs: reordered } }));
+  await assert.rejects(planSite(project), /cannot exclude a reincluded file/);
+});
+
+test('reintroduced paths do not permit symbolic links or unclassified files', async () => {
+  const project = await fixture();
+  await mkdir(resolve(project, 'docs/private'));
+  await symlink('../index.md', resolve(project, 'docs/private/link.md'));
+  await writeFile(resolve(project, 'bijux.toml'), '[docs.scope]\nexclude = ["/private/**", "!/private/link.md"]\n');
+  await assert.rejects(planSite(project), /symlink in documentation source/);
+  await writeFile(resolve(project, 'docs/private/data.bin'), 'content');
+  await writeFile(resolve(project, 'bijux.toml'), '[docs.scope]\nexclude = ["/private/**", "!/private/data.bin"]\n');
+  await assert.rejects(planSite(project), /unsupported documentation input/);
+});
+
 test('legacy exclusions require an exact supported native scope', async () => {
   const project = await fixture();
   await writeFile(resolve(project, 'docs/notes.md'), '# Hidden\n');
@@ -790,7 +837,7 @@ test('legacy exclusions require an exact supported native scope', async () => {
   docs.scope.exclude = [];
   await save();
   await assert.rejects(planSite(project), /legacy exclusions differ/);
-  const unsupported = 'site_name: Mapped\nexclude_docs: |\n  /private/\n  !/private/public.md\n';
+  const unsupported = 'site_name: Mapped\nexclude_docs: |\n  /private/\n  !/private/**\n';
   await writeFile(resolve(project, 'mkdocs.yml'), unsupported);
   docs.legacy.sources[0]!.sha256 = createHash('sha256').update(unsupported).digest('hex');
   await save();

@@ -1,7 +1,7 @@
 import { lstat, readFile, readdir, realpath } from 'node:fs/promises';
 import { isAbsolute, relative, resolve, sep } from 'node:path';
 import { posix } from 'node:path';
-import { excludedByScope, type PublicationScope } from '../configuration/scope.js';
+import { containsReincludedFile, excludedByScope, type PublicationScope } from '../configuration/scope.js';
 import { documentOutput } from '../navigation/routes.js';
 
 export interface DocumentSource {
@@ -68,7 +68,7 @@ export async function discoverContent(project: string, directory: string, scope:
     for (const entry of entries) {
       const path = prefix ? `${prefix}/${entry.name}` : entry.name;
       const file = resolve(parent, entry.name);
-      if (excludedByScope(scope.exclude, path, entry.isDirectory())) {
+      if (excludedByScope(scope.exclude, path, entry.isDirectory()) && !(entry.isDirectory() && containsReincludedFile(scope.exclude, path))) {
         excluded.push({ path, kind: entry.isDirectory() ? 'directory' : entry.isFile() ? 'file' : entry.isSymbolicLink() ? 'symlink' : 'other' });
         continue;
       }
