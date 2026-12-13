@@ -3,7 +3,7 @@ import { lstat, mkdir, mkdtemp, readFile, readdir, realpath, writeFile } from 'n
 import { dirname, isAbsolute, relative, resolve, sep } from 'node:path';
 import { beginBuild, isReservedOutput, successfulBuild } from '../../verification/build-state.js';
 import { rendererIdentity } from '../../verification/renderer-identity.js';
-import { buildStarlight, countUnrenderedDiagrams } from './build.js';
+import { buildStarlight, countUnrenderedDiagrams, validateStarlightInput } from './build.js';
 
 type Input = Parameters<typeof buildStarlight>[0];
 const digest = (value: string | Uint8Array): string => createHash('sha256').update(value).digest('hex');
@@ -58,6 +58,7 @@ export async function buildVerifiedStarlight(input: Input, project: string, outp
     try { await lstat(target); throw new Error('output already exists'); } catch (error: unknown) {
       if (!(error instanceof Error && 'code' in error && error.code === 'ENOENT')) throw error;
     }
+    validateStarlightInput(input);
     const before = inputIdentity(input);
     if (!input.preview && countUnrenderedDiagrams(input)) throw new Error('full build cannot admit unrendered Mermaid diagrams');
     const staging = await mkdtemp(resolve(work, 'build-'));
@@ -73,6 +74,7 @@ export async function checkVerifiedStarlight(input: Input, project: string, outp
   const { artifacts, target, work } = await paths(project, output);
   const attempt = await successfulBuild(artifacts, target);
   if (!(await lstat(target)).isDirectory() || await realpath(target) !== target) throw new Error('site must be a real directory');
+  validateStarlightInput(input);
   const before = inputIdentity(input);
   if (!input.preview && countUnrenderedDiagrams(input)) throw new Error('full build cannot admit unrendered Mermaid diagrams');
   const fresh = await mkdtemp(resolve(work, 'check-'));

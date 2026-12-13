@@ -89,6 +89,26 @@ test('rejects external, missing and active resources in generated HTML', async (
   await assert.rejects(validateSiteResources(root, '/pilot/'), /site contains symlink/);
 });
 
+test('rejects oversized inputs and ambiguous or forged routes before staging', async () => {
+  await mkdir('artifacts/starlight-tests', { recursive: true });
+  const root = await mkdtemp(resolve('artifacts/starlight-tests/input-'));
+  const home = { path: 'index.md', output: 'index.html', content: '# Home\n' };
+  const input = { title: 'Example', basePath: '/pilot/', documents: [home], images: [] };
+  const invalid = [
+    { value: { ...input, documents: [{ ...home, output: '../outside' }] }, error: /output does not match/ },
+    { value: { ...input, documents: [home, { path: 'guide.md', output: 'guide/index.html', content: '# Guide' }, { path: 'guide/index.md', output: 'guide/index.html', content: '# Guide' }] }, error: /duplicate documentation route/ },
+    { value: { ...input, documents: [{ ...home, content: 'x'.repeat(1_048_577) }] }, error: /exceeds size/ },
+    { value: { ...input, images: [{ path: '.hidden/logo.png', content: Buffer.alloc(8) }] }, error: /unsupported Starlight image path/ },
+    { value: { ...input, documents: [{ ...home, path: `${'nested/'.repeat(21)}index.md` }] }, error: /unsupported Starlight document path/ },
+    { value: { ...input, documents: [] }, error: /source must contain index/ },
+  ];
+  for (const [index, item] of invalid.entries()) {
+    const stage = resolve(root, `stage-${index}`);
+    await assert.rejects(buildStarlight(item.value, stage, resolve(root, `site-${index}`)), item.error);
+    await assert.rejects(readFile(resolve(stage, 'src/content.config.ts')), /ENOENT/);
+  }
+});
+
 test('rebuilds and verifies source-bound adapter output and refuses stale artifacts', async () => {
   await mkdir('artifacts/starlight-tests', { recursive: true });
   const project = await mkdtemp(resolve('artifacts/starlight-tests/verified-'));

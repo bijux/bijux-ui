@@ -3,8 +3,8 @@ import { dirname, resolve } from 'node:path';
 import { parse, type DefaultTreeAdapterTypes } from 'parse5';
 import MarkdownIt from 'markdown-it';
 import { imageMatches, type DocumentSource, type ImageSource } from '../../content/discovery.js';
-import type { ConfiguredNavigation } from '../../configuration/navigation.js';
-import type { PublicationScope } from '../../configuration/scope.js';
+import { configuredNavigation, type ConfiguredNavigation } from '../../configuration/navigation.js';
+import { publicationScope, type PublicationScope } from '../../configuration/scope.js';
 import { configuredRedirects, type ConfiguredRedirect } from '../../configuration/redirects.js';
 import { documentOutput } from '../../navigation/routes.js';
 import { planRedirects, renderRedirect } from '../../navigation/redirects.js';
@@ -41,8 +41,48 @@ function previewBanner(preview: StarlightInput['preview'], diagrams: number): st
       || preview.limitations.some((item) => typeof item !== 'string' || !item.trim() || item.length > 1000 || /[\u0000-\u001f\u007f]/.test(item))) throw new Error('invalid preview identity or limitations');
   let workflow: URL;
   try { workflow = new URL(preview.workflowUrl); } catch { throw new Error('invalid preview workflow URL'); }
-  if (workflow.protocol !== 'https:' || workflow.hostname !== 'github.com' || workflow.username || workflow.password || workflow.search || workflow.hash) throw new Error('invalid preview workflow URL');
+  if (workflow.protocol !== 'https:' || workflow.hostname !== 'github.com' || workflow.port || workflow.username || workflow.password || workflow.search || workflow.hash) throw new Error('invalid preview workflow URL');
   return `<aside data-pagefind-ignore><strong>Bijux UI preview — non-production</strong><p>Source <code>${preview.sourceRevision}</code>; image <code>${preview.imageDigest}</code>. <a href="${escapeHtml(workflow.href)}">Build record</a></p><p>Known limitations: ${preview.limitations.map(escapeHtml).join('; ')}</p>${diagramNotice}</aside>`;
+}
+
+/** Recheck discovery invariants before any untrusted content reaches the framework. */
+export function validateStarlightInput(input: StarlightInput): void {
+  if (typeof input.title !== 'string' || !input.title.trim() || input.title.length > 200 || /[\u0000-\u001f\u007f]/.test(input.title)) throw new Error('invalid site title');
+  if (typeof input.basePath !== 'string' || input.basePath.length > 1024 || !/^\/(?:[A-Za-z0-9._~-]+\/)*$/.test(input.basePath)
+      || input.basePath.split('/').some((part) => part === '.' || part === '..')) throw new Error('invalid site base path');
+  if (!Array.isArray(input.documents) || input.documents.length > 1000 || !Array.isArray(input.images) || input.images.length > 1000) throw new Error('documentation source exceeds size or page limit');
+  let documentBytes = 0;
+  let imageBytes = 0;
+  const outputs = new Set<string>();
+  for (const document of input.documents) {
+    if (typeof document.path !== 'string' || document.path.length > 1024 || document.path.split('/').length > 21
+        || !/^[A-Za-z0-9_-]+(?:\/[A-Za-z0-9_-]+)*\.md$/.test(document.path)) throw new Error('unsupported Starlight document path');
+    if (typeof document.content !== 'string') throw new Error(`invalid document content: ${document.path}`);
+    const size = Buffer.byteLength(document.content, 'utf8');
+    documentBytes += size;
+    if (size > 1_048_576 || documentBytes > 20_971_520) throw new Error('documentation source exceeds size or page limit');
+    const output = documentOutput(document.path);
+    if (document.output !== output) throw new Error(`document output does not match its route: ${document.path}`);
+    if (outputs.has(output.toLowerCase())) throw new Error(`duplicate documentation route: ${output}`);
+    outputs.add(output.toLowerCase());
+    parseSiteDocument(document.content);
+  }
+  if (!input.documents.some((document) => document.path === 'index.md')) throw new Error('source must contain index.md');
+  for (const image of input.images) {
+    if (typeof image.path !== 'string' || image.path.length > 1024 || image.path.split('/').length > 21 || !/^[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)*\.(?:png|jpe?g|gif|webp)$/i.test(image.path)
+        || image.path.split('/').some((part) => part === '.' || part === '..' || part.startsWith('.'))) throw new Error('unsupported Starlight image path');
+    if (!Buffer.isBuffer(image.content)) throw new Error(`invalid image content: ${image.path}`);
+    imageBytes += image.content.length;
+    if (image.content.length > 10_485_760 || imageBytes > 52_428_800) throw new Error('documentation images exceed size or count limit');
+    if (!imageMatches(image.path, image.content)) throw new Error(`image signature does not match extension: ${image.path}`);
+    if (outputs.has(image.path.toLowerCase())) throw new Error(`duplicate documentation output: ${image.path}`);
+    outputs.add(image.path.toLowerCase());
+  }
+  if (input.logo && !input.images.some((image) => image.path === input.logo)) throw new Error('configured logo is not an admitted image');
+  configuredNavigation(input.navigation ?? [], 'navigation');
+  configuredRedirects(input.redirects, 'redirects');
+  publicationScope(input.scope, 'scope');
+  previewBanner(input.preview, 0);
 }
 
 function sidebar(entries: ConfiguredNavigation[], documents: DocumentSource[]): Record<string, unknown>[] {
@@ -58,7 +98,7 @@ function sidebar(entries: ConfiguredNavigation[], documents: DocumentSource[]): 
 
 /** Build from already-discovered inputs in a fresh, product-owned staging directory. */
 export async function buildStarlight(input: StarlightInput, staging: string, output: string): Promise<void> {
-  if (!/^\/(?:[A-Za-z0-9._~-]+\/)*$/.test(input.basePath) || input.basePath.split('/').some((part) => part === '.' || part === '..')) throw new Error('invalid site base path');
+  validateStarlightInput(input);
   const load = (name: string): Promise<unknown> => import(name);
   const [astro, integration, markdown, raw, sanitize] = await Promise.all([
     load('astro'), load('@astrojs/starlight'), load('@astrojs/markdown-remark'), load('rehype-raw'), load('rehype-sanitize'),
@@ -78,7 +118,6 @@ export async function buildStarlight(input: StarlightInput, staging: string, out
   await writeFile(resolve(components, 'theme.js'), await readFile(new URL('../../browser/starlight-theme.js', import.meta.url)), { flag: 'wx' });
   await writeFile(resolve(root, 'src/content.config.ts'), `import { defineCollection, z } from 'astro:content';\nimport { docsLoader } from '@astrojs/starlight/loaders';\nimport { docsSchema } from '@astrojs/starlight/schema';\nexport const collections = { docs: defineCollection({ loader: docsLoader(), schema: docsSchema({ extend: z.object({ audience: z.string().optional(), type: z.string().optional(), status: z.string().optional(), owner: z.string().optional(), last_reviewed: z.string().optional(), review_scope: z.string().optional() }) }) }) };\n`, { flag: 'wx' });
   for (const document of input.documents) {
-    if (!/^[A-Za-z0-9_-]+(?:\/[A-Za-z0-9_-]+)*\.md$/.test(document.path)) throw new Error('unsupported Starlight document path');
     const { body, metadata } = parseSiteDocument(document.content);
     const target = resolve(docs, document.path);
     await mkdir(dirname(target), { recursive: true });
@@ -87,13 +126,10 @@ export async function buildStarlight(input: StarlightInput, staging: string, out
     await writeFile(target, `---\n${frontmatter}\n---\n${body}`, { flag: 'wx' });
   }
   for (const image of input.images) {
-    if (!/^[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)*\.(?:png|jpe?g|gif|webp)$/i.test(image.path) || image.path.split('/').some((part) => part === '.' || part === '..')) throw new Error('unsupported Starlight image path');
-    if (!imageMatches(image.path, image.content)) throw new Error(`image signature does not match extension: ${image.path}`);
     const target = resolve(docs, image.path);
     await mkdir(dirname(target), { recursive: true });
     await writeFile(target, image.content, { flag: 'wx' });
   }
-  if (input.logo && !input.images.some((image) => image.path === input.logo)) throw new Error('configured logo is not an admitted image');
   await astro.build({
     root, configFile: false, outDir: resolve(output), cacheDir: resolve(root, '.cache'),
     base: input.basePath,
