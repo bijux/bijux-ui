@@ -2,6 +2,12 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#69](https://github.com/bijux/bijux-ui/pull/69) — legacy process observations
+
+- Sample the isolated legacy test process group while each case runs.
+- Retain hashed observations with diagnostic logs for timeout investigation.
+- Exclude command arguments and keep test deadlines unchanged.
+
 ### [#68](https://github.com/bijux/bijux-ui/pull/68) — hosted legacy diagnostics
 
 - Prepare a pinned legacy checkout and locked Python environment for focused diagnostics.

@@ -24,6 +24,7 @@ test('hosted legacy diagnostic is manually dispatched with read-only access and 
   const upload = steps.find((step) => typeof step.uses === 'string' && step.uses.startsWith('actions/upload-artifact@'));
   assert.equal(upload?.if, 'always()');
   assert.match(String(record(upload?.with).path), /results\/report\.json/);
+  assert.match(String(record(upload?.with).path), /results\/\*\.processes\.json/);
 });
 
 test('hosted diagnostic preserves existing evidence before starting any command', async () => {

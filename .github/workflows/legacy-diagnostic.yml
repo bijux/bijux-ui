@@ -28,3 +28,4 @@ jobs:
             artifacts/hosted-legacy-diagnostic/setup.json
             artifacts/hosted-legacy-diagnostic/results/report.json
             artifacts/hosted-legacy-diagnostic/results/*.log
+            artifacts/hosted-legacy-diagnostic/results/*.processes.json
