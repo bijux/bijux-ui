@@ -40,9 +40,11 @@ test('a timed out diagnostic terminates its descendant process group', { skip: p
   const output = await mkdtemp(resolve('artifacts/legacy-diagnostic-tests/process-'));
   const marker = resolve(output, 'survivor');
   const result = await runIsolated(process.execPath, [resolve('artifacts/build/tests/process-tree-fixture.js'), 'parent', marker],
-    resolve('.'), process.env, 3_000);
+    resolve('.'), process.env, 3_000, 8_388_608, 250);
   assert.equal(result.status, 'timeout');
   assert.match(result.log.toString('utf8'), /child-ready/);
+  assert.ok(result.samples.some((sample) => sample.processes.length >= 2));
+  assert.ok(result.samples.every((sample) => sample.processes.every((process) => !process.command.includes('/'))));
   await new Promise((done) => setTimeout(done, 2_500));
   await assert.rejects(stat(marker), { code: 'ENOENT' });
 });
