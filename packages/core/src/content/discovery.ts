@@ -2,6 +2,7 @@ import { lstat, readFile, readdir, realpath } from 'node:fs/promises';
 import { isAbsolute, relative, resolve, sep } from 'node:path';
 import { posix } from 'node:path';
 import { excludedByScope, type PublicationScope } from '../configuration/scope.js';
+import { documentOutput } from '../navigation/routes.js';
 
 export interface DocumentSource {
   path: string;
@@ -84,9 +85,7 @@ export async function discoverContent(project: string, directory: string, scope:
         const info = await lstat(file);
         total += info.size;
         if (info.size > 1_048_576 || total > 20_971_520 || documents.length >= 1000) throw new Error('documentation source exceeds size or page limit');
-        const stem = path.slice(0, -3);
-        const route = posix.basename(stem) === 'index' ? posix.dirname(stem) : stem;
-        const output = route === '.' ? 'index.html' : `${route}/index.html`;
+        const output = documentOutput(path);
         const bytes = await readFile(file);
         if (bytes.length !== info.size) throw new Error(`documentation changed during discovery: ${path}`);
         let content: string;

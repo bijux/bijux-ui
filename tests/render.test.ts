@@ -349,7 +349,7 @@ test('explicit legacy admission binds every inherited source and rejects unmappe
   await writeFile(resolve(project, 'mkdocs.yml'), unsupported);
   config.legacy.sources[1]!.sha256 = hash(unsupported);
   await save();
-  await assert.rejects(planSite(project), /unsupported fields: \/plugins/);
+  await assert.rejects(planSite(project), /legacy plugins contain unsupported behavior/);
   config.legacy.mode = 'unreviewed';
   await save();
   await assert.rejects(planSite(project), /requires native mode/);
@@ -560,6 +560,60 @@ test('legacy exclusions require an exact supported native scope', async () => {
   docs.legacy.sources[0]!.sha256 = createHash('sha256').update(unsupported).digest('hex');
   await save();
   await assert.rejects(planSite(project), /literal root-anchored paths/);
+});
+
+test('internal redirects preserve routes and reject collisions, missing targets and excluded aliases', async () => {
+  const project = await fixture();
+  await mkdir(resolve(project, 'docs/guide'));
+  await writeFile(resolve(project, 'docs/index.md'), '# Home\n');
+  await writeFile(resolve(project, 'docs/guide/index.md'), '# Guide\n\n## Details\n');
+  const docs = { base_path: '/preview/', identity: { site_url: 'https://example.invalid/preview/' },
+    scope: { exclude: [] as string[] }, redirects: [{ from: 'old.md', to: 'guide/index.md#details' }, { from: 'archive/index.md', to: 'index.md' }] };
+  const save = async (): Promise<void> => { await writeFile(resolve(project, 'package.json'), JSON.stringify({ bijux: { docs } })); };
+  await save();
+  const plan = await planSite(project);
+  assert.deepEqual(plan.redirects.map((item) => [item.output, item.route, item.href, item.canonicalUrl]), [
+    ['old/index.html', '/preview/guide/#details', '../guide/#details', 'https://example.invalid/preview/guide/'],
+    ['archive/index.html', '/preview/', '../', 'https://example.invalid/preview/'],
+  ]);
+  await buildSite(project, 'artifacts/site');
+  const redirect = await readFile(resolve(project, 'artifacts/site/old/index.html'), 'utf8');
+  assert.match(redirect, /http-equiv="refresh" content="0; url=\.\.\/guide\/#details"/);
+  assert.match(redirect, /href="\.\.\/guide\/#details">Continue to the new page/);
+  assert.match(redirect, /rel="canonical" href="https:\/\/example\.invalid\/preview\/guide\/"/);
+  assert.doesNotMatch(await readFile(resolve(project, 'artifacts/site/search-index.json'), 'utf8'), /old\/index\.html/);
+  await checkSite(project, 'artifacts/site');
+  docs.redirects = [{ from: 'guide.md', to: 'index.md' }];
+  await save();
+  await assert.rejects(planSite(project), /redirect output collides/);
+  docs.redirects = [{ from: 'old.md', to: 'index.md' }, { from: 'old/index.md', to: 'index.md' }];
+  await save();
+  await assert.rejects(planSite(project), /redirect output collides/);
+  docs.redirects = [{ from: 'old.md', to: 'guide/index.md#missing' }];
+  await save();
+  await assert.rejects(planSite(project), /redirect heading is missing/);
+  docs.redirects = [{ from: 'old.md', to: 'https://example.invalid/' }];
+  await save();
+  await assert.rejects(planSite(project), /local Markdown paths/);
+  docs.redirects = [{ from: 'private/old.md', to: 'index.md' }];
+  docs.scope.exclude = ['/private/'];
+  await save();
+  await assert.rejects(planSite(project), /redirect source is excluded/);
+});
+
+test('legacy redirect-only plugin must match the native mapping', async () => {
+  const project = await fixture();
+  const legacy = 'site_name: Mapped\nplugins:\n  - redirects:\n      redirect_maps:\n        old.md: index.md\n';
+  await writeFile(resolve(project, 'mkdocs.yml'), legacy);
+  const docs = { title: 'Mapped', redirects: [{ from: 'old.md', to: 'index.md' }], legacy: { mode: 'native', sources: [{ path: 'mkdocs.yml', sha256: createHash('sha256').update(legacy).digest('hex') }] } };
+  const save = async (): Promise<void> => { await writeFile(resolve(project, 'package.json'), JSON.stringify({ bijux: { docs } })); };
+  await save();
+  assert.deepEqual((await analyzeLegacyConfiguration(project)).proposal.redirects, docs.redirects);
+  await buildSite(project, 'artifacts/site');
+  await checkSite(project, 'artifacts/site');
+  docs.redirects[0]!.to = 'other.md';
+  await save();
+  await assert.rejects(planSite(project), /legacy redirects differ/);
 });
 
 test('site identity produces canonical and source links with validated subpaths', async () => {

@@ -4,6 +4,7 @@ import type { ConfiguredNavigation } from './navigation.js';
 import { siteIdentity, type SiteIdentity } from './identity.js';
 import type { Value } from './legacy-analysis.js';
 import { legacyExclusions, type PublicationScope } from './scope.js';
+import { configuredRedirects, type ConfiguredRedirect } from './redirects.js';
 
 export interface LegacySource { path: string; sha256: string }
 
@@ -11,7 +12,7 @@ const record = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /** Admit only pinned, fully mapped legacy fields whose native values agree. */
-export async function admitLegacyConfiguration(project: string, mapping: unknown, native: { title: string; source: string; basePath: string; navigation: ConfiguredNavigation[]; identity: SiteIdentity; scope: PublicationScope }): Promise<LegacySource[]> {
+export async function admitLegacyConfiguration(project: string, mapping: unknown, native: { title: string; source: string; basePath: string; navigation: ConfiguredNavigation[]; identity: SiteIdentity; scope: PublicationScope; redirects: ConfiguredRedirect[] }): Promise<LegacySource[]> {
   if (!record(mapping) || Object.keys(mapping).some((key) => key !== 'sources' && key !== 'mode') || mapping.mode !== 'native' || !Array.isArray(mapping.sources) || !mapping.sources.length || mapping.sources.length > 11) {
     throw new Error('legacy mapping requires native mode and an ordered list of source identities');
   }
@@ -23,7 +24,7 @@ export async function admitLegacyConfiguration(project: string, mapping: unknown
   });
   const analysis = await analyzeLegacyConfiguration(project);
   if (JSON.stringify(expected) !== JSON.stringify(analysis.sources)) throw new Error('legacy mapping source identities are stale');
-  const supported = ['/site_name', '/docs_dir', '/nav', '/site_url', '/site_description', '/site_author', '/repo_url', '/repo_name', '/edit_uri', '/exclude_docs'];
+  const supported = ['/site_name', '/docs_dir', '/nav', '/site_url', '/site_description', '/site_author', '/repo_url', '/repo_name', '/edit_uri', '/exclude_docs', '/plugins'];
   const unsupported = analysis.fields.filter((field) => !supported.includes(field.path));
   if (unsupported.length) throw new Error(`legacy mapping has unsupported fields: ${unsupported.map((field) => field.path).join(', ')}`);
   const title = analysis.fields.find((field) => field.path === '/site_name')?.value;
@@ -55,7 +56,17 @@ export async function admitLegacyConfiguration(project: string, mapping: unknown
   if (repository !== undefined) {
     if (typeof repository !== 'string' || siteIdentity({ repository_url: repository }, native.basePath, 'legacy identity').repositoryUrl !== native.identity.repositoryUrl) throw new Error('legacy repository URL differs from native settings');
   }
-  if (analysis.navigationIntent.diagnostics.length) throw new Error('legacy navigation contains unresolved intent');
+  if (analysis.navigationIntent.diagnostics.length) throw new Error('legacy navigation or redirect intent is unresolved');
+  const plugins = field('/plugins');
+  if (plugins !== undefined) {
+    if (!Array.isArray(plugins) || plugins.length > 1) throw new Error('legacy plugins contain unsupported behavior');
+    for (const plugin of plugins) {
+      if (!record(plugin) || Object.keys(plugin).join(',') !== 'redirects' || !record(plugin.redirects)
+          || Object.keys(plugin.redirects).join(',') !== 'redirect_maps') throw new Error('legacy plugins contain unsupported behavior');
+    }
+  }
+  const legacyRedirects = configuredRedirects(analysis.navigationIntent.redirects?.entries.map((item) => ({ from: item.source, to: item.destination })) ?? [], 'legacy redirects');
+  if (JSON.stringify(legacyRedirects) !== JSON.stringify(native.redirects)) throw new Error('legacy redirects differ from native settings');
   const nav = analysis.navigationIntent.navigation ? nativeNavigationIntent(analysis.navigationIntent.navigation.entries) : [];
   if (JSON.stringify(nav) !== JSON.stringify(native.navigation)) throw new Error('legacy navigation differs from native settings');
   return expected;

@@ -22,4 +22,14 @@ await build({
   minify: true,
   legalComments: 'inline',
 });
+await build({
+  entryPoints: ['packages/core/src/browser/redirect.ts'],
+  outfile: 'packages/core/dist/browser/redirect-runtime.js',
+  bundle: true,
+  format: 'iife',
+  platform: 'browser',
+  target: 'es2022',
+  minify: true,
+  legalComments: 'inline',
+});
 execFileSync(process.execPath, ['tooling/output-integrity.ts'], { stdio: 'inherit' });

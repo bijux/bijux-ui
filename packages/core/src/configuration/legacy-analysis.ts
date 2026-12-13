@@ -6,6 +6,7 @@ import type { Node } from 'yaml';
 import { extractLegacyNavigationIntent, nativeNavigationIntent, type LegacyNavigationIntent } from './legacy-navigation.js';
 import type { ConfiguredNavigation } from './navigation.js';
 import { legacyExclusions, type PublicationScope } from './scope.js';
+import { configuredRedirects, type ConfiguredRedirect } from './redirects.js';
 
 export type Value = null | boolean | number | string | Value[] | { [key: string]: Value };
 interface Source { path: string; sha256: string }
@@ -14,7 +15,7 @@ export interface LegacyAnalysis {
   schema: 1;
   sources: Source[];
   fields: Field[];
-  proposal: { title?: string; source?: string; navigation?: ConfiguredNavigation[]; scope?: PublicationScope };
+  proposal: { title?: string; source?: string; navigation?: ConfiguredNavigation[]; scope?: PublicationScope; redirects?: ConfiguredRedirect[] };
   proposalIssues: { path: string; message: string }[];
   navigationIntent: LegacyNavigationIntent;
   ready: false;
@@ -127,6 +128,10 @@ export async function analyzeLegacyConfiguration(project: string): Promise<Legac
   if (excluded) {
     try { proposal.scope = { exclude: legacyExclusions(excluded.value) }; }
     catch (error: unknown) { proposalIssues.push({ path: '/exclude_docs', message: error instanceof Error ? error.message : String(error) }); }
+  }
+  if (navigationIntent.redirects && !navigationIntent.diagnostics.some((issue) => issue.path.startsWith('/plugins/'))) {
+    try { proposal.redirects = configuredRedirects(navigationIntent.redirects.entries.map((item) => ({ from: item.source, to: item.destination })), 'legacy redirects'); }
+    catch (error: unknown) { proposalIssues.push({ path: '/plugins/redirects', message: error instanceof Error ? error.message : String(error) }); }
   }
   return { schema: 1, sources, fields: [...fields.values()].sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0), proposal, proposalIssues, navigationIntent, ready: false };
 }
