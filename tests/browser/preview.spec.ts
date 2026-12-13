@@ -12,9 +12,9 @@ test.beforeAll(async () => {
   await mkdir('artifacts/browser/fixtures', { recursive: true });
   const project = await mkdtemp(resolve('artifacts/browser/fixtures/preview-'));
   await mkdir(resolve(project, 'docs'));
-  await writeFile(resolve(project, 'bijux.toml'), '[docs]\nbase_path = "/preview/"\n');
+  await writeFile(resolve(project, 'bijux.toml'), '[docs]\nbase_path = "/preview/"\nnavigation = [{ label = "Read", children = [{ label = "Read Guide", page = "guide.md#details" }, { label = "Read Home", page = "index.md" }] }]\n');
   await writeFile(resolve(project, 'docs/index.md'), '# Preview home\n\n[Guide](guide.md)\n');
-  await writeFile(resolve(project, 'docs/guide.md'), '# Preview guide\n\n[Home](index.md)\n');
+  await writeFile(resolve(project, 'docs/guide.md'), '# Preview guide\n\n## Details\n\n[Home](index.md)\n');
   await buildSite(project, 'artifacts/site');
   process_ = spawn(process.execPath, ['packages/cli/dist/index.js', 'preview', '--project', project, '--site', 'artifacts/site']);
   let errors = '';
@@ -44,7 +44,24 @@ test.afterAll(async () => {
 test('preview serves navigable pages at the configured subpath', async ({ page }) => {
   await page.goto(url);
   await expect(page).toHaveTitle('Preview home');
-  await page.getByRole('link', { name: 'Guide' }).click();
+  await page.locator('main').getByRole('link', { name: 'Guide', exact: true }).click();
   await expect(page).toHaveURL(/\/preview\/guide\/$/);
   await expect(page.getByRole('heading', { name: 'Preview guide' })).toBeVisible();
+});
+
+test('configured navigation works at a narrow viewport with keyboard focus', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto(url);
+  const navigation = page.getByRole('navigation', { name: 'Documentation' });
+  await expect(navigation.getByText('Read', { exact: true })).toBeVisible();
+  const link = navigation.getByRole('link', { name: 'Read Guide' });
+  await link.focus();
+  await expect(link).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/preview\/guide\/#details$/);
+  await expect(page.getByRole('heading', { name: 'Details' })).toBeVisible();
+  await page.getByRole('navigation', { name: 'Documentation' }).getByRole('link', { name: 'Read Home' }).click();
+  await expect(page).toHaveURL(/\/preview\/$/);
+  const dimensions = await page.evaluate(() => ({ viewport: document.documentElement.clientWidth, page: document.documentElement.scrollWidth }));
+  expect(dimensions.page).toBeLessThanOrEqual(dimensions.viewport);
 });

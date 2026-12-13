@@ -16,6 +16,8 @@ body { margin: 0; }
 }
 
 .site-nav { display: flex; gap: 1.25rem; max-width: 68rem; margin: 0 auto; padding: 0.75rem 1.25rem; }
+.site-tree { max-width: 68rem; margin: 0 auto; padding: 0 1.25rem; overflow-wrap: anywhere; }
+.site-tree ul { margin: 0.35rem 0; padding-inline-start: 1.25rem; }
 
 main { max-width: 68rem; margin: 0 auto; padding: 2rem 1.25rem; overflow-wrap: anywhere; }
 a { color: #14539b; }

@@ -374,6 +374,43 @@ test('site planning and builds reject invalid UTF-8 instead of hashing replaceme
   await assert.rejects(buildSite(project, 'artifacts/site'), /invalid documentation UTF-8: index\.md/);
 });
 
+test('configured navigation preserves sections and links while leaving unlisted pages published', async () => {
+  const project = await fixture();
+  await mkdir(resolve(project, 'docs/guide'));
+  await writeFile(resolve(project, 'docs/index.md'), '# Home\n');
+  await writeFile(resolve(project, 'docs/guide/index.md'), '# Guide\n\n## Details\n');
+  await writeFile(resolve(project, 'docs/unlisted.md'), '# Unlisted\n');
+  const navigation = [{ label: 'Start & learn', children: [{ label: 'Details', page: 'guide/index.md#details' }, { label: 'Home', page: 'index.md' }] }];
+  await writeFile(resolve(project, 'package.json'), JSON.stringify({ bijux: { docs: { base_path: '/preview/', navigation } } }));
+  const plan = await planSite(project);
+  assert.deepEqual(plan.navigation, [{ kind: 'section', label: 'Start & learn', children: [
+    { kind: 'page', label: 'Details', source: 'guide/index.md', output: 'guide/index.html', route: '/preview/guide/#details', anchor: 'details' },
+    { kind: 'page', label: 'Home', source: 'index.md', output: 'index.html', route: '/preview/', anchor: null },
+  ] }]);
+  assert.ok(plan.pages.some((page) => page.source === 'unlisted.md'));
+  await buildSite(project, 'artifacts/site');
+  const home = await readFile(resolve(project, 'artifacts/site/index.html'), 'utf8');
+  assert.match(home, /aria-label="Documentation"/);
+  assert.match(home, /Start &amp; learn/);
+  assert.match(home, /href="guide\/#details">Details/);
+  const guide = await readFile(resolve(project, 'artifacts/site/guide/index.html'), 'utf8');
+  assert.match(guide, /href="\.\.\/">Home/);
+  assert.match(guide, /href="\.\/#details">Details/);
+  assert.match(await readFile(resolve(project, 'artifacts/site/unlisted/index.html'), 'utf8'), /Unlisted/);
+  await checkSite(project, 'artifacts/site');
+  await rm(resolve(project, 'package.json'));
+  await writeFile(resolve(project, 'bijux.toml'), '[docs]\nnavigation = [{ label = "Details", page = "guide/index.md#details" }]\n');
+  assert.equal((await planSite(project)).navigation[0]?.kind, 'page');
+  await writeFile(resolve(project, 'bijux.toml'), '[docs]\nnavigation = [{ label = "Bad", page = "../outside.md" }]\n');
+  await assert.rejects(planSite(project), /relative Markdown path/);
+  await writeFile(resolve(project, 'bijux.toml'), '[docs]\nnavigation = [{ label = "Bad", page = "guide/index.md#missing" }]\n');
+  await assert.rejects(planSite(project), /navigation heading is missing/);
+  await writeFile(resolve(project, 'bijux.toml'), '[docs]\nnavigation = [{ label = "Bad", page = "missing.md" }]\n');
+  await assert.rejects(planSite(project), /navigation page is missing/);
+  await writeFile(resolve(project, 'bijux.toml'), '[docs]\nnavigation = [{ label = "Empty", children = [] }]\n');
+  await assert.rejects(planSite(project), /section must contain entries/);
+});
+
 test('a failed replacement attempt preserves output but invalidates its prior success', async () => {
   const project = await fixture();
   await buildSite(project, 'artifacts/site');
