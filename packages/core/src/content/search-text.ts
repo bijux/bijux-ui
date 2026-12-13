@@ -1,6 +1,6 @@
 import { parseFragment, type DefaultTreeAdapterTypes } from 'parse5';
 
-const blocks = new Set(['blockquote', 'br', 'div', 'figcaption', 'figure', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'li', 'p', 'pre', 'section', 'td', 'th']);
+const blocks = new Set(['blockquote', 'br', 'details', 'div', 'figcaption', 'figure', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'li', 'p', 'pre', 'section', 'summary', 'td', 'th']);
 
 /** Extract text from admitted content, before site chrome and route rewriting are added. */
 export function contentSearchText(html: string): string {

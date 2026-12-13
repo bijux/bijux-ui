@@ -16,6 +16,45 @@ test('renders Markdown and escapes raw HTML', () => {
   assert.doesNotMatch(result, /<script>/);
 });
 
+test('reading components preserve nested content, references and search without scripts', async () => {
+  const project = await fixture();
+  const content = '# Home\n\n[Jump](#nested-section)\n\n!!! warning "Read this"\n    See [guide](guide.md#details).\n\n    ???+ note "More"\n        ### Nested section\n\n        Nested **context** and [guide](guide.md#details).\n\n=== "First"\n    First content.\n\n=== "Second"\n    Second content.\n\n??? tip "Closed"\n    Hidden until opened.\n';
+  await writeFile(resolve(project, 'docs/index.md'), content);
+  await writeFile(resolve(project, 'docs/guide.md'), '# Guide\n\n## Details\n');
+  const report = await inspectProject(project);
+  assert.ok(!report.diagnostics.some((item) => item.code === 'DOCUMENT_SYNTAX'));
+  assert.ok(report.documents.find((item) => item.path === 'index.md')?.references.some((item) => item.destination === 'guide.md#details'));
+  await buildSite(project, 'artifacts/site');
+  await checkSite(project, 'artifacts/site');
+  const html = await readFile(resolve(project, 'artifacts/site/index.html'), 'utf8');
+  assert.match(html, /reading-callout-warning/);
+  assert.match(html, /<details open(?:="")?>\s*<summary class="reading-component-title">More<\/summary>/);
+  assert.match(html, /<details>\s*<summary class="reading-component-title">Closed<\/summary>/);
+  assert.match(html, /<summary class="reading-component-title">First<\/summary>/);
+  assert.match(html, /<summary class="reading-component-title">Second<\/summary>/);
+  assert.match(html, /href="guide\/#details"/);
+  assert.match(html, /id="nested-section"/);
+  assert.match(html, /href="#nested-section"/);
+  const search = await readFile(resolve(project, 'artifacts/site/search-index.json'), 'utf8');
+  assert.match(search, /Nested context/);
+  assert.match(search, /Second content/);
+  assert.match(search, /Hidden until opened/);
+  assert.match(renderMarkdown('!!! note\n\n    Text\n'), /reading-callout-note/);
+  assert.match(renderMarkdown('```text\n!!! note\n```'), /!!! note/);
+  await writeFile(resolve(project, 'docs/index.md'), '# Home\n\n!!! note "Outer"\n    ??? warning "Inner" {unsafe}\n        Text\n');
+  await assert.rejects(buildSite(project, 'artifacts/site'), /unsupported documentation extension: admonitions/);
+  await writeFile(resolve(project, 'docs/index.md'), '# Home\n\n!!! note "Outer"\n    <script>alert(1)</script>\n');
+  await assert.rejects(buildSite(project, 'artifacts/site'), /unsafe markup/);
+  await writeFile(resolve(project, 'docs/index.md'), '# Home\n\n<details open ontoggle="alert(1)"><summary>Open</summary>Text</details>\n');
+  await assert.rejects(buildSite(project, 'artifacts/site'), /unsafe markup/);
+  let nested = '# Home\n\n';
+  for (let depth = 0; depth < 110; depth += 1) nested += `${' '.repeat(depth * 4)}!!! note "Nested"\n`;
+  nested += `${' '.repeat(440)}deep sentinel\n`;
+  await writeFile(resolve(project, 'docs/index.md'), nested);
+  await assert.rejects(buildSite(project, 'artifacts/site'), /reading component nesting exceeds limit/);
+  assert.throws(() => renderMarkdown(nested), /reading component nesting exceeds limit/);
+});
+
 test('definition and read-only task lists participate in site checks and search', async () => {
   const project = await fixture();
   await writeFile(resolve(project, 'docs/index.md'), '# Lists\n\nSource\n: Definition with **important** [guide](guide.md).\n\n- [x] Finished\n- [ ] Remaining\n  - [x] Nested\n\n```text\n- [x] literal\n```\n');
@@ -139,7 +178,7 @@ test('preview serves a verified subpath on loopback and refuses stale or unsafe 
 test('diagnostic preview keeps omissions visible and creates no build receipt', async () => {
   const project = await fixture();
   await writeFile(resolve(project, 'docs/index.md'), '# Supported\n');
-  await writeFile(resolve(project, 'docs/unsupported.md'), '!!! note\n    Unsupported\n');
+  await writeFile(resolve(project, 'docs/unsupported.md'), '!!! note {unsafe}\n    Unsupported\n');
   await writeFile(resolve(project, 'docs/asset.bin'), 'unknown');
   const result = await diagnosticPreview(project);
   assert.deepEqual(result.rendered, ['index.md']);
@@ -168,7 +207,7 @@ test('diagnostic preview links only rendered pages and verified passive images',
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=', 'base64');
   await writeFile(resolve(project, 'docs/index.md'), '# Home\n\n[Guide](guide.md) [Guide heading](guide.md#guide) [Missing heading](guide.md#absent) [Omitted](omitted.md) [Hidden](.hidden.md) [Missing anchor](#absent) ![Pixel](pixel.png) ![Invalid](invalid.png) ![Hidden image](.hidden.png) Note[^1].\n\n[^1]: A footnote.\n');
   await writeFile(resolve(project, 'docs/guide.md'), '# Guide\n\n[Home](index.md) <a href="index.md">HTML home</a>\n');
-  await writeFile(resolve(project, 'docs/omitted.md'), '!!! note\n    Unsupported\n');
+  await writeFile(resolve(project, 'docs/omitted.md'), '!!! note {unsafe}\n    Unsupported\n');
   await writeFile(resolve(project, 'docs/pixel.png'), png);
   await writeFile(resolve(project, 'docs/.hidden.png'), png);
   await writeFile(resolve(project, 'docs/.hidden.md'), '# Hidden\n');
@@ -196,7 +235,7 @@ test('diagnostic preview exposes diagram source without weakening strict builds'
   const project = await fixture();
   const diagram = '# Diagram\n\n```mermaid\nsequenceDiagram\n  participant A\n  A->>A: <script>bad()</script>\n```\n';
   await writeFile(resolve(project, 'docs/index.md'), diagram);
-  await writeFile(resolve(project, 'docs/mixed.md'), `${diagram}\n!!! note\n    Unsupported extension\n`);
+  await writeFile(resolve(project, 'docs/mixed.md'), `${diagram}\n!!! note {unsafe}\n    Unsupported extension\n`);
   const result = await diagnosticPreview(project);
   assert.deepEqual(result.rendered, ['index.md']);
   const home = result.pages.get('/pages/') ?? '';
@@ -241,7 +280,7 @@ test('diagnostic preview refuses unrepresentable navigation and escapes labels',
 test('inspection inventories independent failures without treating fenced examples as extensions', async () => {
   const project = await fixture();
   await writeFile(resolve(project, 'docs/index.md'), '# Example\n\n```text\n!!! note\n```\n');
-  await writeFile(resolve(project, 'docs/admonition.md'), '---\ntitle: Example\n---\n\n!!! note\n    Explanation\n\n=== "Tab"\n    Text\n');
+  await writeFile(resolve(project, 'docs/admonition.md'), '---\ntitle: Example\n---\n\n!!! note {unsafe}\n    Explanation\n\n=== "Tab" {unsafe}\n    Text\n');
   await writeFile(resolve(project, 'docs/invalid.md'), '---\ntitle: [\n---\n');
   await writeFile(resolve(project, 'docs/file.bin'), 'unknown');
   await writeFile(resolve(project, 'docs/guide.md'), '# Guide\n');
@@ -382,7 +421,7 @@ test('corpus comparison requires identical pinned inputs and records changes wit
 
 test('inspection and build share syntax admission while keeping markup failures visible', async () => {
   const project = await fixture();
-  await writeFile(resolve(project, 'docs/index.md'), '---\ntitle: Example\nreview_scope: Source audit\n---\n# Example\n\n!!! note\n    Text\n\n<script>alert(1)</script>\n');
+  await writeFile(resolve(project, 'docs/index.md'), '---\ntitle: Example\nreview_scope: Source audit\n---\n# Example\n\n!!! note {unsafe}\n    Text\n\n<script>alert(1)</script>\n');
   const report = await inspectProject(project);
   assert.ok(report.diagnostics.some((item) => item.code === 'DOCUMENT_SYNTAX' && item.line === 7));
   assert.ok(report.diagnostics.some((item) => item.code === 'DOCUMENT_MARKUP'));
@@ -1254,9 +1293,9 @@ test('rejects known unsupported features before creating site output', async () 
     ['# Example\n\n<a href="javascript:alert(1)">text</a>\n', /unsafe markup/],
     ['# Example\n\n<a role="button">text</a>\n', /unsafe markup/],
     ['# Example\n\n<div>**Markdown**</div>\n', /Markdown inside HTML/],
-    ['# Example\n\n=== "Python"\n\n    print("hello")\n', /unsupported documentation extension: content tabs/],
-    ['# Example\n\n???+ note "Details"\n\n    Text\n', /unsupported documentation extension: admonitions/],
-    ['# Example\n\n!!! warning "Caution"\n\n    Text\n', /unsupported documentation extension: admonitions/],
+    ['# Example\n\n=== "Python" {unsafe}\n\n    print("hello")\n', /unsupported documentation extension: content tabs/],
+    ['# Example\n\n???+ note "Details" {unsafe}\n\n    Text\n', /unsupported documentation extension: admonitions/],
+    ['# Example\n\n!!! warning "Caution" {unsafe}\n\n    Text\n', /unsupported documentation extension: admonitions/],
     ['# Example\n\n```mermaid\n%%{init: {"securityLevel": "loose"}}%%\ngraph TD\n```\n', /unsupported syntax or directives/],
     ['# Example\n\n```mermaid\ngraph TD\nclick A "https://example.org"\n```\n', /unsupported syntax or directives/],
     ['# Example\n\n```mermaid\ngraph TD\n' + 'A --> B\n'.repeat(501) + '```\n', /exceeds limits/],
@@ -1288,7 +1327,7 @@ test('preserves extension syntax written as code or escaped text', async () => {
 test('reports the source path for unsupported document content', async () => {
   const project = await fixture();
   await mkdir(resolve(project, 'docs/guide'));
-  await writeFile(resolve(project, 'docs/guide/unsupported.md'), '# Guide\n\n??? note "Details"\n');
+  await writeFile(resolve(project, 'docs/guide/unsupported.md'), '# Guide\n\n??? note "Details" {unsafe}\n');
   await assert.rejects(buildSite(project, 'artifacts/site'), /guide\/unsupported\.md: unsupported documentation extension: admonitions/);
 });
 

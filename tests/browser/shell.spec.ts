@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import { appendFile, mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { createServer, type Server } from 'node:http';
 import { resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
@@ -26,6 +26,7 @@ test.beforeAll(async () => {
   const overLimit = '<pre><code class="language-mermaid">flowchart LR\nL --&gt; R</code></pre>\n';
   await writeFile(resolve(project, 'docs/unsafe/index.md'), '# Diagram admission\n\n```mermaid\nflowchart LR\nA --> B\n```\n\n' + untrusted.repeat(19) + overLimit);
   await writeFile(resolve(project, 'docs/notes/index.md'), '# Notes\n\nA cited claim[^source].\n\n| Left | Center | Right |\n| :--- | :---: | ---: |\n| A | B | C |\n\n<figure><video controls aria-labelledby="clip-caption"><source src="../images/demo.mp4" type="video/mp4"><track kind="captions" src="../images/demo.vtt" srclang="en" label="English" default></video><figcaption id="clip-caption">Example clip</figcaption></figure>\n\n[^source]: Source detail.\n');
+  await appendFile(resolve(project, 'docs/notes/index.md'), '\n!!! warning "Caution"\n    Read carefully.\n\n    ??? tip "More detail"\n        Hidden explanation.\n\n=== "Source"\n    Original input.\n\n=== "Result"\n    Generated output.\n');
   await writeFile(resolve(project, 'docs/unverified/index.md'), '# Wrapped label\n\n```mermaid\nflowchart LR\nA["alpha  beta gamma delta epsilon zeta eta theta iota"] --> B\n```\n');
   await buildSite(project, 'artifacts/site');
   await checkSite(project, 'artifacts/site');
@@ -77,6 +78,26 @@ test('definition and task lists remain readable without JavaScript', async ({ br
     await expect(page.getByRole('checkbox', { name: 'Read section details' })).toBeDisabled();
     await page.getByRole('link', { name: 'section details' }).click();
     await expect(page.getByRole('heading', { name: 'Section' })).toBeVisible();
+  } finally {
+    await context.close();
+  }
+});
+
+test('nested callouts and grouped reading sections work without JavaScript', async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
+  try {
+    const page = await context.newPage();
+    await page.goto(`${pageUrl}notes/`);
+    await expect(page.getByText('Read carefully.')).toBeVisible();
+    const summary = page.locator('summary', { hasText: 'More detail' });
+    await expect(page.getByText('Hidden explanation.')).toBeHidden();
+    await summary.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByText('Hidden explanation.')).toBeVisible();
+    await expect(page.getByText('Original input.')).toBeVisible();
+    await expect(page.getByText('Generated output.')).toBeVisible();
+    const width = await page.evaluate(() => ({ viewport: document.documentElement.clientWidth, page: document.documentElement.scrollWidth }));
+    expect(width.page).toBeLessThanOrEqual(width.viewport);
   } finally {
     await context.close();
   }
