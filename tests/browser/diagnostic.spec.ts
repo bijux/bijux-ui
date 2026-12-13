@@ -11,6 +11,7 @@ test.beforeAll(async () => {
   await mkdir('artifacts/browser/fixtures', { recursive: true });
   const project = await mkdtemp(resolve('artifacts/browser/fixtures/diagnostic-'));
   await mkdir(resolve(project, 'docs'));
+  await writeFile(resolve(project, 'mkdocs.yml'), 'nav:\n  - Reading:\n      - Home: index.md\n      - Guide: guide.md\n      - Missing: missing.md\n');
   await writeFile(resolve(project, 'docs/index.md'), '# Available\n\nReadable content. [Guide](guide.md) [Diagram](diagram.md) [Unavailable](missing.md) ![Pixel](pixel.png)\n');
   await writeFile(resolve(project, 'docs/guide.md'), '# Guide\n\n[Home](index.md)\n');
   await writeFile(resolve(project, 'docs/diagram.md'), '# Diagram\n\n| One | Two | Three | Four | Five | Six |\n| --- | --- | --- | --- | --- | --- |\n| Supercalifragilisticexpialidocious | Supercalifragilisticexpialidocious | Supercalifragilisticexpialidocious | Supercalifragilisticexpialidocious | Supercalifragilisticexpialidocious | Supercalifragilisticexpialidocious |\n\n```mermaid\nsequenceDiagram\n  participant A\n```\n');
@@ -32,6 +33,19 @@ test.beforeAll(async () => {
     process_.once('error', (error) => { clearTimeout(timer); fail(error); });
     process_.once('exit', () => { clearTimeout(timer); fail(new Error(`diagnostic preview exited: ${errors}`)); });
   });
+});
+
+test('observed navigation is usable by keyboard and leaves omitted pages disabled', async ({ page }) => {
+  await page.goto(`${url}pages/`);
+  const navigation = page.getByRole('navigation', { name: 'Observed documentation navigation' });
+  const summary = navigation.getByText('Documentation navigation');
+  await summary.focus();
+  await page.keyboard.press('Enter');
+  await expect(navigation.getByText('Missing')).toHaveAttribute('aria-disabled', 'true');
+  await navigation.getByRole('link', { name: 'Guide' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: 'Guide' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Guide', includeHidden: true })).toHaveAttribute('aria-current', 'page');
 });
 
 test.afterAll(async () => {

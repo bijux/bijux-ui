@@ -54,6 +54,7 @@ export interface ProjectInspection {
   inputs: InspectedInput[];
   documents: InspectedDocument[];
   references: InspectedReference[];
+  navigationTree: NavigationItem[];
   navigation: InspectedNavigationTarget[];
   redirects: InspectedRedirect[];
   diagnostics: InspectionDiagnostic[];
@@ -285,5 +286,5 @@ export async function inspectProject(project: string, source = 'docs'): Promise<
   }
   diagnostics.sort((a, b) => compare(a.path, b.path) || compare(a.code, b.code) || compare(a.message, b.message));
   const fingerprint = createHash('sha256').update(JSON.stringify({ source, configuration, inputs })).digest('hex');
-  return { schema: 1, source, configuration, inputs, documents, references, navigation, redirects, diagnostics, fingerprint };
+  return { schema: 1, source, configuration, inputs, documents, references, navigationTree: navigationValue ?? [], navigation, redirects, diagnostics, fingerprint };
 }

@@ -5,6 +5,7 @@ import { compileSiteDocument } from './compiler.js';
 import { inspectProject, type ProjectInspection } from './inspection.js';
 import { imageMatches } from './discovery.js';
 import { previewAnchors, rewritePreviewLinks } from './preview-links.js';
+import { previewNavigation } from './preview-navigation.js';
 import { DIAGRAM_DIAGNOSTIC_MESSAGE } from '../rendering/markdown.js';
 
 export interface DiagnosticPreview {
@@ -18,8 +19,8 @@ const escape = (text: string): string => text.replaceAll('&', '&amp;').replaceAl
 const css = 'body{font:16px/1.6 system-ui,sans-serif;max-width:70rem;margin:auto;padding:1rem;color:#172438}a{color:#0756a5}aside{background:#fff1c4;border:2px solid #946600;padding:1rem}pre{overflow:auto;max-width:100%}table{border-collapse:collapse;width:100%;table-layout:fixed}td,th{border:1px solid #9aa8b5;padding:.4rem;overflow-wrap:anywhere}';
 const banner = '<aside role="status"><strong>Diagnostic preview — incomplete and not publishable.</strong> Assets, links, navigation and unsupported content may be missing. <a href="/">See omitted inputs and diagnostics</a>.</aside>';
 
-function page(title: string, body: string): string {
-  return `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(title)}</title><link rel="stylesheet" href="/diagnostic.css"></head><body>${banner}<main>${body}</main></body></html>\n`;
+function page(title: string, body: string, navigation = ''): string {
+  return `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(title)}</title><link rel="stylesheet" href="/diagnostic.css"></head><body>${banner}${navigation}<main>${body}</main></body></html>\n`;
 }
 
 /** Prepare an incomplete, in-memory view. It is not a build or publication receipt. */
@@ -91,7 +92,8 @@ export async function diagnosticPreview(project: string, source = 'docs'): Promi
   const anchors = new Map([...bodies].map(([name, body]) => [name, previewAnchors(body.html)]));
   for (const [name, body] of bodies) {
     const references = referencesBySource.get(name) ?? [];
-    const output = page(body.title, rewritePreviewLinks(body.html, references, routes, assetRoutes, anchors));
+    const navigation = previewNavigation(report.navigationTree, routes, anchors, name);
+    const output = page(body.title, rewritePreviewLinks(body.html, references, routes, assetRoutes, anchors), navigation);
     finalBytes += Buffer.byteLength(output);
     if (finalBytes > 20_971_520) throw new Error('rewritten diagnostic preview exceeds 20 MiB');
     pages.set(routes.get(name)!, output);
@@ -107,7 +109,7 @@ export async function diagnosticPreview(project: string, source = 'docs'): Promi
   const omitted = report.inputs.filter((input) => !shown.has(input.path)).map((input) => `<li>${escape(input.path)} — ${input.scope === 'legacy-excluded' ? 'legacy excluded' : 'not rendered'}</li>`).join('');
   const diagnostics = report.diagnostics.map((item) => `<li>${escape(item.path)}${item.line === null ? '' : `:${item.line}`} — ${escape(item.code)}: ${escape(item.message)}</li>`).join('');
   const omittedCount = report.inputs.length - shown.size;
-  pages.set('/', page('Diagnostic preview', `<h1>Diagnostic preview</h1><p>${rendered.length} documents rendered; ${omittedCount} ${omittedCount === 1 ? 'input' : 'inputs'} omitted. This view is not a complete site.</p><h2>Rendered documents</h2><ul>${links}</ul><h2>Omitted inputs</h2><ul>${omitted}</ul><h2>Diagnostics</h2><ul>${diagnostics}</ul>`));
+  pages.set('/', page('Diagnostic preview', `<h1>Diagnostic preview</h1><p>${rendered.length} documents rendered; ${omittedCount} ${omittedCount === 1 ? 'input' : 'inputs'} omitted. This view is not a complete site.</p><h2>Rendered documents</h2><ul>${links}</ul><h2>Omitted inputs</h2><ul>${omitted}</ul><h2>Diagnostics</h2><ul>${diagnostics}</ul>`, previewNavigation(report.navigationTree, routes, anchors)));
   pages.set('/diagnostic.css', css);
   return { pages, assets, report, rendered };
 }
