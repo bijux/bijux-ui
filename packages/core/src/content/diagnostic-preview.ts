@@ -5,6 +5,7 @@ import { compileSiteDocument } from './compiler.js';
 import { inspectProject, type ProjectInspection } from './inspection.js';
 import { imageMatches } from './discovery.js';
 import { previewAnchors, rewritePreviewLinks } from './preview-links.js';
+import { DIAGRAM_DIAGNOSTIC_MESSAGE } from '../rendering/markdown.js';
 
 export interface DiagnosticPreview {
   pages: Map<string, string>;
@@ -32,7 +33,8 @@ export async function diagnosticPreview(project: string, source = 'docs'): Promi
   const rendered: string[] = [];
   let renderedBytes = 0;
   let limited = false;
-  const failures = new Set(report.diagnostics.filter((item) => item.code.startsWith('DOCUMENT_')).map((item) => item.path));
+  const failures = new Set(report.diagnostics.filter((item) => item.code.startsWith('DOCUMENT_')
+    && !(item.code === 'DOCUMENT_SYNTAX' && item.message === DIAGRAM_DIAGNOSTIC_MESSAGE)).map((item) => item.path));
   for (const input of report.inputs) {
     if (input.kind !== 'document' || input.scope === 'legacy-excluded' || failures.has(input.path) || input.bytes > 1_048_576
         || input.path.split('/').some((part) => part.startsWith('.'))) continue;
@@ -41,16 +43,17 @@ export async function diagnosticPreview(project: string, source = 'docs'): Promi
     const bytes = await readFile(file);
     if (createHash('sha256').update(bytes).digest('hex') !== input.sha256) throw new Error(`source changed during preview: ${input.path}`);
     const document = compileSiteDocument(new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes));
-    if (document.diagnostics.length || document.markupError || document.html === undefined) continue;
+    if (document.diagnostics.some((item) => item.message !== DIAGRAM_DIAGNOSTIC_MESSAGE) || document.markupError || document.html === undefined) continue;
     const stem = input.path.slice(0, -3);
     const route = posix.basename(stem) === 'index' ? posix.dirname(stem) : stem;
     const url = route === '.' ? '/pages/' : `/pages/${route}/`;
     if ([...routes.values()].includes(url)) throw new Error(`duplicate diagnostic route: ${input.path}`);
-    const output = page(document.metadata.title ?? document.heading ?? input.path, document.html);
+    const html = document.diagram ? '<aside role="status"><strong>Diagram source only.</strong> Diagrams are not rendered in this diagnostic preview.</aside>' + document.html : document.html;
+    const output = page(document.metadata.title ?? document.heading ?? input.path, html);
     const size = Buffer.byteLength(output);
     if (rendered.length >= 200 || renderedBytes + size > 20_971_520) { limited = true; continue; }
     routes.set(input.path, url);
-    bodies.set(input.path, { title: document.metadata.title ?? document.heading ?? input.path, html: document.html });
+    bodies.set(input.path, { title: document.metadata.title ?? document.heading ?? input.path, html });
     rendered.push(input.path);
     renderedBytes += size;
   }
