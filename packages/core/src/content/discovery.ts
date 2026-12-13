@@ -75,7 +75,12 @@ export async function discoverContent(project: string, directory: string): Promi
         const stem = path.slice(0, -3);
         const route = posix.basename(stem) === 'index' ? posix.dirname(stem) : stem;
         const output = route === '.' ? 'index.html' : `${route}/index.html`;
-        documents.push({ path, output, content: await readFile(file, 'utf8') });
+        const bytes = await readFile(file);
+        if (bytes.length !== info.size) throw new Error(`documentation changed during discovery: ${path}`);
+        let content: string;
+        try { content = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes); }
+        catch { throw new Error(`invalid documentation UTF-8: ${path}`); }
+        documents.push({ path, output, content });
       } else if (entry.isFile() && /\.(?:png|jpe?g|gif|webp)$/i.test(entry.name)) {
         if (!/^[A-Za-z0-9_.-]+$/.test(entry.name)) throw new Error(`unsupported image filename: ${path}`);
         const info = await lstat(file);

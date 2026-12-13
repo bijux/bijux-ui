@@ -1,5 +1,6 @@
 export { renderMarkdown } from './rendering/markdown.js';
-export { buildSite, checkSite } from './site.js';
+export { buildSite, checkSite, planSite } from './site.js';
+export type { SitePlan } from './site.js';
 export { inspectProject } from './content/inspection.js';
 export type { InspectionDiagnostic, InspectedDocument, InspectedInput, InspectedNavigationTarget, ProjectInspection } from './content/inspection.js';
 export { diagnosticPreview } from './content/diagnostic-preview.js';

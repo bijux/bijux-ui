@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises';
 import { relative, resolve } from 'node:path';
 import { test } from 'node:test';
-import { analyzeLegacyConfiguration, buildSite, checkSite, diagnosticPreview, inspectProject, renderMarkdown } from '@bijux/ui-core';
+import { analyzeLegacyConfiguration, buildSite, checkSite, diagnosticPreview, inspectProject, planSite, renderMarkdown } from '@bijux/ui-core';
 
 test('renders Markdown and escapes raw HTML', () => {
   const result = renderMarkdown('# Hello\n\n<script>alert(1)</script>\n');
@@ -339,6 +339,39 @@ test('builds a site and rejects stale or altered output', async () => {
   await writeFile(resolve(project, 'docs/index.md'), '# Example\n');
   await writeFile(resolve(project, 'artifacts/site/index.html'), 'modified');
   await assert.rejects(checkSite(project, 'artifacts/site'), /modified/);
+});
+
+test('site plan shares build validation, source routes and output identities without writing a site', async () => {
+  const project = await fixture();
+  await writeFile(resolve(project, 'bijux.toml'), '[docs]\nbase_path = "/preview/"\n');
+  await mkdir(resolve(project, 'docs/guide'));
+  await writeFile(resolve(project, 'docs/index.md'), '# Home\n\n[Guide](guide/index.md#details)\n');
+  await writeFile(resolve(project, 'docs/guide/index.md'), '---\ntitle: Guide\n---\n# Guide\n\n## Details\n');
+  const plan = await planSite(project);
+  assert.deepEqual(plan.pages.map((item) => [item.source, item.output, item.route]), [
+    ['guide/index.md', 'guide/index.html', '/preview/guide/'], ['index.md', 'index.html', '/preview/'],
+  ]);
+  assert.deepEqual(plan.pages[0]?.headings.map((item) => [item.id, item.line]), [['guide', 4], ['details', 6]]);
+  assert.equal(plan.pages[1]?.references[0]?.destination, 'guide/index.md#details');
+  assert.equal(spawnSync(process.execPath, ['packages/cli/dist/index.js', 'plan', '--project', project], { encoding: 'utf8' }).status, 0);
+  await assert.rejects(readFile(resolve(project, 'artifacts/site/index.html')), /ENOENT/);
+  await buildSite(project, 'artifacts/site');
+  for (const output of plan.outputs) {
+    const data = await readFile(resolve(project, 'artifacts/site', output.path));
+    assert.equal(createHash('sha256').update(data).digest('hex'), output.sha256);
+  }
+  await writeFile(resolve(project, 'docs/index.md'), '# Home\n\n[Missing](missing.md)\n');
+  await assert.rejects(planSite(project), /missing|unsupported/i);
+});
+
+test('site planning and builds reject invalid UTF-8 instead of hashing replacement characters', async () => {
+  const project = await fixture();
+  const source = Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from('# Home\n')]);
+  await writeFile(resolve(project, 'docs/index.md'), source);
+  assert.equal((await planSite(project)).pages[0]?.sourceSha256, createHash('sha256').update(source).digest('hex'));
+  await writeFile(resolve(project, 'docs/index.md'), Buffer.from([0x23, 0x20, 0xff]));
+  await assert.rejects(planSite(project), /invalid documentation UTF-8: index\.md/);
+  await assert.rejects(buildSite(project, 'artifacts/site'), /invalid documentation UTF-8: index\.md/);
 });
 
 test('a failed replacement attempt preserves output but invalidates its prior success', async () => {
