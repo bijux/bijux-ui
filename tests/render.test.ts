@@ -310,6 +310,48 @@ test('legacy analysis merges inherited data without executing tags or modifying 
   await assert.rejects(analyzeLegacyConfiguration(project), /without symlinks/);
 });
 
+test('explicit legacy admission binds every inherited source and rejects unmapped or changed settings', async () => {
+  const project = await fixture();
+  await mkdir(resolve(project, 'docs/guide'));
+  await writeFile(resolve(project, 'docs/guide/index.md'), '# Guide\n');
+  const parent = 'site_name: Mapped\ndocs_dir: docs\n';
+  const child = 'INHERIT: mkdocs.shared.yml\nnav:\n  - Guide: guide/index.md\n';
+  await writeFile(resolve(project, 'mkdocs.shared.yml'), parent);
+  await writeFile(resolve(project, 'mkdocs.yml'), child);
+  const hash = (value: string): string => createHash('sha256').update(value).digest('hex');
+  const config = { title: 'Mapped', source: 'docs', navigation: [{ label: 'Guide', page: 'guide/index.md' }],
+    legacy: { mode: 'native', sources: [{ path: 'mkdocs.shared.yml', sha256: hash(parent) }, { path: 'mkdocs.yml', sha256: hash(child) }] } };
+  const save = async (): Promise<void> => { await writeFile(resolve(project, 'package.json'), JSON.stringify({ bijux: { docs: config } })); };
+  await save();
+  const plan = await planSite(project);
+  assert.equal(plan.navigation[0]?.kind, 'page');
+  await buildSite(project, 'artifacts/site');
+  await checkSite(project, 'artifacts/site');
+  const changed = parent + '# changed input\n';
+  await writeFile(resolve(project, 'mkdocs.shared.yml'), changed);
+  await assert.rejects(planSite(project), /source identities are stale/);
+  await assert.rejects(checkSite(project, 'artifacts/site'), /source identities are stale/);
+  config.legacy.sources[0]!.sha256 = hash(changed);
+  await save();
+  await assert.rejects(checkSite(project, 'artifacts/site'), /stale or modified/);
+  config.title = 'Different';
+  await save();
+  await assert.rejects(planSite(project), /title or source differs/);
+  config.title = 'Mapped';
+  config.navigation[0]!.page = 'index.md';
+  await save();
+  await assert.rejects(planSite(project), /navigation differs/);
+  config.navigation[0]!.page = 'guide/index.md';
+  const unsupported = child + 'plugins: [search]\n';
+  await writeFile(resolve(project, 'mkdocs.yml'), unsupported);
+  config.legacy.sources[1]!.sha256 = hash(unsupported);
+  await save();
+  await assert.rejects(planSite(project), /unsupported fields: \/plugins/);
+  config.legacy.mode = 'unreviewed';
+  await save();
+  await assert.rejects(planSite(project), /requires native mode/);
+});
+
 test('legacy navigation intent preserves hierarchy, order, redirects and origins without admitting them', async () => {
   const project = await fixture();
   await writeFile(resolve(project, 'mkdocs.shared.yml'), 'nav:\n  - Parent: old.md\nplugins: [search]\n');

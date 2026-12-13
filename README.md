@@ -20,7 +20,7 @@ For a project containing `docs/index.md`, `node packages/cli/dist/index.js build
 
 Optional documentation `title`, `source` and `base_path` settings select the site title, source directory and deployment prefix. Declare them in exactly one of `package.json` (`bijux.docs`), `pyproject.toml` (`tool.bijux.docs`), `Cargo.toml` (`workspace.metadata.bijux.docs` or `package.metadata.bijux.docs`), or `bijux.toml` (`docs`). The title must be a nonempty string of at most 200 characters; `source` defaults to `docs` and must resolve inside the project. `base_path` defaults to `/` and must be an absolute directory URL, such as `/preview/`. Multiple authorities, duplicate keys, manifests over 1 MiB and other documentation fields are rejected.
 
-Projects containing `mkdocs.yml` or `mkdocs.yaml` are rejected until an explicit migration mapping is available. The renderer does not execute or silently ignore legacy hooks, plugins or publication settings.
+Projects containing legacy configuration are rejected unless an explicit native mapping is admitted. The renderer does not execute legacy hooks or silently ignore declared plugins or publication settings.
 
 `bijux-ui inspect --project <dir> --source docs` produces a JSON inventory with content hashes and diagnostics across the source tree. It exits nonzero when an input or configuration needs attention; assets are conservatively reported as unverified until a full build checks them. Inspection does not produce a site, establish publication scope or replace build and browser checks.
 
@@ -45,6 +45,20 @@ Markdown-like prose inside HTML blocks and the legacy `markdown` attribute remai
 For a clean, pinned Git checkout, `node tooling/inspect-corpus.ts <checkout> <full-commit-sha> docs` verifies the revision and tracked/untracked state before and after inspection. Keep the checkout and diagnostic output separate; ignored files are not covered by Git status, so use a fresh checkout when establishing reference evidence.
 
 `bijux-ui migrate --dry-run --project <dir>` analyzes `mkdocs.yml` and its local inheritance as data. It reports source hashes, effective field origins and a limited native proposal without running configuration code or changing files. Only the site title and source directory are mapped; all other settings remain pending, and the command exits nonzero. The report does not authorize a build with legacy configuration or establish migration equivalence.
+
+A project can deliberately select native behavior while retaining `mkdocs.yml` by adding a `legacy` mapping to its native documentation authority. Set `mode` to `native` and list every configuration source, in the order returned by the migration report, with its exact `path` and `sha256`. Admission currently supports only explicitly matching `site_name`, `docs_dir` and labeled navigation. A changed source, mismatch, unsupported declared field, unresolved navigation, `mkdocs.yaml` or additional legacy file fails planning and building. This is an explicit choice of native behavior, not proof of equivalence to legacy defaults, themes, plugins or rendering. A completed build receipt binds the selected source identities.
+
+```toml
+[docs]
+title = "Example"
+source = "docs"
+
+[docs.legacy]
+mode = "native"
+sources = [{ path = "mkdocs.yml", sha256 = "<sha256-from-migration-report>" }]
+```
+
+Replace the placeholder with the exact digest, and include inherited sources before the child configuration when present.
 
 Inspection identifies literal, root-anchored legacy exclusions when every exclusion rule is understood, and reports declared navigation destinations that are missing or excluded. If an exclusion rule uses unsupported patterns or re-inclusion, all scope stays unresolved instead of guessing. Navigation inspection does not validate anchors or external destinations. The overall publication scope remains unresolved even when some files are known to be excluded.
 
