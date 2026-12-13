@@ -2,6 +2,12 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#60](https://github.com/bijux/bijux-ui/pull/60) — documentation reading lists
+
+- Render definition lists and labeled, read-only task lists.
+- Preserve local links and search text while rejecting authored form controls.
+- Add a showcase and script-free browser coverage for both list types.
+
 ### [#59](https://github.com/bijux/bijux-ui/pull/59) — diagnostic documentation navigation
 
 - Present observed documentation navigation in the incomplete preview.
