@@ -210,6 +210,14 @@ test('compiled inspection distinguishes authored HTML resources from Markdown an
   ]);
 });
 
+test('references in multiline Markdown do not claim an unverified source line', async () => {
+  const project = await fixture();
+  await writeFile(resolve(project, 'docs/index.md'), '# Home\n\nA paragraph with a\n[link](guide.md) on another line.\n');
+  const document = (await inspectProject(project)).documents.find((item) => item.path === 'index.md');
+  assert.ok(document);
+  assert.deepEqual(document.references, [{ kind: 'link', destination: 'guide.md', line: null, origin: 'markdown' }]);
+});
+
 test('inspection records literal legacy exclusions without guessing unsupported patterns', async () => {
   const project = await fixture();
   await mkdir(resolve(project, 'docs/overrides'));

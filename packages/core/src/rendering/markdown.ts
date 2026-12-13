@@ -121,7 +121,7 @@ export function compileSiteMarkdown(source: string): CompiledMarkdown {
       if (child.type === 'html_inline') references.push(...authoredHtmlReferences(child.content, null));
       const kind = child.type === 'link_open' ? 'link' : child.type === 'image' ? 'image' : undefined;
       const destination = kind === 'link' ? child.attrGet('href') : kind === 'image' ? child.attrGet('src') : null;
-      if (kind && destination !== null) references.push({ kind, destination, line, origin: 'markdown' });
+      if (kind && destination !== null) references.push({ kind, destination, line: token.content.includes('\n') ? null : line, origin: 'markdown' });
     }
   }
   let html: string | undefined;
