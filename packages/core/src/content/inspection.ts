@@ -3,7 +3,7 @@ import { createReadStream } from 'node:fs';
 import { lstat, readFile, readdir, readlink, realpath } from 'node:fs/promises';
 import { isAbsolute, posix, relative, resolve, sep } from 'node:path';
 import { siteSettings } from '../configuration/settings.js';
-import { analyzeLegacyConfiguration } from '../configuration/legacy-analysis.js';
+import { analyzeLegacyConfiguration, LegacyAnalysisError } from '../configuration/legacy-analysis.js';
 import type { NavigationItem } from '../configuration/legacy-navigation.js';
 import { excludedByScope, legacyExclusions } from '../configuration/scope.js';
 import { compileSiteDocument, DocumentMetadataError } from './compiler.js';
@@ -94,11 +94,13 @@ export async function inspectProject(project: string, source = 'docs'): Promise<
     diagnostics.push({ code, path, line, message: message(error) });
   };
   let exclusions: string[] | undefined;
+  let legacySources = new Map<string, string | null>();
   let navigationValue: NavigationItem[] | undefined;
   let navigationOrigin = '';
   let redirectIntent: { origin: string; entries: { source: string; destination: string }[] } | null = null;
   try {
     const legacy = await analyzeLegacyConfiguration(root);
+    legacySources = new Map(legacy.sources.map((item) => [item.path, item.sha256]));
     const legacySource = legacy.fields.find((item) => item.path === '/docs_dir')?.value ?? 'docs';
     if (legacySource !== source) throw new Error('requested source does not match legacy docs_dir');
     const nav = legacy.navigationIntent.navigation;
@@ -116,26 +118,67 @@ export async function inspectProject(project: string, source = 'docs'): Promise<
       if (statError instanceof Error && 'code' in statError && statError.code === 'ENOENT') configExists = false;
       else throw statError;
     }
-    if (configExists) report('LEGACY_SCOPE_UNAVAILABLE', '.', error);
+    if (configExists) {
+      if (error instanceof LegacyAnalysisError) legacySources = new Map(error.sources.map((item) => [item.path, item.sha256]));
+      report('LEGACY_SCOPE_UNAVAILABLE', '.', error);
+    }
   }
   report('PUBLICATION_SCOPE_UNRESOLVED', '.', 'complete publication scope has not been established');
   const scope = (path: string): 'legacy-excluded' | 'unresolved' => {
     return excludedByScope(exclusions ?? [], path) ? 'legacy-excluded' : 'unresolved';
   };
-  for (const name of ['Cargo.toml', 'bijux.toml', 'mkdocs.shared.yml', 'mkdocs.yaml', 'mkdocs.yml', 'package.json', 'pyproject.toml']) {
+  let legacyChanged = false;
+  const configNames = [...new Set(['Cargo.toml', 'bijux.toml', 'mkdocs.shared.yml', 'mkdocs.yaml', 'mkdocs.yml', 'package.json', 'pyproject.toml', ...legacySources.keys()])].sort(compare);
+  for (const name of configNames) {
     const path = resolve(root, name);
     let info;
-    try { info = await lstat(path); } catch (error: unknown) {
-      if (error instanceof Error && 'code' in error && error.code === 'ENOENT') continue;
+    try {
+      if (await realpath(path) !== path) {
+        configuration.push({ path: name, kind: 'unresolved', bytes: 0, sha256: null });
+        report('CONFIG_UNSUPPORTED', name, 'configuration path contains a symbolic link');
+        if (legacySources.get(name)) legacyChanged = true;
+        continue;
+      }
+      info = await lstat(path);
+    } catch (error: unknown) {
+      if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
+        if (legacySources.has(name)) {
+          configuration.push({ path: name, kind: 'unresolved', bytes: 0, sha256: null });
+          if (legacySources.get(name)) {
+            report('CONFIG_CHANGED', name, 'inherited configuration disappeared during inspection');
+            legacyChanged = true;
+          } else report('CONFIG_UNREADABLE', name, 'inherited configuration is unavailable');
+        }
+        continue;
+      }
       throw error;
     }
     if (!info.isFile()) {
       configuration.push({ path: name, kind: 'unresolved', bytes: info.size, sha256: null });
       report('CONFIG_UNSUPPORTED', name, 'configuration is not a regular file');
+      if (legacySources.has(name)) legacyChanged = true;
       continue;
     }
-    configuration.push({ path: name, kind: 'configuration', bytes: info.size, sha256: await digest(path) });
+    let sha256: string;
+    try { sha256 = await digest(path); }
+    catch (error: unknown) {
+      configuration.push({ path: name, kind: 'unresolved', bytes: info.size, sha256: null });
+      report('CONFIG_UNREADABLE', name, error);
+      if (legacySources.has(name)) legacyChanged = true;
+      continue;
+    }
+    configuration.push({ path: name, kind: 'configuration', bytes: info.size, sha256 });
+    if (legacySources.has(name) && legacySources.get(name) !== sha256) {
+      report('CONFIG_CHANGED', name, 'inherited configuration changed during inspection');
+      legacyChanged = true;
+    }
     if (name === 'mkdocs.shared.yml') report('CONFIG_UNSUPPORTED', name, 'inherited MkDocs configuration is not mapped');
+  }
+  if (legacyChanged) {
+    exclusions = undefined;
+    navigationValue = undefined;
+    redirectIntent = null;
+    report('LEGACY_SCOPE_UNAVAILABLE', '.', 'inherited configuration changed during inspection');
   }
   try { await siteSettings(root); } catch (error) { report('CONFIG_UNSUPPORTED', '.', error); }
   const walk = async (directory: string, prefix: string, depth: number): Promise<void> => {
@@ -218,6 +261,17 @@ export async function inspectProject(project: string, source = 'docs'): Promise<
     }
   };
   await walk(actual, '', 0);
+  for (const item of configuration) {
+    if (item.kind !== 'configuration' || item.sha256 === null) continue;
+    const file = resolve(root, item.path);
+    try {
+      if (await realpath(file) !== file || !(await lstat(file)).isFile() || await digest(file) !== item.sha256) {
+        throw new Error('configuration changed');
+      }
+    } catch {
+      throw new Error(`configuration changed during inspection: ${item.path}`);
+    }
+  }
   if (!inputs.some((input) => input.path === 'index.md' && input.kind === 'document')) {
     report('INDEX_MISSING', 'index.md', 'source must contain index.md');
   }
