@@ -10,7 +10,7 @@ Repository changes are recorded by pull request, newest merge first.
 - Map configured navigation to admitted Starlight pages and rendered headings, rejecting missing destinations.
 - Generate validated local redirects with readable fallback links and preserve supported query and fragment behavior.
 - Render a configured logo only when it is part of the admitted image set.
-- Exercise the adapter from an isolated packed installation of the core package.
+- Exercise adapter build and verification from an isolated packed installation of the core package.
 - Bind adapter builds to their inputs and verify output against an independent rebuild, rejecting stale or altered sites.
 - Keep the existing public renderer until the new engine completes its content, distribution and publication requirements.
 
