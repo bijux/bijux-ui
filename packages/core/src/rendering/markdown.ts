@@ -2,7 +2,7 @@ import MarkdownIt from 'markdown-it';
 import type Token from 'markdown-it/lib/token.mjs';
 import footnote from 'markdown-it-footnote';
 import GithubSlugger from 'github-slugger';
-import { admitHtml } from './safe-html.js';
+import { admitHtml, htmlProse } from './safe-html.js';
 import { isAdmittedDiagram } from './diagram-syntax.js';
 import { authoredHtmlReferences } from '../content/html-references.js';
 import { contentSearchText } from '../content/search-text.js';
@@ -60,8 +60,13 @@ function diagnosticsForTokens(tokens: Token[]): { line: number | null; message: 
       if (/^={3}\s+["']/m.test(token.content)) report('unsupported documentation extension: content tabs');
       if (/^(?:!{3}|\?{3}\+?)\s+[A-Za-z][\w-]*/m.test(token.content)) report('unsupported documentation extension: admonitions');
     }
-    if (token.type === 'html_block' && /(?:\*\*|__|`|!?\[[^\]]+\]\()/.test(token.content)) {
-      report('Markdown inside HTML blocks is not yet supported');
+    if (token.type === 'html_block') {
+      const prose = htmlProse(token.content);
+      const inline = markdown.parseInline(prose.text, {});
+      const markdownSyntax = new Set(['strong_open', 'em_open', 's_open', 'code_inline', 'link_open', 'image']);
+      if (prose.markdownAttribute || inline.some((item) => item.children?.some((child) => markdownSyntax.has(child.type)))) {
+        report('Markdown inside HTML blocks is not yet supported');
+      }
     }
     if (isDiagram(token.type, token.info)) {
       diagrams += 1;

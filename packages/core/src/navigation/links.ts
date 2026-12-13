@@ -7,14 +7,24 @@ export interface LinkPage {
   html: string;
 }
 
+export interface ResolvedReference {
+  kind: 'page' | 'asset' | 'image' | 'video' | 'caption' | 'external-link' | 'external-image';
+  original: string;
+  target: string;
+  rendered: string;
+  fragment: string | null;
+}
+
+export interface ResolvedLinkPage extends LinkPage { resolvedReferences: ResolvedReference[] }
+
 type Element = DefaultTreeAdapterTypes.Element;
 
 /** Resolve and validate local links against the complete generated page inventory. */
-export function resolveSiteLinks(pages: LinkPage[], imagePaths: string[], videoPaths: string[], captionPaths: string[], basePath: string): LinkPage[] {
+export function resolveSiteLinks(pages: LinkPage[], imagePaths: string[], videoPaths: string[], captionPaths: string[], basePath: string): ResolvedLinkPage[] {
   const images = new Set(imagePaths);
   const videos = new Set(videoPaths);
   const captions = new Set(captionPaths);
-  const documents = new Map<string, { page: LinkPage; tree: DefaultTreeAdapterTypes.Document; ids: Set<string>; links: Element[]; images: Element[]; media: Element[]; labelled: Element[] }>();
+  const documents = new Map<string, { page: LinkPage; tree: DefaultTreeAdapterTypes.Document; ids: Set<string>; links: Element[]; images: Element[]; media: Element[]; labelled: Element[]; contentElements: Set<Element>; references: ResolvedReference[] }>();
   for (const page of pages) {
     const tree = parse(page.html);
     const ids = new Set<string>();
@@ -22,8 +32,11 @@ export function resolveSiteLinks(pages: LinkPage[], imagePaths: string[], videoP
     const imageElements: Element[] = [];
     const media: Element[] = [];
     const labelled: Element[] = [];
-    const visit = (node: DefaultTreeAdapterTypes.Node): void => {
+    const contentElements = new Set<Element>();
+    const visit = (node: DefaultTreeAdapterTypes.Node, insideMain = false): void => {
+      const content = insideMain || ('tagName' in node && node.tagName === 'main');
       if ('attrs' in node) {
+        if (content) contentElements.add(node);
         const id = node.attrs.find((attribute) => attribute.name === 'id')?.value;
         if (id !== undefined) {
           if (ids.has(id)) throw new Error(`duplicate id in ${page.source}: ${id}`);
@@ -34,10 +47,10 @@ export function resolveSiteLinks(pages: LinkPage[], imagePaths: string[], videoP
         if (node.tagName === 'video' || node.tagName === 'source' || node.tagName === 'track') media.push(node);
         if (node.attrs.some((attribute) => attribute.name === 'aria-labelledby')) labelled.push(node);
       }
-      if ('childNodes' in node) node.childNodes.forEach(visit);
+      if ('childNodes' in node) node.childNodes.forEach((child) => visit(child, content));
     };
     visit(tree);
-    documents.set(page.source, { page, tree, ids, links, images: imageElements, media, labelled });
+    documents.set(page.source, { page, tree, ids, links, images: imageElements, media, labelled, contentElements, references: [] });
   }
   for (const current of documents.values()) {
     const localPath = (path: string): string => {
@@ -62,6 +75,7 @@ export function resolveSiteLinks(pages: LinkPage[], imagePaths: string[], videoP
         throw new Error('media source or track must be inside a video');
       }
       for (const attribute of element.attrs.filter((item) => item.name === 'src' || item.name === 'poster')) {
+        const original = attribute.value;
         if (/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(attribute.value) || /[?#]/.test(attribute.value)) throw new Error(element.tagName === 'track' ? 'local caption assets are required' : 'local video assets are required');
         let decoded: string;
         try { decoded = decodeURIComponent(attribute.value); } catch { throw new Error(`invalid local ${element.tagName === 'track' ? 'caption' : 'video'} asset encoding`); }
@@ -69,6 +83,7 @@ export function resolveSiteLinks(pages: LinkPage[], imagePaths: string[], videoP
         const allowed = attribute.name === 'poster' ? images : element.tagName === 'track' ? captions : videos;
         if (!allowed.has(path)) throw new Error(`missing or unsupported local ${element.tagName === 'track' ? 'caption' : 'video'} asset: ${attribute.value}`);
         attribute.value = posix.relative(posix.dirname(current.page.output), path);
+        if (current.contentElements.has(element)) current.references.push({ kind: attribute.name === 'poster' ? 'image' : element.tagName === 'track' ? 'caption' : 'video', original, target: path, rendered: attribute.value, fragment: null });
       }
       if ((element.tagName === 'source' || element.tagName === 'track') && !element.attrs.some((attribute) => attribute.name === 'src')) throw new Error(`local ${element.tagName === 'track' ? 'caption' : 'video'} source is required`);
       if (element.tagName === 'track') {
@@ -79,19 +94,27 @@ export function resolveSiteLinks(pages: LinkPage[], imagePaths: string[], videoP
     for (const image of current.images) {
       const attribute = image.attrs.find((item) => item.name === 'src');
       if (!attribute) throw new Error('image source is missing');
-      if (/^https?:/i.test(attribute.value)) continue;
+      const original = attribute.value;
+      if (/^https?:/i.test(attribute.value)) {
+        if (current.contentElements.has(image)) current.references.push({ kind: 'external-image', original, target: original, rendered: original, fragment: null });
+        continue;
+      }
       if (/[?#]/.test(attribute.value) || attribute.value.startsWith('//')) throw new Error(`unsupported image destination: ${attribute.value}`);
       let decoded: string;
       try { decoded = decodeURIComponent(attribute.value); } catch { throw new Error(`invalid image encoding: ${attribute.value}`); }
       const source = localPath(decoded);
       if (!images.has(source)) throw new Error(`missing or unsupported local image: ${attribute.value}`);
       attribute.value = posix.relative(posix.dirname(current.page.output), source);
+      if (current.contentElements.has(image)) current.references.push({ kind: 'image', original, target: source, rendered: attribute.value, fragment: null });
     }
     for (const link of current.links) {
       const attribute = link.attrs.find((item) => item.name === 'href');
       if (!attribute) continue;
       const href = attribute.value;
-      if (/^(https?:|mailto:)/i.test(href)) continue;
+      if (/^(https?:|mailto:)/i.test(href)) {
+        if (current.contentElements.has(link)) current.references.push({ kind: 'external-link', original: href, target: href, rendered: href, fragment: null });
+        continue;
+      }
       if (href.includes('?') || href.startsWith('//')) throw new Error(`unsupported link: ${href}`);
       const separator = href.indexOf('#');
       const path = separator < 0 ? href : href.slice(0, separator);
@@ -110,6 +133,7 @@ export function resolveSiteLinks(pages: LinkPage[], imagePaths: string[], videoP
         if (images.has(sourcePath) || videos.has(sourcePath) || captions.has(sourcePath)) {
           if (separator >= 0) throw new Error(`asset link fragments are unsupported: ${href}`);
           attribute.value = posix.relative(posix.dirname(current.page.output), sourcePath);
+          if (current.contentElements.has(link)) current.references.push({ kind: 'asset', original: href, target: sourcePath, rendered: attribute.value, fragment: null });
           continue;
         }
         if (decodedPath.endsWith('/') || sourcePath === '.') sourcePath = posix.join(sourcePath, 'index.md');
@@ -119,10 +143,14 @@ export function resolveSiteLinks(pages: LinkPage[], imagePaths: string[], videoP
         target = found;
       }
       if (decodedFragment && !target.ids.has(decodedFragment)) throw new Error(`missing anchor: ${href}`);
-      if (!decodedPath && separator >= 0) continue;
+      if (!decodedPath && separator >= 0) {
+        if (current.contentElements.has(link)) current.references.push({ kind: 'page', original: href, target: target.page.source, rendered: href, fragment: decodedFragment });
+        continue;
+      }
       const route = posix.relative(posix.dirname(current.page.output), posix.dirname(target.page.output));
       attribute.value = `${route ? `${route}/` : './'}${separator >= 0 ? `#${fragment}` : ''}`;
+      if (current.contentElements.has(link)) current.references.push({ kind: 'page', original: href, target: target.page.source, rendered: attribute.value, fragment: separator >= 0 ? decodedFragment : null });
     }
   }
-  return [...documents.values()].map(({ page, tree }) => ({ ...page, html: serialize(tree) }));
+  return [...documents.values()].map(({ page, tree, references }) => ({ ...page, html: serialize(tree), resolvedReferences: references }));
 }

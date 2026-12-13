@@ -2,6 +2,12 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#51](https://github.com/bijux/bijux-ui/pull/51) — content graph and HTML diagnostics
+
+- Record validated page and asset links in the site plan.
+- Distinguish Markdown prose from HTML attributes and literal code.
+- Preserve consistent UTF-8 byte-order handling across content consumers.
+
 ### [#50](https://github.com/bijux/bijux-ui/pull/50) — configured documentation navigation
 
 - Define ordered navigation sections and links in native documentation settings.

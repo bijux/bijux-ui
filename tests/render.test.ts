@@ -210,6 +210,24 @@ test('compiled inspection distinguishes authored HTML resources from Markdown an
   ]);
 });
 
+test('HTML diagnostics distinguish prose syntax from class names and literal code', async () => {
+  const project = await fixture();
+  await writeFile(resolve(project, 'docs/index.md'), '# Home\n\n<section class="bijux-hero__eyebrow" title="`literal`">\n<p>Intro text</p>\n<pre><code>**literal** [text](example)</code></pre>\n</section>\n');
+  const report = await inspectProject(project);
+  assert.ok(!report.diagnostics.some((item) => item.message.includes('Markdown inside HTML')));
+  await buildSite(project, 'artifacts/site');
+  const html = await readFile(resolve(project, 'artifacts/site/index.html'), 'utf8');
+  assert.match(html, /bijux-hero__eyebrow/);
+  assert.match(html, /\*\*literal\*\*/);
+  await writeFile(resolve(project, 'docs/index.md'), '# Home\n\n<div>**real emphasis** and [link](guide.md)</div>\n');
+  assert.ok((await inspectProject(project)).diagnostics.some((item) => item.message.includes('Markdown inside HTML')));
+  await assert.rejects(buildSite(project, 'artifacts/unsupported'), /Markdown inside HTML/);
+  await writeFile(resolve(project, 'docs/index.md'), '# Home\n\n<div markdown="1">Plain for now</div>\n');
+  await assert.rejects(buildSite(project, 'artifacts/unsupported-attribute'), /Markdown inside HTML/);
+  await writeFile(resolve(project, 'docs/index.md'), '# Home\n\n<div onclick="alert(1)">Unsafe</div>\n');
+  await assert.rejects(buildSite(project, 'artifacts/unsafe'), /unsafe markup/);
+});
+
 test('references in multiline Markdown do not claim an unverified source line', async () => {
   const project = await fixture();
   await writeFile(resolve(project, 'docs/index.md'), '# Home\n\nA paragraph with a\n[link](guide.md) on another line.\n');
@@ -345,7 +363,8 @@ test('site plan shares build validation, source routes and output identities wit
   const project = await fixture();
   await writeFile(resolve(project, 'bijux.toml'), '[docs]\nbase_path = "/preview/"\n');
   await mkdir(resolve(project, 'docs/guide'));
-  await writeFile(resolve(project, 'docs/index.md'), '# Home\n\n[Guide](guide/index.md#details)\n');
+  await writeFile(resolve(project, 'docs/index.md'), '# Home\n\n[Guide](guide/index.md#details) and [outside](https://example.invalid/).\n\n![Dot](dot.png) ![Remote](https://example.invalid/dot.png)\n');
+  await writeFile(resolve(project, 'docs/dot.png'), Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64'));
   await writeFile(resolve(project, 'docs/guide/index.md'), '---\ntitle: Guide\n---\n# Guide\n\n## Details\n');
   const plan = await planSite(project);
   assert.deepEqual(plan.pages.map((item) => [item.source, item.output, item.route]), [
@@ -353,6 +372,12 @@ test('site plan shares build validation, source routes and output identities wit
   ]);
   assert.deepEqual(plan.pages[0]?.headings.map((item) => [item.id, item.line]), [['guide', 4], ['details', 6]]);
   assert.equal(plan.pages[1]?.references[0]?.destination, 'guide/index.md#details');
+  const links = plan.links.find((item) => item.source === 'index.md')?.references ?? [];
+  assert.ok(links.some((item) => item.kind === 'page' && item.target === 'guide/index.md' && item.fragment === 'details' && item.rendered === 'guide/#details'));
+  assert.ok(links.some((item) => item.kind === 'image' && item.target === 'dot.png'));
+  assert.ok(links.some((item) => item.kind === 'external-link' && item.target === 'https://example.invalid/'));
+  assert.ok(links.some((item) => item.kind === 'external-image' && item.target === 'https://example.invalid/dot.png'));
+  assert.ok(!links.some((item) => item.original === '#bijux-main-content'));
   assert.equal(spawnSync(process.execPath, ['packages/cli/dist/index.js', 'plan', '--project', project], { encoding: 'utf8' }).status, 0);
   await assert.rejects(readFile(resolve(project, 'artifacts/site/index.html')), /ENOENT/);
   await buildSite(project, 'artifacts/site');
@@ -368,7 +393,11 @@ test('site planning and builds reject invalid UTF-8 instead of hashing replaceme
   const project = await fixture();
   const source = Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from('# Home\n')]);
   await writeFile(resolve(project, 'docs/index.md'), source);
-  assert.equal((await planSite(project)).pages[0]?.sourceSha256, createHash('sha256').update(source).digest('hex'));
+  const plan = await planSite(project);
+  assert.equal(plan.pages[0]?.sourceSha256, createHash('sha256').update(source).digest('hex'));
+  const inspection = await inspectProject(project);
+  assert.deepEqual(inspection.documents[0]?.headings, plan.pages[0]?.headings);
+  assert.ok((await diagnosticPreview(project)).rendered.includes('index.md'));
   await writeFile(resolve(project, 'docs/index.md'), Buffer.from([0x23, 0x20, 0xff]));
   await assert.rejects(planSite(project), /invalid documentation UTF-8: index\.md/);
   await assert.rejects(buildSite(project, 'artifacts/site'), /invalid documentation UTF-8: index\.md/);
@@ -858,6 +887,10 @@ test('copies bounded local MP4 media and preserves figure markup', async () => {
   await writeFile(resolve(project, 'docs/media/example.mp4'), video);
   await writeFile(resolve(project, 'docs/media/poster.png'), Buffer.from('89504e470d0a1a0a', 'hex'));
   await writeFile(file, '# Media\n\n<figure><video controls preload="metadata" muted playsinline poster="media/poster.png" aria-labelledby="caption"><source src="media/example.mp4" type="video/mp4"></video><figcaption id="caption">A local clip</figcaption></figure>\n\n[Download](media/example.mp4)\n');
+  const references = (await planSite(project)).links[0]?.references ?? [];
+  assert.ok(references.some((item) => item.kind === 'video' && item.target === 'media/example.mp4'));
+  assert.ok(references.some((item) => item.kind === 'image' && item.target === 'media/poster.png'));
+  assert.ok(references.some((item) => item.kind === 'asset' && item.target === 'media/example.mp4'));
   await buildSite(project, 'artifacts/site');
   await checkSite(project, 'artifacts/site');
   assert.deepEqual(await readFile(resolve(project, 'artifacts/site/media/example.mp4')), video);

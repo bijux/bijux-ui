@@ -24,7 +24,7 @@ Projects containing `mkdocs.yml` or `mkdocs.yaml` are rejected until an explicit
 
 `bijux-ui inspect --project <dir> --source docs` produces a JSON inventory with content hashes and diagnostics across the source tree. It exits nonzero when an input or configuration needs attention; assets are conservatively reported as unverified until a full build checks them. Inspection does not produce a site, establish publication scope or replace build and browser checks.
 
-`bijux-ui plan --project <dir>` runs the same strict preparation as a build without writing site output. It reports admitted source pages, their routes, headings and references, copied resources and hashes of planned output files. A plan is a snapshot and does not lock its inputs against later changes. The build receipt is created only by a successful build and is not included in this plan. Legacy configuration remains unsupported in strict planning.
+`bijux-ui plan --project <dir>` runs the same strict preparation as a build without writing site output. It reports admitted source pages, their routes, headings and references, resolved content links, copied resources and hashes of planned output files. External references are listed but not checked over the network. A plan is a snapshot and does not lock its inputs against later changes. The build receipt is created only by a successful build and is not included in this plan. Legacy configuration remains unsupported in strict planning.
 Documentation source must be valid UTF-8; invalid bytes fail planning and builds instead of being silently replaced.
 
 Native documentation settings may declare ordered navigation, for example:
@@ -40,6 +40,7 @@ navigation = [
 The same `navigation` array can be placed in the existing Node, Python or Rust documentation authority. Each entry has a label and either a relative Markdown page, optionally with a generated heading anchor, or nonempty children. Path components and anchors currently admit ASCII letters, digits, hyphens and underscores. Missing pages and headings fail planning and building. The navigation tree controls presentation only; it does not exclude unlisted source pages or migrate legacy configuration.
 
 Site building and inspection share the same parsed Markdown result for syntax checks, headings, diagrams, sanitized rendering and search text. Inspection exposes source-located headings, selected block types and Markdown and authored HTML references. Inline HTML and multiline Markdown references have no precise source line where the Markdown parser does not provide one. Reference extraction does not admit markup or establish resource safety, and extension nodes remain incomplete; this is not yet a complete structured-content model.
+Markdown-like prose inside HTML blocks and the legacy `markdown` attribute remain unsupported. CSS class names, HTML attributes and literal code do not by themselves count as Markdown syntax; the separate HTML admission checks still apply.
 
 For a clean, pinned Git checkout, `node tooling/inspect-corpus.ts <checkout> <full-commit-sha> docs` verifies the revision and tracked/untracked state before and after inspection. Keep the checkout and diagnostic output separate; ignored files are not covered by Git status, so use a fresh checkout when establishing reference evidence.
 
