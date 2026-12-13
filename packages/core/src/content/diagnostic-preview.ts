@@ -4,7 +4,7 @@ import { posix, resolve } from 'node:path';
 import { compileSiteDocument } from './compiler.js';
 import { inspectProject, type ProjectInspection } from './inspection.js';
 import { imageMatches } from './discovery.js';
-import { rewritePreviewLinks } from './preview-links.js';
+import { previewAnchors, rewritePreviewLinks } from './preview-links.js';
 
 export interface DiagnosticPreview {
   pages: Map<string, string>;
@@ -85,9 +85,10 @@ export async function diagnosticPreview(project: string, source = 'docs'): Promi
     assetBytes += bytes.length;
   }
   let finalBytes = 0;
+  const anchors = new Map([...bodies].map(([name, body]) => [name, previewAnchors(body.html)]));
   for (const [name, body] of bodies) {
     const references = referencesBySource.get(name) ?? [];
-    const output = page(body.title, rewritePreviewLinks(body.html, references, routes, assetRoutes));
+    const output = page(body.title, rewritePreviewLinks(body.html, references, routes, assetRoutes, anchors));
     finalBytes += Buffer.byteLength(output);
     if (finalBytes > 20_971_520) throw new Error('rewritten diagnostic preview exceeds 20 MiB');
     pages.set(routes.get(name)!, output);
