@@ -8,6 +8,15 @@ import { compileSiteDocument, type CompiledDocument } from './content/compiler.j
 import { beginBuild, isReservedOutput, successfulBuild } from './verification/build-state.js';
 import { rendererIdentity } from './verification/renderer-identity.js';
 import { searchIndex } from './navigation/search-index.js';
+import type { MarkdownHeading, MarkdownReference } from './rendering/markdown.js';
+
+export interface SitePlan {
+  schema: 1;
+  basePath: string;
+  pages: { source: string; output: string; route: string; label: string; sourceSha256: string; headings: MarkdownHeading[]; references: MarkdownReference[] }[];
+  resources: { path: string; kind: 'image' | 'video' | 'caption' }[];
+  outputs: { path: string; sha256: string }[];
+}
 
 const digest = (content: string | Uint8Array): string => createHash('sha256').update(content).digest('hex');
 
@@ -61,7 +70,7 @@ async function destination(project: string, output: string): Promise<string> {
   return target;
 }
 
-async function prepare(project: string): Promise<{ files: Map<string, string | Buffer>; receipt: string }> {
+async function prepare(project: string): Promise<{ files: Map<string, string | Buffer>; receipt: string; plan: SitePlan }> {
   const settings = await siteSettings(project);
   const { documents: sources, images, videos, captions } = await discoverContent(project, settings.source);
   const pages = sources.map((source) => {
@@ -72,7 +81,10 @@ async function prepare(project: string): Promise<{ files: Map<string, string | B
       const script = diagram ? posix.relative(posix.dirname(source.output), 'diagram-runtime.js') : undefined;
       const html = page(document, settings.title, stylesheet, settings.basePath, script);
       if (document.searchText === undefined) throw new Error('document search text was not compiled');
-      return { source: source.path, output: source.output, label: document.metadata.title ?? document.heading ?? source.path, html, text: document.searchText, diagram };
+      const offset = document.firstBodyLine - 1;
+      return { source: source.path, output: source.output, label: document.metadata.title ?? document.heading ?? source.path, html, text: document.searchText, diagram,
+        sourceSha256: digest(source.content), headings: document.headings.map((heading) => ({ ...heading, line: heading.line === null ? null : heading.line + offset })),
+        references: document.references.map((reference) => ({ ...reference, line: reference.line === null ? null : reference.line + offset })) };
     } catch (error: unknown) {
       throw new Error(`${source.path}: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
     }
@@ -107,6 +119,19 @@ async function prepare(project: string): Promise<{ files: Map<string, string | B
   if (pages.some((item) => item.diagram)) {
     files.set('diagram-runtime.js', await readFile(new URL('./browser/diagram-runtime.js', import.meta.url)));
   }
+  const plan: SitePlan = {
+    schema: 1,
+    basePath: settings.basePath,
+    pages: pages.map((item) => ({ source: item.source, output: item.output,
+      route: `${settings.basePath}${posix.dirname(item.output) === '.' ? '' : `${posix.dirname(item.output)}/`}`,
+      label: item.label, sourceSha256: item.sourceSha256, headings: item.headings, references: item.references })),
+    resources: [
+      ...images.map((item) => ({ path: item.path, kind: 'image' as const })),
+      ...videos.map((item) => ({ path: item.path, kind: 'video' as const })),
+      ...captions.map((item) => ({ path: item.path, kind: 'caption' as const })),
+    ],
+    outputs: [...files].map(([path, content]) => ({ path, sha256: digest(content) })),
+  };
   const receipt = JSON.stringify({
     renderer: await rendererIdentity(),
     config: digest(JSON.stringify(settings)),
@@ -116,7 +141,12 @@ async function prepare(project: string): Promise<{ files: Map<string, string | B
     captions: captions.map((item) => ({ path: item.path, hash: digest(item.content) })),
     files: [...files].map(([path, content]) => ({ path, hash: digest(content) })),
   }) + '\n';
-  return { files, receipt };
+  return { files, receipt, plan };
+}
+
+/** Compute the same validated inputs and output identities as a build without writing a site. */
+export async function planSite(project: string): Promise<SitePlan> {
+  return (await prepare(project)).plan;
 }
 
 async function inventory(root: string, prefix = ''): Promise<string[]> {
