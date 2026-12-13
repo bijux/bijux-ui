@@ -2,6 +2,12 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#52](https://github.com/bijux/bijux-ui/pull/52) — explicit legacy configuration admission
+
+- Admit a supported legacy settings subset only through an explicit, source-pinned native mapping.
+- Reject stale sources, mismatches and unsupported declared legacy settings.
+- Propose supported navigation and bind admitted configuration identities to plans and receipts.
+
 ### [#51](https://github.com/bijux/bijux-ui/pull/51) — content graph and HTML diagnostics
 
 - Record validated page and asset links in the site plan.

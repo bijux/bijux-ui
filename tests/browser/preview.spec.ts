@@ -2,6 +2,7 @@ import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
+import { createHash } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import { buildSite } from '@bijux/ui-core';
 
@@ -12,7 +13,10 @@ test.beforeAll(async () => {
   await mkdir('artifacts/browser/fixtures', { recursive: true });
   const project = await mkdtemp(resolve('artifacts/browser/fixtures/preview-'));
   await mkdir(resolve(project, 'docs'));
-  await writeFile(resolve(project, 'bijux.toml'), '[docs]\nbase_path = "/preview/"\nnavigation = [{ label = "Read", children = [{ label = "Read Guide", page = "guide.md#details" }, { label = "Read Home", page = "index.md" }] }]\n');
+  const legacy = 'site_name: Documentation\ndocs_dir: docs\nnav:\n  - Read:\n      - Read Guide: guide.md#details\n      - Read Home: index.md\n';
+  await writeFile(resolve(project, 'mkdocs.yml'), legacy);
+  const sha = createHash('sha256').update(legacy).digest('hex');
+  await writeFile(resolve(project, 'bijux.toml'), `[docs]\nbase_path = "/preview/"\nnavigation = [{ label = "Read", children = [{ label = "Read Guide", page = "guide.md#details" }, { label = "Read Home", page = "index.md" }] }]\n[docs.legacy]\nmode = "native"\nsources = [{ path = "mkdocs.yml", sha256 = "${sha}" }]\n`);
   await writeFile(resolve(project, 'docs/index.md'), '# Preview home\n\n[Guide](guide.md)\n');
   await writeFile(resolve(project, 'docs/guide.md'), '# Preview guide\n\n## Details\n\n[Home](index.md)\n');
   await buildSite(project, 'artifacts/site');

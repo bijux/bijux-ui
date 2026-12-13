@@ -1,4 +1,5 @@
 import type { Value } from './legacy-analysis.js';
+import { configuredNavigation, type ConfiguredNavigation } from './navigation.js';
 
 interface Field { origin: string; value: Value }
 export type NavigationItem =
@@ -8,6 +9,16 @@ export interface LegacyNavigationIntent {
   navigation: { origin: string; entries: NavigationItem[] } | null;
   redirects: { origin: string; entries: { source: string; destination: string }[] } | null;
   diagnostics: { origin: string; path: string; message: string }[];
+}
+
+/** Convert only explicitly labeled entries that fit the native navigation contract. */
+export function nativeNavigationIntent(items: NavigationItem[]): ConfiguredNavigation[] {
+  const convert = (entries: NavigationItem[]): ConfiguredNavigation[] => entries.map((item): ConfiguredNavigation => {
+    if (item.kind === 'section') return { label: item.label, children: convert(item.children) };
+    if (item.label === null) throw new Error('legacy navigation without an explicit label is unsupported');
+    return { label: item.label, page: item.destination };
+  });
+  return configuredNavigation(convert(items), 'legacy navigation');
 }
 
 const mapping = (value: Value): value is { [key: string]: Value } =>
