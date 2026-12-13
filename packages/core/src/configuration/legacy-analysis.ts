@@ -10,6 +10,13 @@ import { configuredRedirects, type ConfiguredRedirect } from './redirects.js';
 
 export type Value = null | boolean | number | string | Value[] | { [key: string]: Value };
 interface Source { path: string; sha256: string }
+export interface LegacySourceObservation { path: string; sha256: string | null }
+export class LegacyAnalysisError extends Error {
+  constructor(message: string, readonly sources: LegacySourceObservation[], cause: unknown) {
+    super(message, { cause });
+    this.name = 'LegacyAnalysisError';
+  }
+}
 interface Field { path: string; origin: string; status: 'mapped' | 'pending'; value: Value }
 export interface LegacyAnalysis {
   schema: 1;
@@ -67,9 +74,13 @@ export async function analyzeLegacyConfiguration(project: string): Promise<Legac
   const root = await realpath(project);
   const seen = new Set<string>();
   const sources: Source[] = [];
+  const observed = new Map<string, string | null>();
   const fields = new Map<string, Field>();
   const load = async (file: string, depth: number): Promise<void> => {
     if (depth > 10) throw new Error('configuration inheritance exceeds maximum depth');
+    const requested = relative(root, file);
+    if (!requested || isAbsolute(requested) || requested === '..' || requested.startsWith(`..${sep}`)) throw new Error('configuration must be a regular path inside the project without symlinks');
+    if (!observed.has(requested)) observed.set(requested, null);
     const actual = await realpath(file);
     const path = relative(root, actual);
     if (!path || isAbsolute(path) || path === '..' || path.startsWith(`..${sep}`) || actual !== file) throw new Error('configuration must be a regular path inside the project without symlinks');
@@ -78,6 +89,8 @@ export async function analyzeLegacyConfiguration(project: string): Promise<Legac
     const info = await lstat(actual);
     if (!info.isFile() || info.size > 1_048_576) throw new Error('configuration must be a regular file of at most 1 MiB');
     const bytes = await readFile(actual);
+    const sha256 = createHash('sha256').update(bytes).digest('hex');
+    observed.set(path, sha256);
     const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
     const document = parseDocument(text, { uniqueKeys: true, strict: true });
     if (document.errors.length) throw new Error(`invalid YAML in ${path}`);
@@ -88,7 +101,7 @@ export async function analyzeLegacyConfiguration(project: string): Promise<Legac
       if (typeof parent !== 'string' || isAbsolute(parent) || parent.includes('\\')) throw new Error(`invalid inheritance path in ${path}`);
       await load(resolve(actual, '..', parent), depth + 1);
     }
-    sources.push({ path, sha256: createHash('sha256').update(bytes).digest('hex') });
+    sources.push({ path, sha256 });
     const record = (value: Value, key: string): void => {
       if (object(value) && !('$descriptor' in value) && !('$environment' in value)) {
         if (Object.keys(value).length) {
@@ -106,7 +119,10 @@ export async function analyzeLegacyConfiguration(project: string): Promise<Legac
       record(child, `/${key.replaceAll('~', '~0').replaceAll('/', '~1')}`);
     }
   };
-  await load(resolve(root, 'mkdocs.yml'), 0);
+  try { await load(resolve(root, 'mkdocs.yml'), 0); }
+  catch (error: unknown) {
+    throw new LegacyAnalysisError(error instanceof Error ? error.message : String(error), [...observed].map(([path, sha256]) => ({ path, sha256 })), error);
+  }
   const proposal: LegacyAnalysis['proposal'] = {};
   const title = fields.get('/site_name');
   if (title && typeof title.value === 'string' && title.value.trim() && title.value.length <= 200) { proposal.title = title.value; title.status = 'mapped'; }

@@ -512,6 +512,39 @@ test('legacy analysis merges inherited data without executing tags or modifying 
   await assert.rejects(analyzeLegacyConfiguration(project), /without symlinks/);
 });
 
+test('inspection fingerprints every inherited configuration source', async () => {
+  const project = await fixture();
+  await mkdir(resolve(project, 'config'));
+  await writeFile(resolve(project, 'mkdocs.yml'), 'INHERIT: config/base.yml\n');
+  await writeFile(resolve(project, 'config/base.yml'), 'INHERIT: deeper.yml\nnav:\n  - Home: index.md\n');
+  await writeFile(resolve(project, 'config/deeper.yml'), 'site_name: Before\n');
+  const first = await inspectProject(project);
+  assert.deepEqual(first.configuration.map((item) => item.path), ['config/base.yml', 'config/deeper.yml', 'mkdocs.yml']);
+  assert.equal(first.navigationTree.length, 1);
+  await writeFile(resolve(project, 'config/deeper.yml'), 'site_name: After\n');
+  const changed = await inspectProject(project);
+  assert.notEqual(changed.fingerprint, first.fingerprint);
+  assert.notEqual(changed.configuration.find((item) => item.path === 'config/deeper.yml')?.sha256,
+    first.configuration.find((item) => item.path === 'config/deeper.yml')?.sha256);
+  await writeFile(resolve(project, 'config/deeper.yml'), 'site_name: [\n');
+  const invalid = await inspectProject(project);
+  assert.ok(invalid.diagnostics.some((item) => item.code === 'LEGACY_SCOPE_UNAVAILABLE'));
+  assert.ok(invalid.configuration.find((item) => item.path === 'config/deeper.yml')?.sha256);
+  await writeFile(resolve(project, 'config/deeper.yml'), 'site_name: {\n');
+  const changedInvalid = await inspectProject(project);
+  assert.notEqual(changedInvalid.fingerprint, invalid.fingerprint);
+  await rm(resolve(project, 'config/deeper.yml'));
+  const missing = await inspectProject(project);
+  assert.ok(missing.diagnostics.some((item) => item.code === 'LEGACY_SCOPE_UNAVAILABLE'));
+  assert.equal(missing.configuration.find((item) => item.path === 'config/deeper.yml')?.sha256, null);
+  assert.deepEqual(missing.navigationTree, []);
+  await symlink(resolve(project, 'docs'), resolve(project, 'config/link'));
+  await writeFile(resolve(project, 'config/base.yml'), 'INHERIT: link/index.md\n');
+  const linked = await inspectProject(project);
+  assert.equal(linked.configuration.find((item) => item.path === 'config/link/index.md')?.sha256, null);
+  assert.ok(linked.diagnostics.some((item) => item.code === 'CONFIG_UNSUPPORTED'));
+});
+
 test('explicit legacy admission binds every inherited source and rejects unmapped or changed settings', async () => {
   const project = await fixture();
   await mkdir(resolve(project, 'docs/guide'));

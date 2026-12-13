@@ -2,6 +2,12 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#62](https://github.com/bijux/bijux-ui/pull/62) — inherited configuration evidence
+
+- Include inherited configuration in inspection fingerprints, including malformed files.
+- Report unavailable or unsafe sources without admitting their settings.
+- Detect changes to captured configuration before returning an inspection.
+
 ### [#61](https://github.com/bijux/bijux-ui/pull/61) — candidate site graphs
 
 - Record candidate document routes, exclusions and collisions during inspection.
