@@ -39,8 +39,6 @@ export async function runIsolated(program: string, args: string[], cwd: string, 
     }
     samples.push({ milliseconds: Date.now() - started, processes });
   };
-  sample();
-  const sampler = setInterval(sample, sampleInterval);
   const terminate = (): void => {
     if (child.pid === undefined) return;
     try { process.kill(-child.pid, 'SIGKILL'); } catch { /* The isolated process group may have exited. */ }
@@ -56,6 +54,8 @@ export async function runIsolated(program: string, args: string[], cwd: string, 
   const interrupt = (): void => { interrupted = true; terminate(); };
   process.on('SIGINT', interrupt);
   process.on('SIGTERM', interrupt);
+  sample();
+  const sampler = setInterval(sample, sampleInterval);
   const result = await new Promise<{ exit: number | null; signal: NodeJS.Signals | null }>((done) => {
     child.once('error', (error) => { spawnError = error.message; });
     child.once('close', (exit, signal) => done({ exit, signal }));
