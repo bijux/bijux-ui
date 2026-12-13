@@ -2,6 +2,12 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#56](https://github.com/bijux/bijux-ui/pull/56) — corpus reference inventories
+
+- Classify observed source references and report missing or excluded targets.
+- Compare diagnostic and reference inventories for identical pinned inputs.
+- Preserve ambiguous routes as unresolved instead of treating them as verified.
+
 ### [#55](https://github.com/bijux/bijux-ui/pull/55) — documentation redirects
 
 - Publish validated internal redirect routes with a no-JavaScript fallback.

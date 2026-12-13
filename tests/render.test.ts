@@ -178,6 +178,55 @@ test('reference inspection binds results to a clean requested revision', async (
   assert.notEqual(run(revision).status, 0);
 });
 
+test('inspection classifies source references without claiming publication admission', async () => {
+  const project = await fixture();
+  await mkdir(resolve(project, 'docs/guide'));
+  await writeFile(resolve(project, 'docs/guide/index.md'), '# Guide\n');
+  await writeFile(resolve(project, 'docs/private.md'), '# Private\n');
+  await writeFile(resolve(project, 'docs/unknown.pdf'), 'not admitted');
+  await writeFile(resolve(project, 'mkdocs.yml'), 'exclude_docs: |\n  /private.md\n');
+  await writeFile(resolve(project, 'docs/index.md'), '# Home\n\n[Guide](guide/) [Missing](missing.md) [Private](private.md) [File](unknown.pdf) [External](https://example.org) [Root](/guide/) [Anchor](#home) [Route](generated)\n');
+  const result = await inspectProject(project);
+  assert.deepEqual(result.references.map(({ target, status }) => [target, status]), [
+    ['guide/index.md', 'present'], ['missing.md', 'missing'], ['private.md', 'excluded'],
+    ['unknown.pdf', 'unresolved'], [null, 'external'], [null, 'unresolved'], ['index.md', 'present'], ['generated', 'unresolved'],
+  ]);
+  assert.ok(result.diagnostics.some((item) => item.code === 'REFERENCE_MISSING' && item.path === 'index.md' && item.line === 3));
+  assert.ok(result.diagnostics.some((item) => item.code === 'REFERENCE_EXCLUDED' && item.path === 'index.md' && item.line === 3));
+  assert.deepEqual((await inspectProject(project)).references, result.references);
+  await writeFile(resolve(project, 'docs/guide.md'), '# Other guide\n');
+  const ambiguous = (await inspectProject(project)).references.find((reference) => reference.destination === 'guide/');
+  assert.equal(ambiguous?.status, 'unresolved');
+  await rm(resolve(project, 'docs/guide/index.md'));
+  const flat = (await inspectProject(project)).references.find((reference) => reference.destination === 'guide/');
+  assert.equal(flat?.target, 'guide.md');
+  assert.equal(flat?.status, 'present');
+});
+
+test('corpus comparison requires identical pinned inputs and records changes with multiplicity', async () => {
+  const project = await fixture();
+  const inspection = await inspectProject(project);
+  const revision = 'a'.repeat(40);
+  const before = resolve(project, 'artifacts/before.json');
+  const after = resolve(project, 'artifacts/after.json');
+  await mkdir(resolve(project, 'artifacts'), { recursive: true });
+  await writeFile(before, JSON.stringify({ revision, inspection }));
+  await writeFile(after, JSON.stringify({ revision, inspection }));
+  const compare = () => spawnSync(process.execPath, ['tooling/compare-corpus.ts', before, after], { encoding: 'utf8' });
+  const identical = compare();
+  assert.equal(identical.status, 0, identical.stderr);
+  assert.deepEqual(JSON.parse(identical.stdout).diagnostics, []);
+  const diagnostic = { code: 'EXAMPLE', path: 'index.md', line: 1, message: 'example' };
+  await writeFile(after, JSON.stringify({ revision, inspection: { ...inspection, diagnostics: [...inspection.diagnostics, diagnostic, diagnostic] } }));
+  const changed = compare();
+  assert.equal(changed.status, 0, changed.stderr);
+  assert.equal(JSON.parse(changed.stdout).diagnostics[0].after, 2);
+  await writeFile(after, JSON.stringify({ revision, inspection: { ...inspection, fingerprint: '0'.repeat(64) } }));
+  assert.notEqual(compare().status, 0);
+  await writeFile(after, JSON.stringify({ revision, inspection: { ...inspection, references: [{}] } }));
+  assert.notEqual(compare().status, 0);
+});
+
 test('inspection and build share syntax admission while keeping markup failures visible', async () => {
   const project = await fixture();
   await writeFile(resolve(project, 'docs/index.md'), '---\ntitle: Example\nreview_scope: Source audit\n---\n# Example\n\n!!! note\n    Text\n\n<script>alert(1)</script>\n');
