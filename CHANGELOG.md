@@ -2,6 +2,12 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#68](https://github.com/bijux/bijux-ui/pull/68) — hosted legacy diagnostics
+
+- Prepare a pinned legacy checkout and locked Python environment for focused diagnostics.
+- Run the existing Make checks on demand on Ubuntu and retain their reports and logs.
+- Record setup failures and host resources without treating the diagnostic as full qualification.
+
 ### [#67](https://github.com/bijux/bijux-ui/pull/67) — legacy Make diagnostics
 
 - Run two pinned legacy Make checks in isolated process groups.
