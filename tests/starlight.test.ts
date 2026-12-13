@@ -13,6 +13,8 @@ const { buildStarlight } = await import(moduleUrl) as { buildStarlight: Build };
 const verifiedUrl = pathToFileURL(resolve('packages/core/dist/rendering/starlight/verified.js')).href;
 const resourcesUrl = pathToFileURL(resolve('packages/core/dist/rendering/starlight/resources.js')).href;
 const { validateSiteResources } = await import(resourcesUrl) as { validateSiteResources: (output: string, basePath: string) => Promise<void> };
+const discoveryUrl = pathToFileURL(resolve('packages/core/dist/rendering/starlight/discovery.js')).href;
+const { validatePreviewDiscovery } = await import(discoveryUrl) as { validatePreviewDiscovery: (output: string) => Promise<void> };
 const linksUrl = pathToFileURL(resolve('packages/core/dist/rendering/starlight/site-links.js')).href;
 const { validateSiteLinks } = await import(linksUrl) as { validateSiteLinks: (output: string, basePath: string) => Promise<void> };
 const projectUrl = pathToFileURL(resolve('packages/core/dist/rendering/starlight/project.js')).href;
@@ -75,6 +77,21 @@ test('builds a sanitized site with real Markdown content and rejects executable 
   await assert.rejects(buildStarlight(missingLogo, resolve(root, 'missing-logo'), resolve(root, 'missing-logo-site')), /logo is not an admitted image/);
   const untrustedWorkflow = { ...input, preview: { ...input.preview, workflowUrl: 'https://example.invalid/run' } };
   await assert.rejects(buildStarlight(untrustedWorkflow, resolve(root, 'untrusted-workflow'), resolve(root, 'untrusted-workflow-site')), /invalid preview workflow URL/);
+});
+
+test('refuses preview pages that are indexable or advertise discovery policy', async () => {
+  await mkdir('artifacts/starlight-tests', { recursive: true });
+  const root = await mkdtemp(resolve('artifacts/starlight-tests/discovery-'));
+  const html = resolve(root, 'index.html');
+  await writeFile(html, '<html><head><meta name="robots" content="noindex,nofollow"></head><body>Preview</body></html>');
+  await validatePreviewDiscovery(root);
+  await writeFile(html, '<html><head></head><body>Preview</body></html>');
+  await assert.rejects(validatePreviewDiscovery(root), /lacks noindex/);
+  await writeFile(html, '<html><head><meta name="robots" content="noindex"><link rel="sitemap" href="sitemap.xml"></head></html>');
+  await assert.rejects(validatePreviewDiscovery(root), /advertises a sitemap/);
+  await writeFile(html, '<html><head><meta name="robots" content="noindex"></head></html>');
+  await writeFile(resolve(root, 'sitemap-index.xml'), '<sitemapindex/>');
+  await assert.rejects(validatePreviewDiscovery(root), /discovery policy/);
 });
 
 test('rejects external, missing and active resources in generated HTML', async () => {
