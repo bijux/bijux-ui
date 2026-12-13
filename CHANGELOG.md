@@ -2,6 +2,26 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#70](https://github.com/bijux/bijux-ui/pull/70) — documentation engine adapter
+
+- Add an internal Starlight adapter with Markdown content sanitization and directory-index link handling.
+- Scope theme preferences to the site's base path and exercise the adapter against the frozen hub.
+- Require noindex on preview HTML, reject sitemap discovery and provide canonical URLs only from configured identity.
+- Map configured navigation to admitted Starlight pages and rendered headings, rejecting missing destinations.
+- Generate validated local redirects with readable fallback links and preserve supported query and fragment behavior.
+- Render a configured logo only when it is part of the admitted image set.
+- Exercise adapter build and verification from an isolated packed installation of the core package.
+- Bind adapter builds to their inputs and verify output against an independent rebuild, rejecting stale or altered sites.
+- Label preview pages with their source, image, build record and disclosed limitations when those identities are supplied.
+- Render Mermaid experimentally in isolated preview frames, retaining source and rejecting unqualified full builds.
+- Reject missing, out-of-prefix or external HTML image, script, media and stylesheet references, and active embeds.
+- Revalidate source sizes, asset signatures, routes and configuration before staging content for the adapter.
+- Check stylesheet and inline CSS resource references, including escaped syntax and embedded SVG icons.
+- Read native project settings and validated identity and legacy mappings through an internal adapter build/check path; unsupported media remains blocked.
+- Validate generated local links and fragments against the site output before accepting an adapter build.
+- Restrict generated connection hints, forms, active SVG references and redirects to supported publication behavior.
+- Keep the existing public renderer until the new engine completes its content, distribution and publication requirements.
+
 ### [#69](https://github.com/bijux/bijux-ui/pull/69) — legacy process observations
 
 - Sample the isolated legacy test process group while each case runs.

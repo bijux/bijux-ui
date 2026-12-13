@@ -12,7 +12,7 @@
   ],
   "scripts": {
     "build": "node tooling/build.ts",
-    "test": "node --test artifacts/build/tests/render.test.js artifacts/build/tests/source-policy.test.js artifacts/build/tests/candidate.test.js artifacts/build/tests/candidate-workflow.test.js artifacts/build/tests/legacy-make-diagnostic.test.js artifacts/build/tests/hosted-legacy-diagnostic.test.js",
+    "test": "node --test artifacts/build/tests/render.test.js artifacts/build/tests/source-policy.test.js artifacts/build/tests/candidate.test.js artifacts/build/tests/candidate-workflow.test.js artifacts/build/tests/legacy-make-diagnostic.test.js artifacts/build/tests/hosted-legacy-diagnostic.test.js artifacts/build/tests/starlight.test.js",
     "test:browser": "playwright test",
     "test:oci": "node tooling/test-oci.ts",
     "test:packages": "node tooling/test-packages.ts",
@@ -21,6 +21,7 @@
   },
   "devDependencies": {
     "@playwright/test": "1.66.0",
+    "@types/css-tree": "3.2.0",
     "@types/markdown-it": "14.1.2",
     "@types/node": "24.10.1",
     "@types/sanitize-html": "2.16.2",
