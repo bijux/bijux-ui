@@ -15,7 +15,7 @@ export interface DiagnosticPreview {
 }
 
 const escape = (text: string): string => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
-const css = 'body{font:16px/1.6 system-ui,sans-serif;max-width:70rem;margin:auto;padding:1rem;color:#172438}a{color:#0756a5}aside{background:#fff1c4;border:2px solid #946600;padding:1rem}pre{overflow:auto}table{border-collapse:collapse}td,th{border:1px solid #9aa8b5;padding:.4rem}';
+const css = 'body{font:16px/1.6 system-ui,sans-serif;max-width:70rem;margin:auto;padding:1rem;color:#172438}a{color:#0756a5}aside{background:#fff1c4;border:2px solid #946600;padding:1rem}pre{overflow:auto;max-width:100%}table{border-collapse:collapse;width:100%;table-layout:fixed}td,th{border:1px solid #9aa8b5;padding:.4rem;overflow-wrap:anywhere}';
 const banner = '<aside role="status"><strong>Diagnostic preview — incomplete and not publishable.</strong> Assets, links, navigation and unsupported content may be missing. <a href="/">See omitted inputs and diagnostics</a>.</aside>';
 
 function page(title: string, body: string): string {
