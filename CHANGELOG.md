@@ -2,6 +2,12 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#59](https://github.com/bijux/bijux-ui/pull/59) — diagnostic documentation navigation
+
+- Present observed documentation navigation in the incomplete preview.
+- Keep unavailable pages and headings visible without linking to them.
+- Support keyboard navigation without requiring JavaScript.
+
 ### [#58](https://github.com/bijux/bijux-ui/pull/58) — diagnostic diagram source
 
 - Show diagram source in incomplete previews with a clear warning.
