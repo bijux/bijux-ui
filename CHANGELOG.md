@@ -2,6 +2,12 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#63](https://github.com/bijux/bijux-ui/pull/63) — scoped documentation reinclusions
+
+- Support explicit file reinclusions within excluded documentation trees.
+- Keep excluded material out of site output and search while traversing paths to permitted files.
+- Report missing reinclusions and reject unsupported or ambiguous rule orderings.
+
 ### [#62](https://github.com/bijux/bijux-ui/pull/62) — inherited configuration evidence
 
 - Include inherited configuration in inspection fingerprints, including malformed files.

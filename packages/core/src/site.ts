@@ -150,7 +150,9 @@ async function prepare(project: string): Promise<{ files: Map<string, string | B
     navigation: tree,
     redirects,
     scope: { exclude: settings.scope.exclude, skipped: excluded, hidden,
-      unobserved: settings.scope.exclude.filter((pattern) => !excluded.some((item) => excludedByScope([pattern], item.path, item.kind === 'directory'))) },
+      unobserved: settings.scope.exclude.filter((pattern) => pattern.startsWith('!')
+        ? ![...sources, ...images, ...videos, ...captions].some((item) => item.path === pattern.slice(2))
+        : !excluded.some((item) => excludedByScope([pattern], item.path, item.kind === 'directory'))) },
     pages: pages.map((item) => ({ source: item.source, output: item.output,
       route: `${settings.basePath}${posix.dirname(item.output) === '.' ? '' : `${posix.dirname(item.output)}/`}`,
       label: item.label, canonicalUrl: item.canonicalUrl, editUrl: item.editUrl, sourceSha256: item.sourceSha256, headings: item.headings, references: item.references })),
