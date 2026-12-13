@@ -2,6 +2,12 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#53](https://github.com/bijux/bijux-ui/pull/53) — documentation site identity
+
+- Generate canonical, repository and edit links from validated site identity settings.
+- Preserve site descriptions and authors, with page descriptions taking precedence.
+- Match supported legacy identity fields and explicit site URL environment values.
+
 ### [#52](https://github.com/bijux/bijux-ui/pull/52) — explicit legacy configuration admission
 
 - Admit a supported legacy settings subset only through an explicit, source-pinned native mapping.
