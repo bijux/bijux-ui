@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import { parse, serializeOuter, type DefaultTreeAdapterTypes } from 'parse5';
 
 type Document = { path: string; output: string; content: string };
-type Build = (input: { title: string; basePath: string; documents: Document[]; images: { path: string; content: Buffer }[]; logo?: string; navigation?: { label: string; page: string }[]; redirects?: { from: string; to: string }[] }, staging: string, output: string) => Promise<void>;
+type Build = (input: { title: string; basePath: string; documents: Document[]; images: { path: string; content: Buffer }[]; logo?: string; navigation?: { label: string; page: string }[]; redirects?: { from: string; to: string }[]; preview?: { sourceRevision: string; imageDigest: string; workflowUrl: string; limitations: string[] } }, staging: string, output: string) => Promise<void>;
 const moduleUrl = pathToFileURL(resolve('packages/core/dist/rendering/starlight/build.js')).href;
 const { buildStarlight } = await import(moduleUrl) as { buildStarlight: Build };
 const verifiedUrl = pathToFileURL(resolve('packages/core/dist/rendering/starlight/verified.js')).href;
@@ -19,7 +19,7 @@ const { buildVerifiedStarlight, checkVerifiedStarlight } = await import(verified
 test('builds a sanitized site with real Markdown content and rejects executable source extensions', async () => {
   await mkdir('artifacts/starlight-tests', { recursive: true });
   const root = await mkdtemp(resolve('artifacts/starlight-tests/build-'));
-  const input = { title: 'Example', basePath: '/pilot/', images: [{ path: 'assets/logo.png', content: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/aXcAAAAASUVORK5CYII=', 'base64') }], logo: 'assets/logo.png', navigation: [{ label: 'Read guide', page: 'guide/index.md#details' }], redirects: [{ from: 'old/index.md', to: 'guide/index.md#details' }], documents: [
+  const input = { title: 'Example', basePath: '/pilot/', images: [{ path: 'assets/logo.png', content: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/aXcAAAAASUVORK5CYII=', 'base64') }], logo: 'assets/logo.png', preview: { sourceRevision: 'a'.repeat(40), imageDigest: `sha256:${'b'.repeat(64)}`, workflowUrl: 'https://github.com/bijux/bijux-ui/actions/runs/1', limitations: ['Literal <script> and {7 * 7}'] }, navigation: [{ label: 'Read guide', page: 'guide/index.md#details' }], redirects: [{ from: 'old/index.md', to: 'guide/index.md#details' }], documents: [
     { path: 'index.md', output: 'index.html', content: '---\ntitle: Home\ndescription: Real reading\naudience: mixed\n---\n# Home\n\n[Guide](guide/index.md#details)\n\n<script>globalThis.bad = true</script>\n\n<img src="x" onerror="globalThis.bad = true">\n\n<a href="javascript:alert(1)">unsafe</a>\n\n{{ 7 * 7 }}\n' },
     { path: 'guide/index.md', output: 'guide/index.html', content: '---\ntitle: Guide\n---\n# Guide\n\n## Details\n\nA readable page.\n' },
   ] };
@@ -40,6 +40,10 @@ test('builds a sanitized site with real Markdown content and rejects executable 
   assert.doesNotMatch(content, /globalThis\.bad|onerror|javascript:alert/);
   assert.match(html, /name="description" content="Real reading"/);
   assert.match(html, /name="robots" content="noindex,nofollow"/);
+  assert.match(html, /Bijux UI preview — non-production/);
+  assert.ok(html.includes(input.preview.sourceRevision) && html.includes(input.preview.imageDigest));
+  assert.match(html, /Literal &lt;script&gt; and (?:&#123;|\{)7 \* 7(?:&#125;|\})/);
+  assert.doesNotMatch(html, /Literal <script>|Literal .* and 49/);
   assert.match(await readFile(resolve(root, 'site/404.html'), 'utf8'), /name="robots" content="noindex,nofollow"/);
   assert.doesNotMatch(html, /example\.invalid/);
   assert.match(await readFile(resolve(root, 'site/favicon.svg'), 'utf8'), /<svg/);
@@ -60,6 +64,8 @@ test('builds a sanitized site with real Markdown content and rejects executable 
   await assert.rejects(buildStarlight(anchor, resolve(root, 'anchored-nav'), resolve(root, 'anchored-site')), /navigation heading is missing/);
   const missingLogo = { ...input, logo: 'assets/missing.png' };
   await assert.rejects(buildStarlight(missingLogo, resolve(root, 'missing-logo'), resolve(root, 'missing-logo-site')), /logo is not an admitted image/);
+  const untrustedWorkflow = { ...input, preview: { ...input.preview, workflowUrl: 'https://example.invalid/run' } };
+  await assert.rejects(buildStarlight(untrustedWorkflow, resolve(root, 'untrusted-workflow'), resolve(root, 'untrusted-workflow-site')), /invalid preview workflow URL/);
 });
 
 test('rebuilds and verifies source-bound adapter output and refuses stale artifacts', async () => {
@@ -83,6 +89,8 @@ test('rebuilds and verifies source-bound adapter output and refuses stale artifa
   await writeFile(receiptPath, originalReceipt);
   const changed = { ...input, documents: [{ ...input.documents[0]!, content: '# Changed\n' }] };
   await assert.rejects(checkVerifiedStarlight(changed, project, 'artifacts/site'), /stale or modified/);
+  const changedIdentity = { ...input, preview: { sourceRevision: 'a'.repeat(40), imageDigest: `sha256:${'b'.repeat(64)}`, workflowUrl: 'https://github.com/bijux/bijux-ui/actions/runs/1', limitations: ['Limited scope'] } };
+  await assert.rejects(checkVerifiedStarlight(changedIdentity, project, 'artifacts/site'), /stale or modified/);
   await writeFile(resolve(project, 'artifacts/site/unexpected.txt'), 'unexpected');
   await assert.rejects(checkVerifiedStarlight(input, project, 'artifacts/site'), /stale or modified/);
   await assert.rejects(buildVerifiedStarlight(input, project, 'artifacts/site'), /output already exists/);

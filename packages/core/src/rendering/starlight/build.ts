@@ -20,6 +20,20 @@ interface StarlightInput {
   navigation?: ConfiguredNavigation[];
   redirects?: ConfiguredRedirect[];
   scope?: PublicationScope;
+  preview?: { sourceRevision: string; imageDigest: string; workflowUrl: string; limitations: string[] };
+}
+
+const escapeHtml = (value: string): string => value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;').replaceAll('{', '&#123;').replaceAll('}', '&#125;');
+
+function previewBanner(preview: StarlightInput['preview']): string {
+  if (!preview) return '<aside data-pagefind-ignore><strong>Bijux UI preview — non-production</strong><p>Local preview; source and image identities are not recorded.</p></aside>';
+  if (!/^[a-f0-9]{40}$/.test(preview.sourceRevision) || !/^sha256:[a-f0-9]{64}$/.test(preview.imageDigest)
+      || !Array.isArray(preview.limitations) || !preview.limitations.length || preview.limitations.length > 20
+      || preview.limitations.some((item) => typeof item !== 'string' || !item.trim() || item.length > 1000 || /[\u0000-\u001f\u007f]/.test(item))) throw new Error('invalid preview identity or limitations');
+  let workflow: URL;
+  try { workflow = new URL(preview.workflowUrl); } catch { throw new Error('invalid preview workflow URL'); }
+  if (workflow.protocol !== 'https:' || workflow.hostname !== 'github.com' || workflow.username || workflow.password || workflow.search || workflow.hash) throw new Error('invalid preview workflow URL');
+  return `<aside data-pagefind-ignore><strong>Bijux UI preview — non-production</strong><p>Source <code>${preview.sourceRevision}</code>; image <code>${preview.imageDigest}</code>. <a href="${escapeHtml(workflow.href)}">Build record</a></p><p>Known limitations: ${preview.limitations.map(escapeHtml).join('; ')}</p></aside>`;
 }
 
 function sidebar(entries: ConfiguredNavigation[], documents: DocumentSource[]): Record<string, unknown>[] {
@@ -49,6 +63,7 @@ export async function buildStarlight(input: StarlightInput, staging: string, out
   await writeFile(resolve(publicAssets, 'favicon.svg'), '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#27233a"/><path d="M19 12h17c9 0 14 4 14 11 0 4-2 7-6 9 5 1 8 5 8 10 0 7-6 11-15 11H19zm10 8v9h6c3 0 5-2 5-5s-2-4-5-4zm0 17v9h7c4 0 6-2 6-5s-2-4-6-4z" fill="#fff"/></svg>\n', { flag: 'wx' });
   const components = resolve(root, 'src/components');
   await mkdir(components, { recursive: true });
+  await writeFile(resolve(components, 'Banner.astro'), `${previewBanner(input.preview)}\n`, { flag: 'wx' });
   await writeFile(resolve(components, 'ThemeProvider.astro'), `<script>import './theme.js';</script>\n`, { flag: 'wx' });
   await writeFile(resolve(components, 'ThemeSelect.astro'), `<label>Theme <select data-bijux-theme-key="bijux:theme:${input.basePath}"><option value="auto">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>\n`, { flag: 'wx' });
   await writeFile(resolve(components, 'theme.js'), await readFile(new URL('../../browser/starlight-theme.js', import.meta.url)), { flag: 'wx' });
@@ -75,7 +90,7 @@ export async function buildStarlight(input: StarlightInput, staging: string, out
     base: input.basePath,
     markdown: { processor: markdown.unified({ remarkPlugins: [rewriteDirectoryIndexLinks], rehypePlugins: [raw.default, sanitize.default] }) },
     vite: { environments: { prerender: { resolve: { noExternal: ['@astrojs/starlight'] } } } },
-    integrations: [integration.default({ title: input.title, ...(input.logo ? { logo: { src: `./src/content/docs/${input.logo}`, alt: input.title } } : {}), sidebar: sidebar(input.navigation ?? [], input.documents), head: [{ tag: 'meta', attrs: { name: 'robots', content: 'noindex,nofollow' } }], components: { ThemeProvider: './src/components/ThemeProvider.astro', ThemeSelect: './src/components/ThemeSelect.astro' } })], logLevel: 'warn',
+    integrations: [integration.default({ title: input.title, ...(input.logo ? { logo: { src: `./src/content/docs/${input.logo}`, alt: input.title } } : {}), sidebar: sidebar(input.navigation ?? [], input.documents), head: [{ tag: 'meta', attrs: { name: 'robots', content: 'noindex,nofollow' } }], components: { Banner: './src/components/Banner.astro', ThemeProvider: './src/components/ThemeProvider.astro', ThemeSelect: './src/components/ThemeSelect.astro' } })], logLevel: 'warn',
   });
   const redirects = configuredRedirects(input.redirects, 'redirects');
   if (redirects.length || input.navigation?.length) {
