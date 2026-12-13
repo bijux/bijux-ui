@@ -185,11 +185,11 @@ test('inspection classifies source references without claiming publication admis
   await writeFile(resolve(project, 'docs/private.md'), '# Private\n');
   await writeFile(resolve(project, 'docs/unknown.pdf'), 'not admitted');
   await writeFile(resolve(project, 'mkdocs.yml'), 'exclude_docs: |\n  /private.md\n');
-  await writeFile(resolve(project, 'docs/index.md'), '# Home\n\n[Guide](guide/) [Missing](missing.md) [Private](private.md) [File](unknown.pdf) [External](https://example.org) [Root](/guide/) [Anchor](#home)\n');
+  await writeFile(resolve(project, 'docs/index.md'), '# Home\n\n[Guide](guide/) [Missing](missing.md) [Private](private.md) [File](unknown.pdf) [External](https://example.org) [Root](/guide/) [Anchor](#home) [Route](generated)\n');
   const result = await inspectProject(project);
   assert.deepEqual(result.references.map(({ target, status }) => [target, status]), [
     ['guide/index.md', 'present'], ['missing.md', 'missing'], ['private.md', 'excluded'],
-    ['unknown.pdf', 'unresolved'], [null, 'external'], [null, 'unresolved'], ['index.md', 'present'],
+    ['unknown.pdf', 'unresolved'], [null, 'external'], [null, 'unresolved'], ['index.md', 'present'], ['generated', 'unresolved'],
   ]);
   assert.ok(result.diagnostics.some((item) => item.code === 'REFERENCE_MISSING' && item.path === 'index.md' && item.line === 3));
   assert.ok(result.diagnostics.some((item) => item.code === 'REFERENCE_EXCLUDED' && item.path === 'index.md' && item.line === 3));

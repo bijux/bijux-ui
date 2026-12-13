@@ -35,7 +35,11 @@ export function inventoryReferences(documents: InspectedDocument[], inputs: Insp
     }
     if (target.endsWith('/index.html') || target === 'index.html') target = `${target.slice(0, -5)}.md`;
     const input = known.get(target);
-    if (!input) return { ...base, target, status: 'missing' };
+    if (!input) {
+      // Extensionless and HTML links may name generated routes rather than source files.
+      if (reference.kind === 'link' && (!posix.extname(target) || target.endsWith('.html'))) return { ...base, target, status: 'unresolved' };
+      return { ...base, target, status: 'missing' };
+    }
     if (input.scope === 'legacy-excluded') return { ...base, target, status: 'excluded' };
     if (input.kind === 'unresolved' || input.kind === 'symlink') return { ...base, target, status: 'unresolved' };
     return { ...base, target, status: 'present' };
