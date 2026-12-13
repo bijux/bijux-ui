@@ -11,7 +11,9 @@ test.beforeAll(async () => {
   await mkdir('artifacts/browser/fixtures', { recursive: true });
   const project = await mkdtemp(resolve('artifacts/browser/fixtures/diagnostic-'));
   await mkdir(resolve(project, 'docs'));
-  await writeFile(resolve(project, 'docs/index.md'), '# Available\n\nReadable content.\n');
+  await writeFile(resolve(project, 'docs/index.md'), '# Available\n\nReadable content. [Guide](guide.md) [Unavailable](missing.md) ![Pixel](pixel.png)\n');
+  await writeFile(resolve(project, 'docs/guide.md'), '# Guide\n\n[Home](index.md)\n');
+  await writeFile(resolve(project, 'docs/pixel.png'), Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=', 'base64'));
   await writeFile(resolve(project, 'docs/missing.md'), '!!! note\n    Unsupported\n');
   process_ = spawn(process.execPath, ['packages/cli/dist/index.js', 'preview', '--diagnostic', '--project', project, '--source', 'docs']);
   let errors = '';
@@ -46,4 +48,15 @@ test('diagnostic preview labels omissions and serves only the supported snapshot
   await page.getByRole('link', { name: 'index.md' }).click();
   await expect(page.getByRole('heading', { name: 'Available' })).toBeVisible();
   await expect(page.getByRole('status')).toContainText('incomplete and not publishable');
+  await expect(page.getByRole('img', { name: 'Pixel' })).toBeVisible();
+  expect(await page.getByRole('img', { name: 'Pixel' }).evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(1);
+  const image = await page.request.get(`${url}assets/pixel.png`);
+  expect(image.headers()['content-type']).toBe('image/png');
+  expect((await page.request.get(`${url}assets/missing.png`)).status()).toBe(404);
+  expect((await page.request.post(`${url}assets/pixel.png`)).status()).toBe(405);
+  await expect(page.getByText('Unavailable')).not.toHaveAttribute('href');
+  await page.getByRole('link', { name: 'Guide' }).click();
+  await expect(page.getByRole('heading', { name: 'Guide' })).toBeVisible();
+  await page.getByRole('link', { name: 'Home' }).click();
+  await expect(page.getByRole('heading', { name: 'Available' })).toBeVisible();
 });

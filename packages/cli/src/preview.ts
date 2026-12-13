@@ -84,10 +84,10 @@ export async function previewDiagnostic(project: string, source: string, port: n
     if (request.method !== 'GET' && request.method !== 'HEAD') { response.writeHead(405, { Allow: 'GET, HEAD' }).end(); return; }
     let path: string;
     try { path = decodeURIComponent((request.url ?? '').split('?')[0] ?? ''); } catch { response.writeHead(404).end(); return; }
-    const content = snapshot.pages.get(path);
+    const content = snapshot.pages.get(path) ?? snapshot.assets.get(path);
     if (content === undefined) { response.writeHead(404, { 'Cache-Control': 'no-store' }).end(); return; }
     response.writeHead(200, {
-      'Content-Type': path.endsWith('.css') ? 'text/css; charset=utf-8' : 'text/html; charset=utf-8',
+      'Content-Type': snapshot.assets.has(path) ? (types[extname(path).toLowerCase()] ?? 'application/octet-stream') : path.endsWith('.css') ? 'text/css; charset=utf-8' : 'text/html; charset=utf-8',
       'Content-Security-Policy': "default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
       'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store', 'Content-Length': String(Buffer.byteLength(content)),
     }).end(request.method === 'HEAD' ? undefined : content);

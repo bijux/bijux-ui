@@ -2,6 +2,12 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#57](https://github.com/bijux/bijux-ui/pull/57) — diagnostic preview navigation
+
+- Connect included pages and disable local links outside the preview snapshot.
+- Serve referenced, signature-checked raster images within bounded memory.
+- Exclude hidden inputs and retain visible incomplete-preview diagnostics.
+
 ### [#56](https://github.com/bijux/bijux-ui/pull/56) — corpus reference inventories
 
 - Classify observed source references and report missing or excluded targets.

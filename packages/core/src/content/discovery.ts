@@ -27,7 +27,7 @@ export interface CaptionSource {
 
 export interface ExcludedSource { path: string; kind: 'directory' | 'file' | 'symlink' | 'other' }
 
-function imageMatches(path: string, data: Buffer): boolean {
+export function imageMatches(path: string, data: Buffer): boolean {
   const extension = posix.extname(path).toLowerCase();
   if (extension === '.png') return data.subarray(0, 8).equals(Buffer.from('89504e470d0a1a0a', 'hex'));
   if (extension === '.jpg' || extension === '.jpeg') return data.subarray(0, 3).equals(Buffer.from('ffd8ff', 'hex'));
