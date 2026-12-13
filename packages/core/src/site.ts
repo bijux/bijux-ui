@@ -14,6 +14,8 @@ import type { MarkdownHeading, MarkdownReference } from './rendering/markdown.js
 export interface SitePlan {
   schema: 1;
   basePath: string;
+  configurationSha256: string;
+  legacySources: { path: string; sha256: string }[];
   navigation: PlannedNavigation[];
   pages: { source: string; output: string; route: string; label: string; sourceSha256: string; headings: MarkdownHeading[]; references: MarkdownReference[] }[];
   resources: { path: string; kind: 'image' | 'video' | 'caption' }[];
@@ -126,6 +128,8 @@ async function prepare(project: string): Promise<{ files: Map<string, string | B
   const plan: SitePlan = {
     schema: 1,
     basePath: settings.basePath,
+    configurationSha256: digest(JSON.stringify(settings)),
+    legacySources: settings.legacySources,
     navigation: tree,
     pages: pages.map((item) => ({ source: item.source, output: item.output,
       route: `${settings.basePath}${posix.dirname(item.output) === '.' ? '' : `${posix.dirname(item.output)}/`}`,
@@ -140,7 +144,7 @@ async function prepare(project: string): Promise<{ files: Map<string, string | B
   };
   const receipt = JSON.stringify({
     renderer: await rendererIdentity(),
-    config: digest(JSON.stringify(settings)),
+    config: plan.configurationSha256,
     sources: sources.map((item) => ({ path: item.path, hash: digest(item.content) })),
     images: images.map((item) => ({ path: item.path, hash: digest(item.content) })),
     videos: videos.map((item) => ({ path: item.path, hash: digest(item.content) })),

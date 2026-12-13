@@ -326,6 +326,7 @@ test('explicit legacy admission binds every inherited source and rejects unmappe
   assert.deepEqual((await analyzeLegacyConfiguration(project)).proposal.navigation, config.navigation);
   const plan = await planSite(project);
   assert.equal(plan.navigation[0]?.kind, 'page');
+  assert.deepEqual(plan.legacySources, config.legacy.sources);
   await buildSite(project, 'artifacts/site');
   await checkSite(project, 'artifacts/site');
   const changed = parent + '# changed input\n';
@@ -334,6 +335,7 @@ test('explicit legacy admission binds every inherited source and rejects unmappe
   await assert.rejects(checkSite(project, 'artifacts/site'), /source identities are stale/);
   config.legacy.sources[0]!.sha256 = hash(changed);
   await save();
+  assert.notEqual((await planSite(project)).configurationSha256, plan.configurationSha256);
   await assert.rejects(checkSite(project, 'artifacts/site'), /stale or modified/);
   config.title = 'Different';
   await save();
