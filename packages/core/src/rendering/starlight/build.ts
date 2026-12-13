@@ -7,6 +7,7 @@ import type { PublicationScope } from '../../configuration/scope.js';
 import { configuredRedirects, type ConfiguredRedirect } from '../../configuration/redirects.js';
 import { documentOutput } from '../../navigation/routes.js';
 import { planRedirects, renderRedirect } from '../../navigation/redirects.js';
+import { planNavigation } from '../../navigation/site-navigation.js';
 import { parseSiteDocument } from '../../content/front-matter.js';
 import { rewriteDirectoryIndexLinks } from './links.js';
 
@@ -27,9 +28,8 @@ function sidebar(entries: ConfiguredNavigation[], documents: DocumentSource[]): 
     if ('children' in entry) return { label: entry.label, items: sidebar(entry.children, documents) };
     const [source, anchor] = entry.page.split('#');
     if (!source || !sources.has(source)) throw new Error(`navigation page is missing: ${entry.page}`);
-    if (anchor) throw new Error(`navigation heading is not yet supported: ${entry.page}`);
     const path = source === 'index.md' ? '' : source.endsWith('/index.md') ? source.slice(0, -'index.md'.length) : `${source.slice(0, -3)}/`;
-    return { label: entry.label, link: `/${path}` };
+    return { label: entry.label, link: `/${path}${anchor ? `#${anchor}` : ''}` };
   });
 }
 
@@ -78,24 +78,27 @@ export async function buildStarlight(input: StarlightInput, staging: string, out
     integrations: [integration.default({ title: input.title, ...(input.logo ? { logo: { src: `./src/content/docs/${input.logo}`, alt: input.title } } : {}), sidebar: sidebar(input.navigation ?? [], input.documents), head: [{ tag: 'meta', attrs: { name: 'robots', content: 'noindex,nofollow' } }], components: { ThemeProvider: './src/components/ThemeProvider.astro', ThemeSelect: './src/components/ThemeSelect.astro' } })], logLevel: 'warn',
   });
   const redirects = configuredRedirects(input.redirects, 'redirects');
-  if (redirects.length) {
+  if (redirects.length || input.navigation?.length) {
     const pages = await Promise.all(input.documents.map(async (document) => {
       const path = documentOutput(document.path);
       const tree = parse(await readFile(resolve(output, path), 'utf8'));
       const headings: { level: number; id: string; text: string; line: null }[] = [];
       const visit = (node: DefaultTreeAdapterTypes.Node): void => {
-        if ('attrs' in node) for (const attr of node.attrs) if (attr.name === 'id') headings.push({ level: 0, id: attr.value, text: '', line: null });
+        if ('tagName' in node && /^h[1-6]$/.test(node.tagName)) for (const attr of node.attrs) if (attr.name === 'id') headings.push({ level: 0, id: attr.value, text: '', line: null });
         if ('childNodes' in node) node.childNodes.forEach(visit);
       };
       visit(tree);
       return { source: document.path, output: path, headings };
     }));
-    const planned = planRedirects(redirects, pages, input.basePath, input.scope ?? { exclude: [] });
-    await writeFile(resolve(output, 'redirect-runtime.js'), await readFile(new URL('../../browser/redirect-runtime.js', import.meta.url)), { flag: 'wx' });
-    for (const redirect of planned) {
-      const target = resolve(output, redirect.output);
-      await mkdir(dirname(target), { recursive: true });
-      await writeFile(target, renderRedirect(redirect), { flag: 'wx' });
+    planNavigation(input.navigation ?? [], pages, input.basePath);
+    if (redirects.length) {
+      const planned = planRedirects(redirects, pages, input.basePath, input.scope ?? { exclude: [] });
+      await writeFile(resolve(output, 'redirect-runtime.js'), await readFile(new URL('../../browser/redirect-runtime.js', import.meta.url)), { flag: 'wx' });
+      for (const redirect of planned) {
+        const target = resolve(output, redirect.output);
+        await mkdir(dirname(target), { recursive: true });
+        await writeFile(target, renderRedirect(redirect), { flag: 'wx' });
+      }
     }
   }
 }
