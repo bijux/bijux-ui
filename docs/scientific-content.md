@@ -17,6 +17,11 @@ nested example retained the original source filename and produced the expected
 repository edit link; its example canonical host was local test configuration,
 not a public deployment.
 
+The unchanged [Neotoma taxonomy reference](https://github.com/bijux/bijux-pollenomics/blob/4e0e9ce28c65fd7169242ade96c87e12c2f0dc51/docs/public/pollenomics-data/sources/neotoma-taxonomy-reference.md)
+also built at a nested path; its four external reference destinations were
+compared with the source. Their preservation does not verify their contents or
+availability.
+
 One figure was selected from the [Nordic chronology playback page](https://github.com/bijux/bijux-pollenomics/blob/4e0e9ce28c65fd7169242ade96c87e12c2f0dc51/docs/public/nordic-atlas/chronology-playback/index.md).
 An isolated, explicitly abridged sample retained the original figure markup,
 caption, poster and video, with a link to the complete source. The video played
