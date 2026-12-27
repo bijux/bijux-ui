@@ -35,7 +35,7 @@ or approved for retirement by this comparison.
 
 Hub and Core declare root-anchored exclusion forms that the native scope model
 can represent. Against the pinned tracked documentation paths, native matching
-agreed with MkDocs' `GitIgnoreSpec` matcher on all 71 Hub files and
+agreed with MkDocs' `GitIgnoreSpec` matcher from pathspec 1.1.1 on all 71 Hub files and
 all 396 Core files. The configured rules excluded 12 and 263 of those files,
 respectively; Core's 111 rules include 99 file reinclusions. This is a
 file-path comparison, not proof of equivalent generated output or publication
@@ -79,3 +79,8 @@ Keep existing consumer pins and the current MkDocs delivery until each owner
 has resolved the relevant settings, generated inputs, publication scope and
 recovery evidence. The native comparison and proposals are development tools,
 not a portfolio-wide cutover decision.
+
+Hub preview qualification remains with [#73](https://github.com/bijux/bijux-ui/issues/73),
+content boundaries with [#75](https://github.com/bijux/bijux-ui/issues/75),
+consumer-specific qualification with [#82](https://github.com/bijux/bijux-ui/issues/82),
+and site adoption and recovery evidence with [#80](https://github.com/bijux/bijux-ui/issues/80).
