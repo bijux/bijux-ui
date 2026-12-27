@@ -54,6 +54,10 @@ jobs:
       - run: npm run test:oci
         env:
           BIJUX_OCI_IMAGE: ghcr.io/bijux/bijux-ui@${{ steps.image.outputs.digest }}
+      - id: tested-image
+        run: echo "image_id=$(docker image inspect --format '{{.Id}}' "$BIJUX_OCI_IMAGE")" >> "$GITHUB_OUTPUT"
+        env:
+          BIJUX_OCI_IMAGE: ghcr.io/bijux/bijux-ui@${{ steps.image.outputs.digest }}
       - uses: anchore/sbom-action@e22c389904149dbc22b58101806040fa8d37a610
         with:
           image: ghcr.io/bijux/bijux-ui@${{ steps.image.outputs.digest }}
@@ -78,6 +82,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           BIJUX_OCI_IMAGE: ghcr.io/bijux/bijux-ui@${{ steps.image.outputs.digest }}
+          BIJUX_EXPECTED_IMAGE_ID: ${{ steps.tested-image.outputs.image_id }}
       - run: node tooling/admit-candidate.ts
         env:
           GH_TOKEN: ${{ github.token }}
