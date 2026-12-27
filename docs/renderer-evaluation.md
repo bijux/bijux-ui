@@ -123,6 +123,10 @@ the minimal Material configuration attempted to fetch Google Fonts and a
 Mermaid runtime from unpkg in Chromium, Firefox and WebKit. This observation
 does not describe the separately qualified UI v1 configuration. The native
 local preview of the reduced full sample made no observed external requests.
+The full comparison produced the same 27 content HTML paths in both engines;
+native additionally produced its search and site-index pages, while MkDocs
+produced a 404 page. The small comparison shared three content HTML paths.
+Path equality alone does not establish navigation, search or redirect parity.
 
 As a scientific source control, the unchanged Pollenomics product-boundary
 page at revision `5d737153bc137dd51cb0a990bf7d483fdfe77e94` was copied
