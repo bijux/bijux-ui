@@ -32,6 +32,7 @@ jobs:
           cache-dependency-path: v2/package-lock.json
       - run: node ../tooling/engine-boundary.ts --line node
       - run: npm ci
+      - run: node ../tooling/engine-boundary.ts --line node
       - run: npm run build
       - run: node tooling/admit-candidate.ts
         env:

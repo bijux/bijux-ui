@@ -23,6 +23,7 @@ jobs:
       - run: npm audit --prefix v1/tests/bijux-docs
       - run: npm audit --prefix v1/shared/bijux-docs/tooling/diagrams
       - run: npm ci --prefix v1/tests/bijux-docs
+      - run: node tooling/engine-boundary.ts --line mkdocs
       - run: node --test v1/tests/bijux-docs/unit/*.test.{js,cjs}
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:

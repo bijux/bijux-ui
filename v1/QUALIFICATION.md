@@ -43,3 +43,11 @@ shared documentation admission guard accepts a Std source and pin; it does
 not establish acceptance of a UI source. That guard and consumer migration
 remain separately owned. Existing Std pins and their recovery routes remain
 valid, and no hosted or production change is implied by these tests.
+
+## Dependency isolation
+
+The lock check also examines ancestor module paths because Node can resolve
+an unrelated engine outside the current checkout. A nested checkout may need
+a clean container or independent checkout to run this check. Keep the other
+checkout's dependencies intact. The lock and ancestor checks complement the
+separate packed-artifact and runtime-image verification.

@@ -1,5 +1,5 @@
-import { readFile } from 'node:fs/promises';
-import { resolve } from 'node:path';
+import { lstat, readFile, realpath } from 'node:fs/promises';
+import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -8,6 +8,10 @@ export const locks = {
   node: ['v2/package-lock.json'],
 } as const;
 export type Line = keyof typeof locks;
+export const moduleRoots = {
+  mkdocs: ['v1/tests/bijux-docs', 'v1/shared/bijux-docs/tooling/diagrams'],
+  node: ['v2', 'v2/packages/core', 'v2/packages/cli', 'v2/tooling'],
+} as const;
 const excluded = new Set(['astro', '@astrojs/starlight']);
 const dependencyFields = ['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies'];
 
@@ -43,6 +47,26 @@ export async function inspectLine(directory: string, line: Line): Promise<void> 
   for (const path of locks[line]) {
     inspectLock(JSON.parse(await readFile(resolve(directory, path), 'utf8')) as unknown);
     process.stdout.write(`Engine boundary verified: ${path}\n`);
+  }
+  for (const path of moduleRoots[line]) await inspectAmbient(resolve(directory, path));
+}
+
+/** Node can resolve packages from any ancestor, even when they are absent from a lock. */
+export async function inspectAmbient(start: string, boundary?: string): Promise<void> {
+  let current = await realpath(start);
+  const stop = boundary === undefined ? undefined : await realpath(boundary);
+  for (;;) {
+    for (const name of excluded) {
+      const candidate = resolve(current, 'node_modules', name);
+      try {
+        await lstat(candidate);
+        throw new Error(`excluded engine available outside the lock: ${candidate}`);
+      } catch (error: unknown) {
+        if (!(error instanceof Error && 'code' in error && error.code === 'ENOENT')) throw error;
+      }
+    }
+    if (current === stop || dirname(current) === current) return;
+    current = dirname(current);
   }
 }
 
