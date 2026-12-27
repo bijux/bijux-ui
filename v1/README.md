@@ -11,6 +11,16 @@ have been verified. Existing Std pins continue to identify Std revisions.
 The imported test tree still requires its documented locked tools and generated
 fixtures. A successful unit run alone does not establish browser parity.
 
+## Local Hub comparison
+
+The public Hub at `85651619bfb80388d0f3da94524d249fdbf56c93` was
+built locally with its original documentation pin and with copies of the
+Std and UI sources named above. The Std and UI copies produced the same 136
+files, including 54 HTML files, by SHA-256 comparison. Restoring the Hub's
+original files reproduced all 136 original output hashes. Both projections
+used local verification; they do not establish accepted UI source provenance,
+hosted behavior, or browser parity. The original Hub pin was unchanged.
+
 ## Experimental renderer path mapping
 
 The separate [Starlight experiment](https://github.com/bijux/bijux-ui/pull/70)
