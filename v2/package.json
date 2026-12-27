@@ -13,7 +13,7 @@
   "scripts": {
     "prebuild": "node tooling/prepare-artifacts.ts",
     "build": "node tooling/build.ts",
-    "test": "node --preserve-symlinks --preserve-symlinks-main --test artifacts/build/tests/render.test.js artifacts/build/tests/source-policy.test.js artifacts/build/tests/candidate.test.js artifacts/build/tests/candidate-workflow.test.js artifacts/build/tests/oci-image-contract.test.js artifacts/build/tests/candidate-attestation.test.js artifacts/build/tests/candidate-tag.test.js artifacts/build/tests/recovery-contract.test.js artifacts/build/tests/legacy-make-diagnostic.test.js artifacts/build/tests/hosted-legacy-diagnostic.test.js",
+    "test": "node tooling/test.ts",
     "test:browser": "playwright test",
     "test:oci": "node tooling/test-oci.ts",
     "test:packages": "node tooling/test-packages.ts",

@@ -95,3 +95,26 @@ test('detects stale core output without removing it', async () => {
   await assert.rejects(checkCoreOutput(source, output), /stale or unexpected core output: old\.js/);
   assert.equal(await readFile(stale, 'utf8'), 'preserve this file\n');
 });
+
+test('discovers new unit tests and fails when their compiled output is missing or failing', async () => {
+  await mkdir('artifacts/test-discovery', { recursive: true });
+  const project = await mkdtemp(resolve('artifacts/test-discovery/consumer-'));
+  await mkdir(resolve(project, 'tests/security'), { recursive: true });
+  await mkdir(resolve(project, 'artifacts/build/tests/security'), { recursive: true });
+  await writeFile(resolve(project, 'tests/security/new.test.ts'), '// test source\n');
+  const script = resolve('tooling/test.ts');
+  const env = { ...process.env };
+  delete env.NODE_TEST_CONTEXT;
+  const run = () => spawnSync(process.execPath, [script], { cwd: project, encoding: 'utf8', env });
+  const missing = run();
+  assert.notEqual(missing.status, 0);
+  assert.match(missing.stderr, /compiled test is missing/);
+  await writeFile(resolve(project, 'artifacts/build/tests/security/new.test.js'), 'throw new Error("deliberate discovery failure");\n');
+  const failing = run();
+  assert.notEqual(failing.status, 0);
+  assert.match(failing.stdout + failing.stderr, /deliberate discovery failure/);
+  await writeFile(resolve(project, 'artifacts/build/tests/security/new.test.js'), 'console.log("discovered test passed");\n');
+  const passing = run();
+  assert.equal(passing.status, 0, passing.stderr);
+  assert.match(passing.stdout, /discovered test passed/);
+});
