@@ -20,6 +20,13 @@ test('rejects disguised shebangs and accepts TypeScript and native styles', () =
   assert.equal(sourceViolation('assets/logo.svg', bytes('<svg/>')), undefined);
 });
 
+test('keeps the MkDocs line separate from the TypeScript source policy', () => {
+  assert.equal(sourceViolation('v1/shared/bijux-docs/scripts/shell.js', bytes('content')), undefined);
+  assert.equal(sourceViolation('v1/tests/bijux-docs/test_shell.py', bytes('content')), undefined);
+  assert.ok(sourceViolation('v2/tooling/legacy.py', bytes('content')));
+  assert.ok(sourceViolation('v2/.github/hidden.js', bytes('content')));
+});
+
 test('detects stale core output without removing it', async () => {
   await mkdir('artifacts/output-integrity-tests', { recursive: true });
   const root = await mkdtemp(resolve('artifacts/output-integrity-tests/check-'));

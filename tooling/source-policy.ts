@@ -10,6 +10,7 @@ const typescriptExtensions = new Set(['.ts', '.tsx', '.mts', '.cts']);
 
 /** Identify executable source that falls outside the first-party TypeScript policy. */
 export function sourceViolation(path: string, content: Uint8Array): string | undefined {
+  if (path.startsWith('v1/')) return undefined;
   const extension = extname(path).toLowerCase();
   if (forbiddenExtensions.has(extension)) return `${path}: forbidden first-party source extension ${extension}`;
   if (content[0] === 0x23 && content[1] === 0x21 && !typescriptExtensions.has(extension)) {
