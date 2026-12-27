@@ -22,6 +22,7 @@ test.beforeAll(async () => {
   await writeFile(resolve(project, 'docs/images/demo.vtt'), 'WEBVTT\n\n00:00:00.000 --> 00:00:01.000\nHello.\n');
   await writeFile(resolve(project, 'docs/index.md'), '# Example\n\n[Jump](#details)\n\n[Guide](/preview/guide/#section)\n\n![Dot](/preview/images/dot.png)\n\n## Details\n\nInput documents\n: The original documents.\n\n- [x] Finished\n- [ ] Remaining\n- [ ] Read [section details](/preview/guide/#section)\n\n```\n' + 'x'.repeat(200) + '\n```\n\n```html\n<script>example & more</script>\n```\n');
   await appendFile(resolve(project, 'docs/index.md'), '\n{globalThis.bijuxAuthoredExpressionExecuted = true}\n');
+  await appendFile(resolve(project, 'docs/index.md'), '\nWater is H<sub>2</sub>O; area uses m<sup>2</sup>.\n');
   await writeFile(resolve(project, 'docs/guide/index.md'), '# Guide\n\n<span id="bijux-diagram-source-0">Existing anchor</span>\n\n## Section\n\n[Home](../index.md)\n\n```mermaid\nflowchart LR\nA --> B\n```\n\n```mermaid\nflowchart LR\nSource["source release"]\nSource --> Capture["captured identity"]\nCapture -. "trace backward" .-> Source\n```\n\n```mermaid\nflowchart LR\nContext["pollen and aDNA"] -. interpreted separately .-> Point[Nordic evidens]\nPoint --> Needed{"Ready?"}\nNeeded -->|yes| Region[RAÄ Sweden + evidence from northern monitoring]\n```\n\n```mermaid\nflowchart LR\nA["makes/packages/<package>.mk"] --> B["source/<target> with additional words"]\n```\n\n```mermaid\nflowchart LR\nA["literal/<script>"] --> B\n```\n\n```mermaid\nflowchart TB\nsubgraph Outer["data/ — governing evidence state"]\nsubgraph Inner[Nested group]\nA[Human samples]\nend\nend\nOuter --> B[Scope]\n```\n');
   await appendFile(resolve(project, 'docs/guide/index.md'), '\n```mermaid\nflowchart LR\nsource["Source identity<br/>and provenance"] --> result["Visible output"]\nresult --> literal["Literal text<br/>literal/<script>"]\nresult -->|"shared files and checks"| consumer\nconsumer <--> source\n```\n');
   await appendFile(resolve(project, 'docs/guide/index.md'), '\n```mermaid\nsequenceDiagram\nparticipant Author\nparticipant Review as Pull request checks\nAuthor->>Review: request review\nReview-->>Author: reviewable plan\n```\n\n```mermaid\nstateDiagram-v2\n[*] --> Planned\nPlanned --> Complete: checks pass\n```\n');
@@ -390,4 +391,12 @@ test('does not render a diagram smuggled through authored HTML', async ({ page }
   await expect(rejected.last()).toContainText('L --> R');
   await expect(page.locator('.diagram-preview svg')).toHaveCount(1);
   expect(externalRequests).toEqual([]);
+});
+
+
+test('preserves passive scientific notation in the browser', async ({ page }) => {
+  await page.goto(pageUrl);
+  await expect(page.locator('main sub')).toHaveText('2');
+  await expect(page.locator('main sup')).toHaveText('2');
+  await expect(page.locator('main')).toContainText('Water is H2O; area uses m2.');
 });

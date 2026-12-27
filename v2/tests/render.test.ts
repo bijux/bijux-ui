@@ -1828,3 +1828,36 @@ test('clean builds reproduce the admitted output and detect missing or changed e
   await writeFile(resolve(project, 'artifacts/first/build.json'), '{}\n');
   await assert.rejects(checkSite(project, 'artifacts/first'), /stale or modified/);
 });
+
+test('preserves passive scientific subscripts and superscripts without admitting active attributes', async () => {
+  const project = await fixture();
+  const file = resolve(project, 'docs/index.md');
+  await writeFile(file, '# Notation\n\nH<sub>2</sub>O and m<sup>2</sup> are displayed as written.\n');
+  await buildSite(project, 'artifacts/site');
+  await checkSite(project, 'artifacts/site');
+  const html = await readFile(resolve(project, 'artifacts/site/index.html'), 'utf8');
+  assert.match(html, /H<sub>2<\/sub>O and m<sup>2<\/sup>/);
+  await writeFile(file, '# Notation\n\nH<sub onclick="alert(1)">2</sub>O\n');
+  await assert.rejects(buildSite(project, 'artifacts/unsafe'), /unsafe markup/);
+});
+
+test('refuses an unsupported scientific SVG instead of omitting its figure', async () => {
+  const project = await fixture();
+  await writeFile(resolve(project, 'docs/index.md'), '# Result\n\n![A caption with units](figure.svg)\n');
+  await writeFile(resolve(project, 'docs/figure.svg'), '<svg xmlns="http://www.w3.org/2000/svg"></svg>\n');
+  await assert.rejects(buildSite(project, 'artifacts/site'), /unsupported documentation input: figure\.svg/);
+});
+
+test('reports unsupported TeX without misclassifying escaped text or code', async () => {
+  const project = await fixture();
+  const file = resolve(project, 'docs/index.md');
+  for (const [name, notation] of [['inline', '$x_i$'], ['display', '$$x^2$$'], ['parentheses', '\\(x_i\\)'], ['brackets', '\\[x^2\\]']] as const) {
+    await writeFile(file, `# Notation\n\n${notation}\n`);
+    const report = await inspectProject(project);
+    assert.ok(report.diagnostics.some((item) => item.message.includes('unsupported scientific notation: TeX math')), name);
+    await assert.rejects(buildSite(project, `artifacts/${name}`), /unsupported scientific notation: TeX math/);
+  }
+  await writeFile(file, '# Literal text\n\n`$x_i$` and \\$x_i\\$ are literals. Cost changed from $5 to $10.\n\n```text\n$$x^2$$\n```\n');
+  await buildSite(project, 'artifacts/literal');
+  await checkSite(project, 'artifacts/literal');
+});

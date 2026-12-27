@@ -78,11 +78,41 @@ function addReadingLists(engine: MarkdownIt): MarkdownIt {
 const markdown = codeHighlighting(readingComponents(addReadingLists(addFootnotes(new MarkdownIt({ html: false, linkify: false, typographer: false })))));
 const inspection = codeHighlighting(readingComponents(addReadingLists(useTableAlignment(addFootnotes(new MarkdownIt({ html: true }))))));
 export const DIAGRAM_DIAGNOSTIC_MESSAGE = 'diagram exceeds limits or uses unsupported syntax or directives';
+
+/** Distinguish explicit TeX delimiters from escaped text and inline code. */
+function containsMathNotation(text: string): boolean {
+  let dollar: { delimiter: string; start: number } | undefined;
+  let tex: string | undefined;
+  for (let i = 0; i < text.length; i += 1) {
+    if (text[i] === '`') {
+      const run = /^`+/.exec(text.slice(i))?.[0] ?? '`';
+      const close = text.indexOf(run, i + run.length);
+      if (close >= 0) { i = close + run.length - 1; continue; }
+    }
+    if (text[i] === '\\') {
+      const next = text[i + 1];
+      if (tex && next === tex) return true;
+      if (next === '(' || next === '[') tex = next === '(' ? ')' : ']';
+      i += 1;
+      continue;
+    }
+    if (text[i] === '\n' && dollar?.delimiter === '$') dollar = undefined;
+    if (text[i] !== '$') continue;
+    const delimiter = text[i + 1] === '$' ? '$$' : '$';
+    if (dollar?.delimiter === delimiter && i > dollar.start && !/\s/.test(text[i - 1] ?? '')) return true;
+    const next = text[i + delimiter.length];
+    dollar = next && !/\s/.test(next) ? { delimiter, start: i + delimiter.length } : undefined;
+    i += delimiter.length - 1;
+  }
+  return false;
+}
+
 function diagnosticsForTokens(tokens: Token[]): { line: number | null; message: string }[] {
   let diagrams = 0;
   const diagnostics: { line: number | null; message: string }[] = [];
   for (const [index, token] of tokens.entries()) {
     const report = (message: string): void => { diagnostics.push({ line: token.map ? token.map[0] + 1 : null, message }); };
+    if (token.type === 'inline' && containsMathNotation(token.content)) report('unsupported scientific notation: TeX math');
     if (token.type === 'reading_component_limit') report('reading component nesting exceeds limit');
     if (token.type === 'inline' && tokens[index - 1]?.type === 'paragraph_open') {
       if (/^={3}\s+["']/m.test(token.content)) report('unsupported documentation extension: content tabs');
