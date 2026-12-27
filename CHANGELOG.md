@@ -2,6 +2,12 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#90](https://github.com/bijux/bijux-ui/pull/90) — OCI candidate permission boundaries
+
+- Separate candidate build and verification from staging and promotion permissions.
+- Bind candidate evidence to the tested image, source and workflow attempt.
+- Refuse conflicting candidate tags and preserve the existing verified candidate.
+
 ### [#89](https://github.com/bijux/bijux-ui/pull/89) — MkDocs and Node workspace boundaries
 
 - Preserve the accepted MkDocs source and tests while isolating the Node renderer in `v2`.
