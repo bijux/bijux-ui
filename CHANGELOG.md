@@ -2,6 +2,12 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#94](https://github.com/bijux/bijux-ui/pull/94) — documentation build recovery
+
+- Discover unit tests from source and reject missing compiled tests.
+- Verify repeat builds and stale or incomplete output detection.
+- Document build identity, recovery and observed reduced-corpus cost.
+
 ### [#93](https://github.com/bijux/bijux-ui/pull/93) — documentation content and preview boundaries
 
 - Restrict local preview responses to the verified output inventory and file digests.
