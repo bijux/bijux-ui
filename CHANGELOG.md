@@ -2,6 +2,12 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#92](https://github.com/bijux/bijux-ui/pull/92) — documentation configuration and scope
+
+- Preserve MkDocs scalar interpretation in legacy configuration analysis.
+- Compare pinned consumer configurations and retain unresolved publication boundaries.
+- Verify pinned scope, navigation, redirects, assets and recovery controls.
+
 ### [#91](https://github.com/bijux/bijux-ui/pull/91) — renderer evaluation
 
 - Record isolated package audit results and real Hub source admission limits.
