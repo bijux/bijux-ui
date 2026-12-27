@@ -15,7 +15,8 @@ PREFIX = 'v1/shared/bijux-docs/'
 
 
 def github(path: str) -> dict:
-    result = subprocess.run(['gh', 'api', path], capture_output=True, text=True, check=True)
+    result = subprocess.run(['gh', 'api', '--hostname', 'github.com', path],
+                            capture_output=True, text=True, check=True)
     value = json.loads(result.stdout)
     if not isinstance(value, dict):
         raise ValueError('GitHub returned an invalid source response')
