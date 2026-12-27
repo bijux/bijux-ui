@@ -627,7 +627,7 @@ test('legacy analysis merges inherited data without executing tags or modifying 
 
 test('legacy analysis resolves plain scalars with MkDocs YAML semantics', async () => {
   const project = await fixture();
-  await writeFile(resolve(project, 'mkdocs.shared.yml'), 'extra:\n  enabled: yes\n  disabled: off\n  count: 012\n  literal: "yes"\n  single: y\n  leading: 08\n  exponent: 1e3\n');
+  await writeFile(resolve(project, 'mkdocs.shared.yml'), 'extra:\n  enabled: yes\n  disabled: off\n  count: 012\n  literal: "yes"\n  single: y\n  leading: 08\n  exponent: 1e3\n  decimal_exponent: 1.2e3\n  signed_exponent: 1.2e+3\n  duration: 1:20\n');
   await writeFile(resolve(project, 'mkdocs.yml'), '%YAML 1.2\n---\nINHERIT: mkdocs.shared.yml\nsite_name: yes\nextra:\n  inherited: on\n');
   const report = await analyzeLegacyConfiguration(project);
   const values = Object.fromEntries(report.fields.map((item) => [item.path, item.value]));
@@ -638,6 +638,9 @@ test('legacy analysis resolves plain scalars with MkDocs YAML semantics', async 
   assert.equal(values['/extra/single'], 'y');
   assert.equal(values['/extra/leading'], '08');
   assert.equal(values['/extra/exponent'], '1e3');
+  assert.equal(values['/extra/decimal_exponent'], '1.2e3');
+  assert.equal(values['/extra/signed_exponent'], 1200);
+  assert.equal(values['/extra/duration'], 80);
   assert.equal(values['/extra/inherited'], true);
   assert.equal(values['/site_name'], true);
   assert.equal(report.proposal.title, undefined);
