@@ -14,6 +14,9 @@ export function classifyCandidateTag(status: number | null, stdout: string, stde
     return 'existing';
   }
   if (status === null) throw new Error('candidate tag inspection was unavailable');
+  if (/unauthori[sz]ed|denied|forbidden|authentication/i.test(stderr)) {
+    throw new Error('candidate tag inspection was not authorized');
+  }
   const missing = `ERROR: ${tag}: not found`;
   if (stderr.trim() === missing || /\bmanifest unknown\b/i.test(stderr)) return 'missing';
   throw new Error('cannot determine candidate tag state');

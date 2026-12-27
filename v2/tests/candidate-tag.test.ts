@@ -10,6 +10,7 @@ test('candidate tag retries preserve existing and conflicting digests', () => {
   assert.equal(classifyCandidateTag(1, '', `ERROR: ${tag}: not found\n`, tag, digest), 'missing');
   assert.throws(() => classifyCandidateTag(0, JSON.stringify({ digest: `sha256:${'b'.repeat(64)}` }), '', tag, digest));
   assert.throws(() => classifyCandidateTag(1, '', 'unauthorized: not found', tag, digest));
+  assert.throws(() => classifyCandidateTag(1, '', 'unauthorized: manifest unknown', tag, digest));
   assert.throws(() => classifyCandidateTag(null, '', '', tag, digest));
   assert.throws(() => classifyCandidateTag(0, '{', '', tag, digest));
 });
