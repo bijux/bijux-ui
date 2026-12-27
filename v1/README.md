@@ -11,6 +11,12 @@ have been verified. Existing Std pins continue to identify Std revisions.
 The imported test tree still requires its documented locked tools and generated
 fixtures. A successful unit run alone does not establish browser parity.
 
+`tooling/verify_source.py` compares a source directory with the complete
+GitHub tree for an exact commit. It checks that the commit is in main history.
+For an open pull request, `--pull NUMBER` verifies the current head as a
+candidate instead; candidate verification does not establish release or
+consumer authority. The command requires the authenticated GitHub CLI.
+
 The snapshot includes 158 renderer files and 266 test files. The independent
 Node unit check covers 541 tests. A local Python comparison ran 174 tests on
 each source tree with the same locked environment. Mixed integration tests

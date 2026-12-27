@@ -7,6 +7,7 @@ Repository changes are recorded by pull request, newest merge first.
 - Preserve the accepted MkDocs source and tests while isolating the Node renderer in `v2`.
 - Add independent MkDocs unit checks and an isolated Hub source comparison.
 - Reject linked source files and directories before projecting documentation.
+- Verify exact UI source trees against GitHub main history or an identified PR candidate.
 - Keep Std as the MkDocs maintenance source until the handover is qualified.
 
 ### [#88](https://github.com/bijux/bijux-ui/pull/88) — documentation ownership and public scope
