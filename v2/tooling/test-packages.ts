@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { appendFile, mkdir, mkdtemp, readFile, realpath, writeFile } from 'node:fs/promises';
+import { appendFile, copyFile, mkdir, mkdtemp, readFile, realpath, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { build } from 'esbuild';
 
@@ -23,7 +23,14 @@ const pack = (workspace: string): string => {
 const core = pack('./packages/core');
 const cli = pack('./packages/cli');
 await writeFile(resolve(fixture, 'package.json'), '{"private":true,"type":"module"}\n');
-execFileSync('npm', ['install', '--ignore-scripts', '--no-audit', '--no-fund', '--package-lock=false', core, cli], { cwd: fixture, stdio: 'inherit' });
+execFileSync('npm', ['install', '--ignore-scripts', '--no-audit', '--no-fund', core, cli], { cwd: fixture, stdio: 'inherit' });
+const tree = execFileSync('npm', ['ls', '--all', '--json'], { cwd: fixture, encoding: 'utf8' });
+await writeFile(resolve(fixture, 'resolved-tree.json'), tree);
+const audit = spawnSync('npm', ['audit', '--omit=dev', '--json'], { cwd: fixture, encoding: 'utf8' });
+await writeFile(resolve(fixture, 'audit.json'), audit.stdout);
+await writeFile(resolve(fixture, 'audit.stderr'), audit.stderr);
+assert.equal(audit.status, 0, 'consumer dependency audit must succeed');
+execFileSync('npm', ['ci', '--ignore-scripts', '--no-audit', '--no-fund'], { cwd: fixture, stdio: 'inherit' });
 const installed = await realpath(resolve(fixture, 'node_modules/@bijux/ui-core'));
 assert.ok(installed.startsWith(`${fixture}/node_modules/`), 'consumer must use the packed package, not the workspace');
 const api = execFileSync(process.execPath, ['--input-type=module', '-e', "import { renderMarkdown } from '@bijux/ui-core'; process.stdout.write(renderMarkdown('# Packaged'));"], { cwd: fixture, encoding: 'utf8' });
@@ -51,4 +58,41 @@ await build({ entryPoints: ['packages/core/src/browser/diagrams.ts'], bundle: tr
 await build({ entryPoints: ['packages/core/src/browser/search.ts'], bundle: true, platform: 'browser', format: 'esm', target: 'es2022', write: false, logLevel: 'silent' });
 await build({ entryPoints: ['packages/core/src/browser/code-copy.ts'], bundle: true, platform: 'browser', format: 'esm', target: 'es2022', write: false, logLevel: 'silent' });
 await assert.rejects(build({ stdin: { contents: "import 'node:fs';", resolveDir: root }, bundle: true, platform: 'browser', write: false, logLevel: 'silent' }), /Could not resolve "node:fs"/);
+
+// Mount only the packed consumer, so Node cannot resolve a parent checkout's modules.
+const isolated = resolve(fixture, 'isolated');
+await mkdir(resolve(isolated, 'packs'), { recursive: true });
+await copyFile(core, resolve(isolated, 'packs/core.tgz'));
+await copyFile(cli, resolve(isolated, 'packs/cli.tgz'));
+await writeFile(resolve(isolated, 'package.json'), '{"private":true,"type":"module"}\n');
+const script = [
+  'set -eu',
+  'test ! -e /node_modules',
+  'test -z "${NODE_PATH:-}"',
+  'node --version > node-version.txt',
+  'npm --version > npm-version.txt',
+  'npm install --ignore-scripts --no-audit --no-fund ./packs/core.tgz ./packs/cli.tgz',
+  'npm ls --all --json > resolved-tree.json',
+  'npm audit --omit=dev --json > audit.json',
+  'npm ci --ignore-scripts --no-audit --no-fund',
+  `node --input-type=module -e 'import { renderMarkdown } from "@bijux/ui-core"; if (!renderMarkdown("# Fixture").includes("Fixture")) process.exit(1)'`,
+  'mkdir docs',
+  'printf "# Fixture\\n" > docs/index.md',
+  'node_modules/.bin/bijux-ui build --project /work --output artifacts/site',
+  'node_modules/.bin/bijux-ui check --project /work --site artifacts/site',
+].join('\n');
+const user = process.getuid && process.getgid ? ['--user', `${process.getuid()}:${process.getgid()}`] : [];
+const container = spawnSync('docker', [
+  'run', '--rm', ...user, '-v', `${isolated}:/work`, '-w', '/work', '-e', 'HOME=/work', '--entrypoint', 'sh',
+  'node:24-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8', '-c', script,
+], { encoding: 'utf8', timeout: 300_000 });
+await writeFile(resolve(isolated, 'container.stdout'), container.stdout ?? '');
+await writeFile(resolve(isolated, 'container.stderr'), container.stderr ?? '');
+assert.equal(container.status, 0, `isolated package qualification failed: ${container.error?.message ?? container.stderr}`);
+const isolatedAudit: unknown = JSON.parse(await readFile(resolve(isolated, 'audit.json'), 'utf8'));
+assert.ok(typeof isolatedAudit === 'object' && isolatedAudit !== null && 'metadata' in isolatedAudit);
+assert.ok(typeof isolatedAudit.metadata === 'object' && isolatedAudit.metadata !== null && 'vulnerabilities' in isolatedAudit.metadata);
+assert.ok(typeof isolatedAudit.metadata.vulnerabilities === 'object' && isolatedAudit.metadata.vulnerabilities !== null && 'total' in isolatedAudit.metadata.vulnerabilities);
+assert.equal(isolatedAudit.metadata.vulnerabilities.total, 0, 'isolated consumer must have no reported vulnerabilities');
+assert.ok(await readFile(resolve(isolated, 'package-lock.json'), 'utf8'));
 process.stdout.write('Packed core and CLI work in an isolated consumer; the browser graph excludes Node built-ins.\n');
