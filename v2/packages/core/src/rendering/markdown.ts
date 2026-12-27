@@ -39,6 +39,8 @@ function addFootnotes(engine: MarkdownIt): MarkdownIt {
 }
 
 function useTableAlignment(engine: MarkdownIt): MarkdownIt {
+  engine.renderer.rules.table_open = () => '<div class="table-scroll" role="region" aria-label="Scrollable table" tabindex="0">\n<table>\n';
+  engine.renderer.rules.table_close = () => '</table>\n</div>\n';
   engine.core.ruler.push('table_alignment_classes', (state) => {
     for (const token of state.tokens) {
       if (token.type !== 'th_open' && token.type !== 'td_open') continue;

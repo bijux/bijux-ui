@@ -1861,3 +1861,17 @@ test('reports unsupported TeX without misclassifying escaped text or code', asyn
   await buildSite(project, 'artifacts/literal');
   await checkSite(project, 'artifacts/literal');
 });
+
+test('indexes admitted headings as stable encoded destinations', async () => {
+  const project = await fixture();
+  await mkdir(resolve(project, 'docs/private'));
+  await writeFile(resolve(project, 'docs/private/secret.md'), '# Private\n\n## Confidential heading\n');
+  await writeFile(resolve(project, 'bijux.toml'), '[docs.scope]\nexclude = ["/private/**"]\n');
+  await writeFile(resolve(project, 'docs/index.md'), '# Overview\n\n## Ålder evidence\n\nFirst detail.\n\n## Ålder evidence\n\nSecond detail.\n');
+  await buildSite(project, 'artifacts/site');
+  await checkSite(project, 'artifacts/site');
+  const entries: { title: string; href: string; text: string }[] = JSON.parse(await readFile(resolve(project, 'artifacts/site/search-index.json'), 'utf8'));
+  assert.ok(entries.some((item) => item.href === './#%C3%A5lder-evidence' && item.title.includes('Ålder evidence')));
+  assert.ok(entries.some((item) => item.href === './#%C3%A5lder-evidence-1'));
+  assert.ok(!entries.some((item) => item.title.includes('Confidential heading') || item.href.includes('private/')));
+});

@@ -14,10 +14,10 @@ if (input && form && results && status) {
     const response = await fetch(new URL('search-index.json', import.meta.url));
     if (!response.ok) throw new Error('search index unavailable');
     const data: unknown = await response.json();
-    if (!Array.isArray(data) || data.length > 1000 || !data.every((item: unknown) =>
+    if (!Array.isArray(data) || data.length > 10_000 || !data.every((item: unknown) =>
       typeof item === 'object' && item !== null && 'title' in item && typeof item.title === 'string'
       && 'text' in item && typeof item.text === 'string' && 'href' in item && typeof item.href === 'string'
-      && /^(?:\.\/|(?:[A-Za-z0-9_-]+\/)+)$/.test(item.href))) throw new Error('invalid search index');
+      && /^(?:\.\/|(?:[A-Za-z0-9_-]+\/)+)(?:#(?:[A-Za-z0-9._~-]|%[0-9a-fA-F]{2})+)?$/.test(item.href))) throw new Error('invalid search index');
     const entries = data as Entry[];
     const render = (): void => {
       list.replaceChildren();

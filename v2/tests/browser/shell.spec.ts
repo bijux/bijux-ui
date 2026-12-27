@@ -32,6 +32,9 @@ test.beforeAll(async () => {
   await writeFile(resolve(project, 'docs/unsafe/index.md'), '# Diagram admission\n\n```mermaid\nflowchart LR\nA --> B\n```\n\n' + untrusted.repeat(19) + overLimit);
   await writeFile(resolve(project, 'docs/notes/index.md'), '# Notes\n\nA cited claim[^source].\n\n| Left | Center | Right |\n| :--- | :---: | ---: |\n| A | B | C |\n\n<figure><video controls aria-labelledby="clip-caption"><source src="../images/demo.mp4" type="video/mp4"><track kind="captions" src="../images/demo.vtt" srclang="en" label="English" default></video><figcaption id="clip-caption">Example clip</figcaption></figure>\n\n[^source]: Source detail.\n');
   await appendFile(resolve(project, 'docs/notes/index.md'), '\n!!! warning "Caution"\n    Read carefully.\n\n    ??? tip "More detail"\n        Hidden explanation.\n\n=== "Source"\n    Original input.\n\n=== "Result"\n    Generated output.\n');
+  const wideCells = Array.from({ length: 24 }, (_, index) => `column${index}`).join(' | ');
+  const wideSeparators = Array.from({ length: 24 }, () => '---').join(' | ');
+  await appendFile(resolve(project, 'docs/notes/index.md'), `\n| ${wideCells} |\n| ${wideSeparators} |\n| ${wideCells} |\n`);
   await writeFile(resolve(project, 'docs/unverified/index.md'), '# Wrapped label\n\n```mermaid\nflowchart LR\nA["alpha  beta gamma delta epsilon zeta eta theta iota"] --> B\n```\n');
   await buildSite(project, 'artifacts/site');
   await checkSite(project, 'artifacts/site');
@@ -242,6 +245,12 @@ test('search finds local pages and supports keyboard navigation', async ({ page 
   await expect(page.getByRole('link', { name: 'Example', exact: true })).toBeVisible();
   const rawIndex = await (await page.request.get(`${pageUrl}search-index.json`)).text();
   expect(rawIndex).not.toMatch(/[<>&]/);
+  await query.fill('section');
+  const headingResult = page.getByRole('link', { name: 'Guide — Section', exact: true });
+  await expect(headingResult).toBeVisible();
+  await headingResult.click();
+  await expect(page).toHaveURL(/\/preview\/guide\/#section$/);
+  await page.goBack();
   await query.fill('not-present-anywhere');
   await expect(page.getByRole('status')).toHaveText('0 results.');
   await query.fill('a b c d e f g h i j k');
@@ -399,4 +408,19 @@ test('preserves passive scientific notation in the browser', async ({ page }) =>
   await expect(page.locator('main sub')).toHaveText('2');
   await expect(page.locator('main sup')).toHaveText('2');
   await expect(page.locator('main')).toContainText('Water is H2O; area uses m2.');
+});
+
+
+test('wide tables remain reachable without widening the mobile page', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto(`${pageUrl}notes/`);
+  const region = page.getByRole('region', { name: 'Scrollable table' }).last();
+  await expect(region).toBeVisible();
+  await region.focus();
+  await expect(region).toBeFocused();
+  expect(await region.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(() => region.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
+  const size = await page.evaluate(() => ({ viewport: document.documentElement.clientWidth, page: document.documentElement.scrollWidth }));
+  expect(size.page).toBeLessThanOrEqual(size.viewport);
 });

@@ -36,6 +36,12 @@ a { color: #14539b; }
 .table-align-left { text-align: left; }
 .table-align-center { text-align: center; }
 .table-align-right { text-align: right; }
+.table-scroll { max-width: 100%; overflow-x: auto; }
+.table-scroll table { min-width: 36rem; width: 100%; }
+.table-scroll th, .table-scroll td { min-width: 8rem; vertical-align: top; }
+@media (max-width: 38rem) {
+  .table-scroll::before { content: 'Scroll horizontally to view the table.'; display: block; font-size: 0.875rem; }
+}
 video { max-width: 100%; height: auto; }
 pre { overflow-x: auto; padding: 1rem; background: #e8edf5; border-radius: 0.4rem; }
 .code-copy { font: inherit; cursor: pointer; }
