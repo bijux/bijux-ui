@@ -38,7 +38,16 @@ for (const [index, block] of [...blocks].entries()) {
     restoreDiagramLabels(svg, source);
     restoreLabelSpacing(svg, source);
     const figure = document.createElement('figure');
-    figure.setAttribute('aria-label', 'Diagram');
+    const heading = source.trimStart().split(/\r?\n/, 1)[0] ?? '';
+    const kind = heading === 'sequenceDiagram' ? 'Sequence' : heading === 'stateDiagram-v2' ? 'State' : 'Flowchart';
+    let sourceId = pre.id;
+    if (!sourceId) {
+      sourceId = `bijux-diagram-source-${index}`;
+      while (document.getElementById(sourceId)) sourceId += '-source';
+      pre.id = sourceId;
+    }
+    figure.setAttribute('aria-label', `${kind} diagram`);
+    figure.setAttribute('aria-describedby', sourceId);
     figure.className = 'diagram-preview';
     figure.append(svg);
     pre.before(figure);
