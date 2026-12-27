@@ -27,8 +27,8 @@ execFileSync('npm', ['install', '--ignore-scripts', '--no-audit', '--no-fund', c
 const tree = execFileSync('npm', ['ls', '--all', '--json'], { cwd: fixture, encoding: 'utf8' });
 await writeFile(resolve(fixture, 'resolved-tree.json'), tree);
 const audit = spawnSync('npm', ['audit', '--omit=dev', '--json'], { cwd: fixture, encoding: 'utf8' });
-await writeFile(resolve(fixture, 'audit.json'), audit.stdout);
-await writeFile(resolve(fixture, 'audit.stderr'), audit.stderr);
+await writeFile(resolve(fixture, 'audit.json'), audit.stdout ?? '');
+await writeFile(resolve(fixture, 'audit.stderr'), audit.stderr || audit.error?.message || '');
 await writeFile(resolve(fixture, 'audit-exit-code.txt'), `${audit.status ?? 'unavailable'}\n`);
 assert.equal(audit.status, 0, 'consumer dependency audit must succeed');
 execFileSync('npm', ['ci', '--ignore-scripts', '--no-audit', '--no-fund'], { cwd: fixture, stdio: 'inherit' });
