@@ -1,6 +1,7 @@
 # Documentation renderer evaluation
 
-The v2 native renderer remains the supported development interface. The
+The decision is to retain the v2 native renderer as the single supported
+development interface. The
 Starlight adapter in [draft #70](https://github.com/bijux/bijux-ui/pull/70)
 is an experiment and is not included in the default v2 packages.
 Neither path is qualified to replace the existing Hub. UI v1 remains the
@@ -25,8 +26,10 @@ and a successful lock replay. Its generated consumer lock did not contain
 Astro, Starlight or SVGO. An audit is time-dependent and does not establish
 the safety of bundled browser assets or an image by itself.
 
-An independently built local v2 runtime image from revision
-`2a9a809d9118d2a703940e9948a452ab06dc5860` ran as the non-root `node`
+The updated native packages at candidate revision
+`1b936af2bb68ef0c22e7fba292ea5ecfeb5f8101` also passed a fresh consumer
+audit, lock replay, CLI build and check. A local v2 runtime image built from
+that revision ran as the non-root `node`
 user. Its `/app` tree had no Astro, Starlight or SVGO package directories,
 and Node could not resolve those packages there. The four native browser
 bundle input graphs also excluded them. These observations do not constitute
@@ -53,7 +56,7 @@ of observed links, not a complete publication or dependency graph. A strict
 three-page build therefore cannot be assumed to retain its local links without
 an explicit decision about their destinations.
 
-| Input | Native v2 | #70 adapter |
+| Input | Native v2 at the recorded main baseline | #70 adapter |
 | --- | --- | --- |
 | Full source tree | Refused an unclassified JavaScript asset. | Refused the same asset during source discovery. |
 | Three selected pages | Refused unsupported Mermaid syntax in `index.md`. | Refused the build because Mermaid rendering had not been qualified. |
@@ -65,12 +68,71 @@ publication scope by [#83](https://github.com/bijux/bijux-ui/issues/83).
 The existing MkDocs path is the rollback while those capabilities and the
 real-site comparison remain unqualified.
 
+The candidate in this pull request expands the bounded diagram forms and was
+also tested with all 27 unchanged Markdown pages and five PNG files from the
+same Hub source. The native public CLI built and checked this reduced corpus
+at both `/` and `/preview/`; source hashes matched between those runs. In
+local browser previews at both paths, Chromium, Firefox and WebKit rendered
+all 130 diagrams with the checked labels present, no observed external
+requests and no SVG script or foreignObject elements. A separate reduced
+fixture of five unchanged Pollenomics diagrams also rendered in those three
+browsers. These observations are not a complete accessibility or security
+review, or scientific validation.
+
+The native core's direct runtime packages declare MIT, ISC or BSD-3-Clause
+licenses. Its bundled Mermaid 12.4.1 declares MIT; DOMPurify 3.5.1 declares
+MPL-2.0 or Apache-2.0. The tested Astro, Starlight and SVGO packages declare
+MIT. The comparison's MkDocs and Material distributions declare BSD-2-Clause
+and MIT respectively. These are package metadata observations, not a complete
+transitive or bundled-asset license audit; distribution qualification remains
+with [#85](https://github.com/bijux/bijux-ui/issues/85).
+
+The reduced corpus deliberately excludes the Hub's legacy JavaScript, styles,
+templates, plugin configuration and redirects. It uses minimal native
+settings rather than the Hub's inherited MkDocs settings. The existing UI v1
+MkDocs qualification built the full Hub with its original configuration;
+the v2 experiment does not establish equivalence to it. The v2 nested output
+contained 39 files, including 29 HTML files; the earlier v1 build contained
+136 files, including 54 HTML files. The differences have not been accepted
+as a production migration. Reconcile configuration, routes, assets and
+publication scope under their existing issues before claiming parity.
+
+### Comparison with MkDocs
+
+On the same local machine, native v2 and MkDocs 1.6.1 with Material 9.7.7
+were built from identical copied inputs. The full comparison contained the
+27 Hub Markdown pages and five PNG files. The small comparison contained two
+unchanged Hub standards pages and a synthetic index linking them. Per-file
+hashes matched across engines and base paths. Each engine built both samples
+at `/` and `/preview/`; native `check` passed for all four builds, and
+MkDocs built with `--strict`. These minimal configurations do not reproduce
+the original Hub configuration or establish a published site.
+
+| Sample and base path | Native build | MkDocs build |
+| --- | ---: | ---: |
+| Full, root | 0.77 s | 1.41 s |
+| Full, nested | 0.48 s | 0.64 s |
+| Small, root | 0.25 s | 0.33 s |
+| Small, nested | 0.25 s | 0.34 s |
+
+These are single elapsed runs with different runtime and caching conditions,
+not a performance ranking. For the full nested sample, native generated 39
+files (11,936,414 bytes); MkDocs generated 79 files (10,277,266 bytes).
+Outputs include different assets and features. With external requests blocked,
+the minimal Material configuration attempted to fetch Google Fonts and a
+Mermaid runtime from unpkg in Chromium, Firefox and WebKit. This observation
+does not describe the separately qualified UI v1 configuration. The native
+local preview of the reduced full sample made no observed external requests.
+
 As a scientific source control, the unchanged Pollenomics product-boundary
 page at revision `5d737153bc137dd51cb0a990bf7d483fdfe77e94` was copied
 alone into a minimal project. The native build refused its missing linked
 pages; the adapter refused its unqualified Mermaid diagrams. This deliberately
 incomplete input does not establish whether either renderer can build the
 scientific documentation when its dependencies are included.
+An additional native inspection of the pinned Pollenomics `docs/public` tree
+with a synthetic index reported unresolved inputs and document diagnostics;
+the strict build refused a CSV input. No full scientific-site build is claimed.
 
 ## Disposition of the draft
 

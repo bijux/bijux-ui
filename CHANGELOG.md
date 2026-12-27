@@ -6,6 +6,7 @@ Repository changes are recorded by pull request, newest merge first.
 
 - Record isolated package audit results and real Hub source admission limits.
 - Preserve the disposition of the unmerged Starlight draft and test inert authored expressions.
+- Extend bounded native diagram admission for the Hub comparison while retaining source fallbacks.
 - Keep the engine decision and real-site qualification open pending further evidence.
 
 ### [#90](https://github.com/bijux/bijux-ui/pull/90) — OCI candidate permission boundaries
