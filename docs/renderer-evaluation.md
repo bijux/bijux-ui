@@ -32,6 +32,11 @@ in [the ownership decision](ownership.md#pilot-scope). Both used a minimal
 native configuration; inherited MkDocs configuration, navigation and
 redirects were not mapped, and missing dependencies were not silently added.
 Consequently these are admission observations, not equivalent Hub builds.
+The full tree contains 27 Markdown pages and 130 Mermaid fences: 118
+flowcharts, three sequence diagrams and nine state diagrams. The selected
+three pages contain 16 flowcharts. Native inspection identified unsupported
+syntax in ten of those selected diagrams; this count is not a browser
+rendering or accessibility assessment.
 
 | Input | Native v2 | #70 adapter |
 | --- | --- | --- |
