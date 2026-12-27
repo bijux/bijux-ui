@@ -17,9 +17,11 @@ The public Hub at `85651619bfb80388d0f3da94524d249fdbf56c93` was
 built locally with its original documentation pin and with copies of the
 Std and UI sources named above. The Std and UI copies produced the same 136
 files, including 54 HTML files, by SHA-256 comparison. Restoring the Hub's
-original files reproduced all 136 original output hashes. Both projections
-used local verification; they do not establish accepted UI source provenance,
-hosted behavior, or browser parity. The original Hub pin was unchanged.
+original files reproduced all 136 original output hashes. The comparison used
+the Hub's pinned direct Python requirements in one environment; transitive
+dependencies were resolved at install time. Both projections used local
+verification; they do not establish accepted UI source provenance, hosted
+behavior, or browser parity. The original Hub pin was unchanged.
 
 ## Experimental renderer path mapping
 
