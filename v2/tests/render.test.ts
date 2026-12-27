@@ -1376,6 +1376,16 @@ test('rejects known unsupported features before creating site output', async () 
     ['# Example\n\n' + '```mermaid\ngraph TD\nA --> B\n```\n\n'.repeat(21), /exceeds limits/],
     ['# Example\n\n```mermaid\ngraph TD\nA["<script>"] --> B\n```\n', /unsupported syntax/],
     ['# Example\n\n```mermaid\ngraph TD\nA["file/<img src=x>"] --> B\n```\n', /unsupported syntax/],
+    ['# Example\n\n```mermaid\ngraph TD\nA["<br/>empty"] --> B\n```\n', /unsupported syntax/],
+    ['# Example\n\n```mermaid\ngraph TD\nA["first<br/><br/>second"] --> B\n```\n', /unsupported syntax/],
+    ['# Example\n\n```mermaid\ngraph TD\nA["first<br onload=alert(1)/>second"] --> B\n```\n', /unsupported syntax/],
+    ['# Example\n\n```mermaid\nsequenceDiagram\nparticipant A\nA->>Missing: unknown\n```\n', /unsupported syntax/],
+    ['# Example\n\n```mermaid\nsequenceDiagram\nparticipant A\nparticipant A\nA->>A: duplicate\n```\n', /unsupported syntax/],
+    ['# Example\n\n```mermaid\nsequenceDiagram\nparticipant A\nA->>A: message\nparticipant B\n```\n', /unsupported syntax/],
+    ['# Example\n\n```mermaid\nsequenceDiagram\nparticipant A\nA->>A: message\nclick A "https://example.org"\n```\n', /unsupported syntax/],
+    ['# Example\n\n```mermaid\nstateDiagram-v2\n[*] --> A\nclick A "https://example.org"\n```\n', /unsupported syntax/],
+    ['# Example\n\n```mermaid\nstateDiagram-v2\n[*] --> [*]\n```\n', /unsupported syntax/],
+    ['# Example\n\n```mermaid\nstateDiagram-v2\n%%{init: {"securityLevel": "loose"}}%%\n[*] --> A\n```\n', /unsupported syntax/],
     ['# Example\n\n```mermaid\ngraph TD\nA["file/' + ('<' + 'a'.repeat(60) + '>').repeat(4) + '"] --> B\n```\n', /unsupported syntax/],
     ['# Example\n\n![Image](local.png)\n', /missing or unsupported local image/],
   ] as const;
@@ -1408,6 +1418,27 @@ test('reports the source path for unsupported document content', async () => {
 test('accepts bounded flowchart nodes, labels and dotted edges', async () => {
   const project = await fixture();
   await writeFile(resolve(project, 'docs/index.md'), '# Example\n\n```mermaid\nflowchart LR\nSource["source release"]\nSource --> Capture["captured identity"]\nCapture -. "trace backward" .-> Source\nContext["pollen and aDNA"] -. interpreted separately .-> Point[Nordic evidens]\nPoint --> Needed{"Ready?"}\nNeeded -->|yes| Region[RAÄ Sweden + evidence]\nRegion --> Path["makes/packages/<package>.mk"]\n```\n');
+  await buildSite(project, 'artifacts/site');
+  await checkSite(project, 'artifacts/site');
+});
+
+test('admits bounded line breaks inside quoted diagram labels', async () => {
+  const project = await fixture();
+  await writeFile(resolve(project, 'docs/index.md'), '# Example\n\n```mermaid\nflowchart LR\nsource["Source identity<br/>and provenance"] --> result["Visible output"]\n```\n');
+  await buildSite(project, 'artifacts/site');
+  await checkSite(project, 'artifacts/site');
+});
+
+test('admits bounded bidirectional edges and quoted edge labels', async () => {
+  const project = await fixture();
+  await writeFile(resolve(project, 'docs/index.md'), '# Example\n\n```mermaid\nflowchart LR\nhub <--> source\nsource -->|"shared files and checks"| result\n```\n');
+  await buildSite(project, 'artifacts/site');
+  await checkSite(project, 'artifacts/site');
+});
+
+test('admits bounded sequence messages and state transitions', async () => {
+  const project = await fixture();
+  await writeFile(resolve(project, 'docs/index.md'), '# Example\n\n```mermaid\nsequenceDiagram\nparticipant Author\nparticipant Review as Pull request checks\nAuthor->>Review: request review\nReview-->>Author: reviewable plan\n```\n\n```mermaid\nstateDiagram-v2\n[*] --> Planned\nPlanned --> Complete: checks pass\n```\n');
   await buildSite(project, 'artifacts/site');
   await checkSite(project, 'artifacts/site');
 });

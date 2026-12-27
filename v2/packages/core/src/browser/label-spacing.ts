@@ -12,8 +12,10 @@ export function restoreLabelSpacing(svg: SVGElement, source: string): void {
       let cursor = start + parts[0]!.length;
       const candidate: boolean[] = [];
       for (const part of parts.slice(1)) {
-        const space = source[cursor] === ' ';
-        if (space) cursor += 1;
+        const lineBreak = source.startsWith('<br/>', cursor);
+        const space = lineBreak || source[cursor] === ' ';
+        if (lineBreak) cursor += '<br/>'.length;
+        else if (space) cursor += 1;
         if (!source.startsWith(part, cursor)) break;
         cursor += part.length;
         candidate.push(space);
