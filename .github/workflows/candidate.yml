@@ -284,8 +284,9 @@ jobs:
           jq -n --arg image "$BIJUX_OCI_IMAGE" --arg source "$BIJUX_EXPECTED_COMMIT" \
             --arg recovery "$RECOVERY_IMAGE" --arg recovery_source "$RECOVERY_SOURCE" \
             --arg recovery_run "$RECOVERY_RUN" --arg recovery_attempt "$RECOVERY_ATTEMPT" \
+            --arg selected_by "$GITHUB_ACTOR" --arg triggered_by "$GITHUB_TRIGGERING_ACTOR" \
             --arg observed_at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-            '{image:$image,source:$source,recovery:{image:$recovery,source:$recovery_source,run:$recovery_run,attempt:$recovery_attempt},observed_at:$observed_at}' > artifacts/candidate-promotion.json
+            '{image:$image,source:$source,recovery:{image:$recovery,source:$recovery_source,run:$recovery_run,attempt:$recovery_attempt},selected_by:$selected_by,triggered_by:$triggered_by,observed_at:$observed_at}' > artifacts/candidate-promotion.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: candidate-promotion-${{ github.run_id }}-${{ github.run_attempt }}

@@ -77,6 +77,8 @@ const run = (args: string[]): void => {
 run(['build', '--project', '/project', '--output', 'artifacts/site']);
 run(['check', '--project', '/project', '--site', 'artifacts/site']);
 const receipt = { image, imageId, source: commit, attestationRun: runUrl,
-  sbomSha256: createHash('sha256').update(sbomText).digest('hex'), verifiedAt: new Date().toISOString() };
+  sbomSha256: createHash('sha256').update(sbomText).digest('hex'),
+  selectedBy: process.env.GITHUB_ACTOR ?? null, triggeredBy: process.env.GITHUB_TRIGGERING_ACTOR ?? null,
+  verifiedAt: new Date().toISOString() };
 await writeFile(resolve(directory, 'receipt.json'), JSON.stringify(receipt, null, 2) + '\n');
 process.stdout.write(`Recovered and verified ${image}.\n`);
