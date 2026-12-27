@@ -35,6 +35,11 @@ const descriptors = new Set([
 ]);
 const object = (value: Value): value is { [key: string]: Value } =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
+// PyYAML and the YAML 1.1 schema disagree on some implicit scalars, such as
+// `y`, `08` and `1e3`. Retain PyYAML's string interpretation for those forms.
+const pyBoolean = /^(?:yes|Yes|YES|no|No|NO|true|True|TRUE|false|False|FALSE|on|On|ON|off|Off|OFF)$/;
+const pyInteger = /^[-+]?(?:0b[0-1_]+|0[0-7_]+|0|[1-9][0-9_]*|0x[0-9a-fA-F_]+|[1-9][0-9_]*(?::[0-5]?[0-9])+)$/;
+const pyFloat = /^(?:[-+]?[0-9][0-9_]*\.[0-9_]*(?:[eE][-+][0-9]+)?|[-+]?\.[0-9][0-9_]*(?:[eE][-+][0-9]+)?|[-+]?[0-9][0-9_]*(?::[0-5]?[0-9])+\.[0-9_]*|[-+]?\.(?:inf|Inf|INF)|\.(?:nan|NaN|NAN))$/;
 
 function readNode(node: Node | null, depth = 0): Value {
   if (depth > 50) throw new Error('configuration exceeds maximum nesting');
@@ -52,6 +57,13 @@ function readNode(node: Node | null, depth = 0): Value {
   }
   if (isScalar(node)) {
     const value: unknown = node.value;
+    if (node.type === 'PLAIN' && typeof node.source === 'string') {
+      const scalar = node.source;
+      if (typeof value === 'boolean' && !pyBoolean.test(scalar)) return scalar;
+      if (typeof value === 'number' && !pyInteger.test(scalar) && !pyFloat.test(scalar)) return scalar;
+      if (typeof value === 'string' && (pyBoolean.test(scalar) || pyInteger.test(scalar) || pyFloat.test(scalar))) throw new Error('unsupported YAML scalar resolution');
+    }
+    if (typeof value === 'number' && Number.isInteger(value) && !Number.isSafeInteger(value)) throw new Error('unsupported YAML integer precision');
     if (value === null || typeof value === 'string' || typeof value === 'boolean' || (typeof value === 'number' && Number.isFinite(value))) return value;
     throw new Error('unsupported configuration scalar');
   }
@@ -92,7 +104,8 @@ export async function analyzeLegacyConfiguration(project: string): Promise<Legac
     const sha256 = createHash('sha256').update(bytes).digest('hex');
     observed.set(path, sha256);
     const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
-    const document = parseDocument(text, { uniqueKeys: true, strict: true });
+    // MkDocs uses PyYAML's YAML 1.1 scalar resolution, including yes/no and octal values.
+    const document = parseDocument(text, { schema: 'yaml-1.1', uniqueKeys: true, strict: true });
     if (document.errors.length) throw new Error(`invalid YAML in ${path}`);
     const value = readNode(document.contents as Node | null);
     if (!object(value)) throw new Error(`configuration ${path} must be a mapping`);

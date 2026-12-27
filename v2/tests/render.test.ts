@@ -625,6 +625,48 @@ test('legacy analysis merges inherited data without executing tags or modifying 
   await assert.rejects(analyzeLegacyConfiguration(project), /without symlinks/);
 });
 
+test('legacy analysis resolves plain scalars with MkDocs YAML semantics', async () => {
+  const project = await fixture();
+  await writeFile(resolve(project, 'mkdocs.shared.yml'), 'extra:\n  enabled: yes\n  disabled: off\n  count: 012\n  literal: "yes"\n  single: y\n  leading: 08\n  exponent: 1e3\n  decimal_exponent: 1.2e3\n  signed_exponent: 1.2e+3\n  duration: 1:20\n');
+  await writeFile(resolve(project, 'mkdocs.yml'), '%YAML 1.2\n---\nINHERIT: mkdocs.shared.yml\nsite_name: yes\nextra:\n  inherited: on\n');
+  const report = await analyzeLegacyConfiguration(project);
+  const values = Object.fromEntries(report.fields.map((item) => [item.path, item.value]));
+  assert.equal(values['/extra/enabled'], true);
+  assert.equal(values['/extra/disabled'], false);
+  assert.equal(values['/extra/count'], 10);
+  assert.equal(values['/extra/literal'], 'yes');
+  assert.equal(values['/extra/single'], 'y');
+  assert.equal(values['/extra/leading'], '08');
+  assert.equal(values['/extra/exponent'], '1e3');
+  assert.equal(values['/extra/decimal_exponent'], '1.2e3');
+  assert.equal(values['/extra/signed_exponent'], 1200);
+  assert.equal(values['/extra/duration'], 80);
+  assert.equal(values['/extra/inherited'], true);
+  assert.equal(values['/site_name'], true);
+  assert.equal(report.proposal.title, undefined);
+  assert.equal(report.ready, false);
+  await writeFile(resolve(project, 'mkdocs.yml'), 'site_name: Example\nextra:\n  count: 9007199254740993\n');
+  await assert.rejects(analyzeLegacyConfiguration(project), /integer precision/);
+});
+
+test('reports an executable legacy hook without executing or admitting it', async () => {
+  const project = await fixture();
+  const sentinel = resolve(project, 'artifacts/hook-executed');
+  await mkdir(resolve(project, 'hooks'));
+  await writeFile(resolve(project, 'hooks/publish.py'), `from pathlib import Path\nPath(${JSON.stringify(sentinel)}).write_text("executed")\n`);
+  const legacy = 'site_name: Example\nhooks:\n  - hooks/publish.py\n';
+  await writeFile(resolve(project, 'mkdocs.yml'), legacy);
+  const report = await analyzeLegacyConfiguration(project);
+  assert.equal(report.fields.find((field) => field.path === '/hooks')?.status, 'pending');
+  assert.equal(report.ready, false);
+  await assert.rejects(readFile(sentinel), /ENOENT/);
+  const docs = { title: 'Example', legacy: { mode: 'native', sources: [{ path: 'mkdocs.yml', sha256: createHash('sha256').update(legacy).digest('hex') }] } };
+  await writeFile(resolve(project, 'package.json'), JSON.stringify({ bijux: { docs } }));
+  await assert.rejects(buildSite(project, 'artifacts/site'), /unsupported fields: \/hooks/);
+  await assert.rejects(readFile(sentinel), /ENOENT/);
+  await assert.rejects(readFile(resolve(project, 'artifacts/site/index.html')), /ENOENT/);
+});
+
 test('inspection fingerprints every inherited configuration source', async () => {
   const project = await fixture();
   await mkdir(resolve(project, 'config'));
@@ -957,6 +999,35 @@ test('legacy exclusions require an exact supported native scope', async () => {
   await assert.rejects(planSite(project), /literal root-anchored paths/);
 });
 
+test('unanchored legacy exclusions cannot be reduced to root-only rules', async () => {
+  const project = await fixture();
+  await mkdir(resolve(project, 'docs/nested'));
+  await writeFile(resolve(project, 'docs/badges.md'), '# Root private\n');
+  await writeFile(resolve(project, 'docs/nested/badges.md'), '# Nested private\n');
+  const legacy = 'site_name: Example\nexclude_docs: |\n  badges.md\n';
+  await writeFile(resolve(project, 'mkdocs.yml'), legacy);
+  const report = await analyzeLegacyConfiguration(project);
+  assert.equal(report.proposal.scope, undefined);
+  assert.ok(report.proposalIssues.some((item) => item.path === '/exclude_docs'));
+  const docs = { title: 'Example', scope: { exclude: ['/badges.md'] }, legacy: { mode: 'native', sources: [{ path: 'mkdocs.yml', sha256: createHash('sha256').update(legacy).digest('hex') }] } };
+  await writeFile(resolve(project, 'package.json'), JSON.stringify({ bijux: { docs } }));
+  await assert.rejects(buildSite(project, 'artifacts/site'), /literal root-anchored paths/);
+  await assert.rejects(readFile(resolve(project, 'artifacts/site/search-index.json')), /ENOENT/);
+});
+
+test('legacy navigation omission is not admitted as a publication exclusion', async () => {
+  const project = await fixture();
+  await writeFile(resolve(project, 'docs/draft.md'), '# Draft content\n');
+  const legacy = 'site_name: Example\nnot_in_nav: |\n  draft.md\n';
+  await writeFile(resolve(project, 'mkdocs.yml'), legacy);
+  const report = await analyzeLegacyConfiguration(project);
+  assert.equal(report.fields.find((field) => field.path === '/not_in_nav')?.status, 'pending');
+  const docs = { title: 'Example', scope: { exclude: ['/draft.md'] }, legacy: { mode: 'native', sources: [{ path: 'mkdocs.yml', sha256: createHash('sha256').update(legacy).digest('hex') }] } };
+  await writeFile(resolve(project, 'package.json'), JSON.stringify({ bijux: { docs } }));
+  await assert.rejects(buildSite(project, 'artifacts/site'), /unsupported fields: \/not_in_nav/);
+  await assert.rejects(readFile(resolve(project, 'artifacts/site/index.html')), /ENOENT/);
+});
+
 test('internal redirects preserve routes and reject collisions, missing targets and excluded aliases', async () => {
   const project = await fixture();
   await mkdir(resolve(project, 'docs/guide'));
@@ -1074,6 +1145,65 @@ test('legacy identity admission binds declared environment values without execut
     await checkSite(project, 'artifacts/site');
     process.env[name] = 'https://other.invalid/docs/';
     await assert.rejects(checkSite(project, 'artifacts/site'), /site URL differs/);
+  } finally {
+    if (previous === undefined) delete process.env[name]; else process.env[name] = previous;
+  }
+});
+
+test('legacy identity admission refuses a missing required environment value', async () => {
+  const project = await fixture();
+  const name = 'BIJUX_UI_TEST_REQUIRED_SITE_URL';
+  const previous = process.env[name];
+  delete process.env[name];
+  try {
+    const legacy = `site_name: Mapped\nsite_url: !ENV ${name}\n`;
+    await writeFile(resolve(project, 'mkdocs.yml'), legacy);
+    const docs = { title: 'Mapped', identity: { site_url: 'https://example.invalid/' },
+      legacy: { mode: 'native', sources: [{ path: 'mkdocs.yml', sha256: createHash('sha256').update(legacy).digest('hex') }] } };
+    await writeFile(resolve(project, 'package.json'), JSON.stringify({ bijux: { docs } }));
+    await assert.rejects(buildSite(project, 'artifacts/site'), /legacy site URL is unavailable/);
+    await assert.rejects(readFile(resolve(project, 'artifacts/site/index.html')), /ENOENT/);
+  } finally {
+    if (previous === undefined) delete process.env[name]; else process.env[name] = previous;
+  }
+});
+
+test('a pinned legacy mapping binds scope, navigation, redirects and assets', async () => {
+  const project = await fixture();
+  const name = 'BIJUX_UI_TEST_SCOPE_SITE_URL';
+  const previous = process.env[name];
+  delete process.env[name];
+  try {
+    await mkdir(resolve(project, 'docs/private'));
+    await mkdir(resolve(project, 'docs/images'));
+    const image = resolve(project, 'docs/images/dot.png');
+    await writeFile(image, Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64'));
+    await writeFile(resolve(project, 'docs/index.md'), '# Home\n\n![Dot](images/dot.png)\n');
+    await writeFile(resolve(project, 'docs/private/public.md'), '# Public exception\n');
+    await writeFile(resolve(project, 'docs/private/secret.md'), '# Restricted marker\n');
+    const parent = `site_name: Mapped\ndocs_dir: docs\nsite_url: !ENV [${name}, https://example.invalid/preview/]\nexclude_docs: |\n  /private/**\n  !/private/public.md\n`;
+    const child = 'INHERIT: mkdocs.shared.yml\nnav:\n  - Home: index.md\n  - Public: private/public.md\nplugins:\n  - redirects:\n      redirect_maps:\n        old.md: private/public.md\n';
+    await writeFile(resolve(project, 'mkdocs.shared.yml'), parent);
+    await writeFile(resolve(project, 'mkdocs.yml'), child);
+    const hash = (value: string): string => createHash('sha256').update(value).digest('hex');
+    const docs = { title: 'Mapped', source: 'docs', base_path: '/preview/', identity: { site_url: 'https://example.invalid/preview/' },
+      scope: { exclude: ['/private/**', '!/private/public.md'] }, navigation: [{ label: 'Home', page: 'index.md' }, { label: 'Public', page: 'private/public.md' }],
+      redirects: [{ from: 'old.md', to: 'private/public.md' }],
+      legacy: { mode: 'native', sources: [{ path: 'mkdocs.shared.yml', sha256: hash(parent) }, { path: 'mkdocs.yml', sha256: hash(child) }] } };
+    await writeFile(resolve(project, 'package.json'), JSON.stringify({ bijux: { docs } }));
+    await buildSite(project, 'artifacts/site');
+    await checkSite(project, 'artifacts/site');
+    assert.match(await readFile(resolve(project, 'artifacts/site/old/index.html'), 'utf8'), /private\/public\//);
+    const search = await readFile(resolve(project, 'artifacts/site/search-index.json'), 'utf8');
+    assert.match(search, /Public exception/);
+    assert.doesNotMatch(search, /Restricted marker/);
+    await assert.rejects(readFile(resolve(project, 'artifacts/site/private/secret/index.html')), /ENOENT/);
+    await writeFile(resolve(project, 'mkdocs.shared.yml'), `${parent}# changed\n`);
+    await assert.rejects(checkSite(project, 'artifacts/site'), /source identities are stale/);
+    await writeFile(resolve(project, 'mkdocs.shared.yml'), parent);
+    await checkSite(project, 'artifacts/site');
+    await rm(image);
+    await assert.rejects(checkSite(project, 'artifacts/site'), /missing or unsupported local image/);
   } finally {
     if (previous === undefined) delete process.env[name]; else process.env[name] = previous;
   }
