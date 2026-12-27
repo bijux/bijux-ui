@@ -1,7 +1,7 @@
 "use strict";
 const test = require("node:test"), assert = require("node:assert/strict"), fs = require("node:fs"), path = require("node:path"), cp = require("node:child_process");
 const { configurationIdentity, fixtureIdentity, digest } = require("../reporting/identity");
-const root = path.resolve(__dirname, "../../.."), output = path.join(root, "artifacts/qualification/fixture-configuration/node-controls");
+const root = path.resolve(__dirname, "../../.."), output = path.join(root, "../artifacts/v1/qualification/fixture-configuration/node-controls");
 fs.mkdirSync(output, { recursive: true });
 function manifest() {
   const configurations = { "inputs/hub/mkdocs.yml": { bytes: Buffer.byteLength("site_name: Reader\n"), sha256: digest("site_name: Reader\n") } };

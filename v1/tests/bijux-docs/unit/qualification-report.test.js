@@ -3,7 +3,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const test = require("node:test");
 const Reporter = require("../generated/strict-reporter");
-const root = path.resolve(__dirname, "../../../artifacts/bijux-docs/reporter-fixtures");
+const root = path.resolve(__dirname, "../../../../artifacts/v1/bijux-docs/reporter-fixtures");
 fs.mkdirSync(root, { recursive: true });
 const projects = ["chromium", "firefox", "webkit"].flatMap((engine) => ["phone", "compact", "desktop"].map((profile) => `${engine}-${profile}`));
 function item(project) { return { title: "required journey", parent: { project: () => ({ name: project }) }, annotations: [] }; }

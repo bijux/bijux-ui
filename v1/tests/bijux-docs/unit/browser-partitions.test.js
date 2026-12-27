@@ -45,7 +45,7 @@ test("a phone-only companion cannot claim a compact or desktop profile", () => {
   assert.equal(configureProjects(phone, { BIJUX_UI_BROWSER_ENGINE: "chromium" }).projects.length, 1);
 });
 const fs = require("node:fs"), path = require("node:path"), crypto = require("node:crypto"), cp = require("node:child_process");
-const artifactRoot = path.resolve(__dirname, "../../../artifacts/bijux-docs/browser-partition-controls");
+const artifactRoot = path.resolve(__dirname, "../../../../artifacts/v1/bijux-docs/browser-partition-controls");
 fs.mkdirSync(artifactRoot, { recursive: true });
 function aggregateControl(name, mutate = () => {}) {
   const output = path.join(artifactRoot, name);

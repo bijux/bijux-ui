@@ -36,7 +36,7 @@ function launch(args, env, log) {
 }
 
 test("concurrent helper inventories and real workers retain complete metadata with cold and warm owned caches", { timeout: 120_000 }, async () => {
-  const owner = path.join(root, "artifacts/bijux-docs/compiler-cache-controls");
+  const owner = path.join(root, "../artifacts/v1/bijux-docs/compiler-cache-controls");
   fs.mkdirSync(owner, { recursive: true });
   const workspace = fs.mkdtempSync(path.join(owner, "metadata-"));
   const fixture = path.join(workspace, "fixture"), source = path.join(workspace, "source");

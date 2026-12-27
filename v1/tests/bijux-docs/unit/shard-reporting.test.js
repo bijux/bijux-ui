@@ -1,7 +1,7 @@
 "use strict";
 const test = require("node:test"), assert = require("node:assert/strict"), fs = require("node:fs"), path = require("node:path"), cp = require("node:child_process"), crypto = require("node:crypto");
 const { configureProjects } = require("../reporting/projects");
-const root = path.resolve(__dirname, "../../../artifacts/bijux-docs/shard-reporting-units");
+const root = path.resolve(__dirname, "../../../../artifacts/v1/bijux-docs/shard-reporting-units");
 fs.mkdirSync(root, { recursive: true });
 const projects = ["chromium", "firefox", "webkit"].map(engine => ({ name: `${engine}-phone`, use: { browserName: engine }, metadata: { required_case_count: 1 } }));
 const config = { projects, reporter: [["generated/strict-reporter.js", {}], ["junit", { outputFile: "junit.xml" }]] };
