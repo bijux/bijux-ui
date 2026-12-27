@@ -21,6 +21,7 @@ test.beforeAll(async () => {
   await writeFile(resolve(project, 'docs/images/demo.mp4'), Buffer.from('000000186674797069736f6d0000000069736f6d69736f32', 'hex'));
   await writeFile(resolve(project, 'docs/images/demo.vtt'), 'WEBVTT\n\n00:00:00.000 --> 00:00:01.000\nHello.\n');
   await writeFile(resolve(project, 'docs/index.md'), '# Example\n\n[Jump](#details)\n\n[Guide](/preview/guide/#section)\n\n![Dot](/preview/images/dot.png)\n\n## Details\n\nInput documents\n: The original documents.\n\n- [x] Finished\n- [ ] Remaining\n- [ ] Read [section details](/preview/guide/#section)\n\n```\n' + 'x'.repeat(200) + '\n```\n\n```html\n<script>example & more</script>\n```\n');
+  await appendFile(resolve(project, 'docs/index.md'), '\n{globalThis.bijuxAuthoredExpressionExecuted = true}\n');
   await writeFile(resolve(project, 'docs/guide/index.md'), '# Guide\n\n## Section\n\n[Home](../index.md)\n\n```mermaid\nflowchart LR\nA --> B\n```\n\n```mermaid\nflowchart LR\nSource["source release"]\nSource --> Capture["captured identity"]\nCapture -. "trace backward" .-> Source\n```\n\n```mermaid\nflowchart LR\nContext["pollen and aDNA"] -. interpreted separately .-> Point[Nordic evidens]\nPoint --> Needed{"Ready?"}\nNeeded -->|yes| Region[RAÄ Sweden + evidence from northern monitoring]\n```\n\n```mermaid\nflowchart LR\nA["makes/packages/<package>.mk"] --> B["source/<target> with additional words"]\n```\n\n```mermaid\nflowchart LR\nA["literal/<script>"] --> B\n```\n\n```mermaid\nflowchart TB\nsubgraph Outer["data/ — governing evidence state"]\nsubgraph Inner[Nested group]\nA[Human samples]\nend\nend\nOuter --> B[Scope]\n```\n');
   const untrusted = '<pre><code class="language-mermaid">flowchart LR\nX --&gt; Y\nclick X "https://example.invalid"</code></pre>\n\n';
   const overLimit = '<pre><code class="language-mermaid">flowchart LR\nL --&gt; R</code></pre>\n';
@@ -60,6 +61,14 @@ test('keyboard users can skip to the main content', async ({ page }, testInfo) =
   await page.keyboard.press('Enter');
   await expect(page.locator('main')).toBeFocused();
   await expect(page.getByRole('heading', { name: 'Example' })).toBeVisible();
+});
+
+test('does not execute an authored framework expression in the browser', async ({ page }) => {
+  await page.addInitScript(() => { (globalThis as typeof globalThis & { bijuxAuthoredExpressionExecuted?: boolean }).bijuxAuthoredExpressionExecuted = false; });
+  await page.goto(pageUrl);
+  await expect(page.locator('main')).toContainText('{globalThis.bijuxAuthoredExpressionExecuted = true}');
+  const executed = await page.evaluate(() => (globalThis as typeof globalThis & { bijuxAuthoredExpressionExecuted?: boolean }).bijuxAuthoredExpressionExecuted);
+  expect(executed).toBe(false);
 });
 
 test('definition and task lists remain readable without JavaScript', async ({ browser }) => {
