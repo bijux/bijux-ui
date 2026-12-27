@@ -232,7 +232,7 @@ jobs:
           name: candidate-recovery-${{ github.run_id }}-${{ github.run_attempt }}
           path: artifacts/v2/recovery/verified-*/receipt.json
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 90
   promote:
     needs: [build, stage, verify, recovery]
     runs-on: ubuntu-latest
@@ -291,4 +291,4 @@ jobs:
           name: candidate-promotion-${{ github.run_id }}-${{ github.run_attempt }}
           path: artifacts/v2/candidate-promotion.json
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 90

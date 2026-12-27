@@ -17,6 +17,10 @@ const run = (items: Record<string, unknown>[], value: string): number =>
 test('candidate builds and tests with read-only permissions before publication', async () => {
   const workflow = record(parse(await readFile('../.github/workflows/candidate.yml', 'utf8')) as unknown);
   assert.deepEqual(Object.keys(record(workflow.on)), ['workflow_dispatch']);
+  const inputs = record(record(record(workflow.on).workflow_dispatch).inputs);
+  for (const name of ['recovery_image', 'recovery_commit', 'recovery_run', 'recovery_attempt']) {
+    assert.equal(record(inputs[name]).required, true);
+  }
   assert.deepEqual(record(workflow.permissions), {});
   const jobs = record(workflow.jobs);
   const build = record(jobs.build);
@@ -68,6 +72,8 @@ test('candidate builds and tests with read-only permissions before publication',
   const recoverySteps = steps(recovery);
   assert.ok(run(recoverySteps, 'node tooling/verify-recovery.ts') >= 0);
   assert.ok(run(recoverySteps, 'node tooling/verify-recovery.ts') < recoverySteps.findIndex((step) => step.id === 'receipt'));
+  const recoveryArtifact = recoverySteps.find((step) => typeof step.uses === 'string' && step.uses.startsWith('actions/upload-artifact@'));
+  assert.equal(record(recoveryArtifact?.with)['retention-days'], 90);
   const publication = steps(promote);
   const reverify = run(publication, 'node tooling/verify-candidate.ts');
   const admission = run(publication, 'node tooling/admit-candidate.ts');
@@ -76,4 +82,6 @@ test('candidate builds and tests with read-only permissions before publication',
   assert.equal(record(promote.env).VERIFIED_DIGEST, '${{ needs.verify.outputs.digest }}');
   assert.equal(record(promote.env).RECOVERY_IMAGE, '${{ needs.recovery.outputs.image }}');
   assert.ok(publication.some((step) => step.run === 'test "${BIJUX_OCI_IMAGE#*@}" = "$VERIFIED_DIGEST"'));
+  const promotionArtifact = publication.find((step) => typeof step.uses === 'string' && step.uses.startsWith('actions/upload-artifact@'));
+  assert.equal(record(promotionArtifact?.with)['retention-days'], 90);
 });
