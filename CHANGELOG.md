@@ -2,6 +2,12 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#100](https://github.com/bijux/bijux-ui/pull/100) — documentation consumer profiles
+
+- Exercise representative Hub, library and scientific profiles at root and nested paths.
+- Record selected source identities, local package checks and recovery boundaries.
+- Keep hosted deployment and published release qualification explicit.
+
 ### [#99](https://github.com/bijux/bijux-ui/pull/99) — documentation reader qualification
 
 - Add heading destinations to search for admitted pages.
