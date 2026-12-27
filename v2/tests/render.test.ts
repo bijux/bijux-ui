@@ -1791,3 +1791,27 @@ test('uses page headings for document titles when front matter has no title', as
   assert.match(await readFile(resolve(project, 'artifacts/site/explicit/index.html'), 'utf8'), /<title>Explicit<\/title>/);
   assert.match(await readFile(resolve(project, 'artifacts/site/untitled/index.html'), 'utf8'), /<title>Example site<\/title>/);
 });
+
+test('clean builds reproduce the admitted output and detect missing or changed evidence', async () => {
+  const project = await fixture();
+  await writeFile(resolve(project, 'docs/index.md'), '# Home\n\n[Guide](guide.md#details)\n');
+  await writeFile(resolve(project, 'docs/guide.md'), '# Guide\n\n## Details\n');
+  await buildSite(project, 'artifacts/first');
+  await buildSite(project, 'artifacts/second');
+  await checkSite(project, 'artifacts/first');
+  await checkSite(project, 'artifacts/second');
+  const plan = await planSite(project);
+  for (const { path } of plan.outputs) {
+    assert.deepEqual(await readFile(resolve(project, 'artifacts/first', path)), await readFile(resolve(project, 'artifacts/second', path)), path);
+  }
+  assert.deepEqual(await readFile(resolve(project, 'artifacts/first/build.json')), await readFile(resolve(project, 'artifacts/second/build.json')));
+  await rm(resolve(project, 'artifacts/second/guide/index.html'));
+  await assert.rejects(checkSite(project, 'artifacts/second'), /incomplete|unexpected/);
+  await checkSite(project, 'artifacts/first');
+  await writeFile(resolve(project, 'docs/guide.md'), '# Guide\n\n## Changed\n');
+  await assert.rejects(checkSite(project, 'artifacts/first'));
+  await writeFile(resolve(project, 'docs/guide.md'), '# Guide\n\n## Details\n');
+  await checkSite(project, 'artifacts/first');
+  await writeFile(resolve(project, 'artifacts/first/build.json'), '{}\n');
+  await assert.rejects(checkSite(project, 'artifacts/first'), /stale or modified/);
+});
