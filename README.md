@@ -4,6 +4,8 @@ Bijux UI is being developed as a shared documentation renderer and user interfac
 
 The existing documentation system remains authoritative while this product is developed and verified. No release or compatibility claim is made yet.
 
+The [documentation ownership and public scope](docs/ownership.md) describes product boundaries and the initial Hub qualification target.
+
 ## Markdown rendering
 
 With Node.js 24 and npm, run `npm ci`, `npm run build` and `npm test`. Render a Markdown file with `node packages/cli/dist/index.js render examples/showcase/index.md`. The renderer writes an HTML fragment to standard output; errors go to standard error and return a nonzero exit status.
