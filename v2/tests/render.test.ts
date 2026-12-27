@@ -236,6 +236,15 @@ test('preview serves a verified subpath on loopback and refuses stale or unsafe 
     assert.equal((await fetch(`${address}clip.mp4`, { headers: { Range: 'bytes=999-' } })).status, 416);
     assert.equal((await fetch(`${address}%2Fetc`)).status, 404);
     assert.equal((await fetch(address, { method: 'POST' })).status, 405);
+    const index = resolve(project, 'artifacts/site/index.html');
+    const original = await readFile(index);
+    await writeFile(index, '<script>unexpected()</script>');
+    assert.equal((await fetch(address)).status, 404);
+    await writeFile(index, original);
+    assert.equal((await fetch(address)).status, 200);
+    await writeFile(resolve(project, 'artifacts/site/injected.html'), '<script>unexpected()</script>');
+    assert.equal((await fetch(`${address}injected.html`)).status, 404);
+    await rm(resolve(project, 'artifacts/site/injected.html'));
     await symlink(resolve(project, 'docs/index.md'), resolve(project, 'artifacts/site/leak.html'));
     assert.equal((await fetch(`${address}leak.html`)).status, 404);
     await rm(resolve(project, 'artifacts/site/leak.html'));
@@ -1496,6 +1505,10 @@ test('rejects known unsupported features before creating site output', async () 
     ['# Example\n\n<span onclick="alert(1)">text</span>\n', /unsafe markup/],
     ['# Example\n\n<a href="javascript:alert(1)">text</a>\n', /unsafe markup/],
     ['# Example\n\n<a role="button">text</a>\n', /unsafe markup/],
+    ['# Example\n\n<a href="https://example.org" ping="https://example.invalid/ping">text</a>\n', /unsafe markup/],
+    ['# Example\n\n<a href="https://example.org" attributionsrc="https://example.invalid/attribute">text</a>\n', /unsafe markup/],
+    ['# Example\n\n<link rel="prerender" href="https://example.invalid/">\n', /unsafe markup/],
+    ['# Example\n\n<svg><script>alert(1)</script></svg>\n', /unsafe markup/],
     ['# Example\n\n<div>**Markdown**</div>\n', /Markdown inside HTML/],
     ['# Example\n\n=== "Python" {unsafe}\n\n    print("hello")\n', /unsupported documentation extension: content tabs/],
     ['# Example\n\n???+ note "Details" {unsafe}\n\n    Text\n', /unsupported documentation extension: admonitions/],
@@ -1519,9 +1532,12 @@ test('rejects known unsupported features before creating site output', async () 
     ['# Example\n\n```mermaid\ngraph TD\nA["file/' + ('<' + 'a'.repeat(60) + '>').repeat(4) + '"] --> B\n```\n', /unsupported syntax/],
     ['# Example\n\n![Image](local.png)\n', /missing or unsupported local image/],
   ] as const;
-  for (const [content, error] of samples) {
-    await writeFile(file, content);
-    await assert.rejects(buildSite(project, 'artifacts/site'), error);
+  for (const base of ['/', '/preview/']) {
+    await writeFile(resolve(project, 'bijux.toml'), `[docs]\nbase_path = "${base}"\n`);
+    for (const [content, error] of samples) {
+      await writeFile(file, content);
+      await assert.rejects(buildSite(project, 'artifacts/site'), error);
+    }
   }
   await writeFile(file, '# Example\n\n```html\n<div>example</div>\n```\n');
   await buildSite(project, 'artifacts/site');

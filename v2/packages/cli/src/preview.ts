@@ -1,7 +1,8 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+import { createHash } from 'node:crypto';
 import { lstat, readFile, realpath } from 'node:fs/promises';
 import { extname, isAbsolute, relative, resolve, sep } from 'node:path';
-import { checkSite, diagnosticPreview, siteSettings } from '@bijux/ui-core';
+import { checkSite, diagnosticPreview, planSite, siteSettings } from '@bijux/ui-core';
 
 const types: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8',
@@ -10,7 +11,7 @@ const types: Record<string, string> = {
   '.webp': 'image/webp', '.mp4': 'video/mp4', '.vtt': 'text/vtt; charset=utf-8',
 };
 
-async function respond(request: IncomingMessage, response: ServerResponse, root: string, basePath: string): Promise<void> {
+async function respond(request: IncomingMessage, response: ServerResponse, root: string, basePath: string, expected: Map<string, string>): Promise<void> {
   try {
     if (request.method !== 'GET' && request.method !== 'HEAD') { response.writeHead(405, { Allow: 'GET, HEAD' }).end(); return; }
     const rawPath = (request.url ?? '').split('?')[0] ?? '';
@@ -20,6 +21,8 @@ async function respond(request: IncomingMessage, response: ServerResponse, root:
     if (parts.some((part) => part === '.' || part === '..' || part.startsWith('.'))) throw new Error('invalid path');
     if (!parts[parts.length - 1]) parts[parts.length - 1] = 'index.html';
     if (parts.some((part) => !part)) throw new Error('invalid path');
+    const digest = expected.get(parts.join('/'));
+    if (!digest) throw new Error('file is not part of the verified site');
     let current = root;
     for (const part of parts) {
       current = resolve(current, part);
@@ -30,6 +33,7 @@ async function respond(request: IncomingMessage, response: ServerResponse, root:
     const info = await lstat(current);
     if (!info.isFile() || info.size > 52_428_800 || await realpath(current) !== current) throw new Error('unsupported file');
     const content = await readFile(current);
+    if (createHash('sha256').update(content).digest('hex') !== digest) throw new Error('site file changed after verification');
     const headers: Record<string, string> = {
       'Content-Type': types[extname(current).toLowerCase()] ?? 'application/octet-stream',
       'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store', 'Accept-Ranges': 'bytes',
@@ -63,10 +67,12 @@ async function respond(request: IncomingMessage, response: ServerResponse, root:
 /** Serve a verified local build on loopback; this is not a production server. */
 export async function previewSite(project: string, site: string, port: number): Promise<{ server: Server; url: string }> {
   if (!Number.isSafeInteger(port) || port < 0 || port > 65535) throw new Error('preview port must be between 0 and 65535');
+  const plan = await planSite(project);
   await checkSite(project, site);
   const { basePath } = await siteSettings(project);
   const root = await realpath(resolve(project, site));
-  const server = createServer((request, response) => { void respond(request, response, root, basePath); });
+  const expected = new Map(plan.outputs.map(({ path, sha256 }) => [path, sha256]));
+  const server = createServer((request, response) => { void respond(request, response, root, basePath, expected); });
   await new Promise<void>((done, fail) => {
     server.once('error', fail);
     server.listen(port, '127.0.0.1', () => { server.off('error', fail); done(); });

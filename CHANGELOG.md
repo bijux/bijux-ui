@@ -2,6 +2,12 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#93](https://github.com/bijux/bijux-ui/pull/93) — documentation content and preview boundaries
+
+- Restrict local preview responses to the verified output inventory and file digests.
+- Test unsafe navigation attributes and ordinary navigation at root and nested paths.
+- Record the independent security review required before sensitive preview exposure.
+
 ### [#92](https://github.com/bijux/bijux-ui/pull/92) — documentation configuration and scope
 
 - Preserve MkDocs scalar interpretation in legacy configuration analysis.
