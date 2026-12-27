@@ -10,6 +10,8 @@ Std remains the maintenance source until the handover and consumer recovery
 have been verified. Existing Std pins continue to identify Std revisions.
 The imported test tree still requires its documented locked tools and generated
 fixtures. A successful unit run alone does not establish browser parity.
+The [consumer inventory](CONSUMERS.md) records discovered Std pins and the
+limits of that inspection.
 
 `tooling/verify_source.py` compares a source directory with the complete
 GitHub tree for an exact commit. It checks that the commit is in main history.
