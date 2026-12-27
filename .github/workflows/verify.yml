@@ -24,6 +24,8 @@ jobs:
           node-version: '24'
           cache: npm
           cache-dependency-path: v2/package-lock.json
+      - run: node ../tooling/engine-boundary.ts --line node
+      - run: node --test ../tests/engine-boundary.test.ts
       - run: npm ci
       - run: npm run build
       - run: npm run check:source
@@ -48,6 +50,7 @@ jobs:
           node-version: '24'
           cache: npm
           cache-dependency-path: v2/package-lock.json
+      - run: node ../tooling/engine-boundary.ts --line node
       - run: npm ci
       - run: npm run build
       - run: npm run check:source

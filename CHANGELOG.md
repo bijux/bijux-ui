@@ -11,6 +11,7 @@ Repository changes are recorded by pull request, newest merge first.
 - Verify exact UI source trees against GitHub main history or an identified PR candidate.
 - Preserve TypeScript checks and repository artifact boundaries in the relocated Node workspace.
 - Qualify packed Node packages with a fresh lock and audit in an isolated consumer.
+- Check each renderer lock separately for experimental engine dependencies before installation.
 - Record the discovered consumers and their existing Std pins.
 - Keep Std as the MkDocs maintenance source until the handover is qualified.
 
