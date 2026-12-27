@@ -6,20 +6,20 @@ concurrency:
   cancel-in-progress: false
 permissions: {}
 jobs:
-  candidate:
+  build:
     if: github.repository == 'bijux/bijux-ui' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: v2
     permissions:
       contents: read
       actions: read
-      packages: write
-      attestations: write
-      id-token: write
+    defaults:
+      run:
+        working-directory: v2
     env:
       BIJUX_EXPECTED_COMMIT: ${{ github.sha }}
+    outputs:
+      image_id: ${{ steps.image.outputs.image_id }}
+      archive_sha: ${{ steps.archive.outputs.archive_sha }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -34,35 +34,78 @@ jobs:
       - run: npm ci
       - run: node ../tooling/engine-boundary.ts --line node
       - run: npm run build
+      - run: npm test
+      - run: npm run test:packages
+      - run: npm audit --omit=dev
       - run: node tooling/admit-candidate.ts
         env:
           GH_TOKEN: ${{ github.token }}
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
+      - id: image
+        run: |
+          image="bijux-ui-candidate:${GITHUB_SHA}"
+          docker buildx build --load --platform linux/amd64 --build-arg "VCS_REF=${GITHUB_SHA}" --tag "$image" .
+          image_id=$(docker image inspect --format '{{.Id}}' "$image")
+          echo "image_id=$image_id" >> "$GITHUB_OUTPUT"
+      - run: npm run test:oci
+        env:
+          BIJUX_LOCAL_OCI_IMAGE: bijux-ui-candidate:${{ github.sha }}
+          BIJUX_EXPECTED_IMAGE_ID: ${{ steps.image.outputs.image_id }}
+      - id: archive
+        run: |
+          mkdir -p artifacts/candidate
+          docker save --output artifacts/candidate/image.tar "bijux-ui-candidate:${GITHUB_SHA}"
+          archive_sha=$(sha256sum artifacts/candidate/image.tar | cut -d ' ' -f 1)
+          echo "archive_sha=$archive_sha" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: candidate-image-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifacts/v2/candidate/image.tar
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+  stage:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      attestations: write
+      id-token: write
+    outputs:
+      digest: ${{ steps.image.outputs.digest }}
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: candidate-image-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifacts/v2/candidate
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc
-        id: image
-        with:
-          context: ./v2
-          platforms: linux/amd64
-          push: true
-          tags: ghcr.io/bijux/bijux-ui:staging-${{ github.run_id }}-${{ github.run_attempt }}
-          build-args: VCS_REF=${{ github.sha }}
-      - run: npm run test:oci
+      - id: image
         env:
-          BIJUX_OCI_IMAGE: ghcr.io/bijux/bijux-ui@${{ steps.image.outputs.digest }}
-      - id: tested-image
-        run: echo "image_id=$(docker image inspect --format '{{.Id}}' "$BIJUX_OCI_IMAGE")" >> "$GITHUB_OUTPUT"
-        env:
-          BIJUX_OCI_IMAGE: ghcr.io/bijux/bijux-ui@${{ steps.image.outputs.digest }}
+          EXPECTED_ARCHIVE: ${{ needs.build.outputs.archive_sha }}
+          EXPECTED_IMAGE: ${{ needs.build.outputs.image_id }}
+        run: |
+          set -eu
+          echo "$EXPECTED_ARCHIVE  artifacts/v2/candidate/image.tar" | sha256sum --check
+          docker load --input artifacts/v2/candidate/image.tar
+          local_image="bijux-ui-candidate:${GITHUB_SHA}"
+          test "$(docker image inspect --format '{{.Id}}' "$local_image")" = "$EXPECTED_IMAGE"
+          test "$(docker image inspect --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}' "$local_image")" = "$GITHUB_SHA"
+          staging="ghcr.io/bijux/bijux-ui:staging-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          docker tag "$local_image" "$staging"
+          docker push "$staging"
+          digest=$(docker buildx imagetools inspect "$staging" --format '{{json .Manifest}}' | jq -er '.digest | select(test("^sha256:[a-f0-9]{64}$"))')
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
       - uses: anchore/sbom-action@e22c389904149dbc22b58101806040fa8d37a610
         with:
           image: ghcr.io/bijux/bijux-ui@${{ steps.image.outputs.digest }}
           format: spdx-json
-          output-file: artifacts/candidate-sbom.spdx.json
+          output-file: artifacts/v2/candidate-sbom.spdx.json
           syft-version: v1.57.2
           registry-username: ${{ github.actor }}
           registry-password: ${{ secrets.GITHUB_TOKEN }}
@@ -76,16 +119,94 @@ jobs:
         with:
           subject-name: ghcr.io/bijux/bijux-ui
           subject-digest: ${{ steps.image.outputs.digest }}
-          sbom-path: artifacts/candidate-sbom.spdx.json
+          sbom-path: artifacts/v2/candidate-sbom.spdx.json
           push-to-registry: true
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: candidate-sbom-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifacts/v2/candidate-sbom.spdx.json
+          if-no-files-found: error
+          retention-days: 7
+  verify:
+    needs: [build, stage]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+      attestations: read
+    defaults:
+      run:
+        working-directory: v2
+    env:
+      BIJUX_EXPECTED_COMMIT: ${{ github.sha }}
+      BIJUX_EXPECTED_IMAGE_ID: ${{ needs.build.outputs.image_id }}
+      BIJUX_OCI_IMAGE: ghcr.io/bijux/bijux-ui@${{ needs.stage.outputs.digest }}
+    outputs:
+      digest: ${{ steps.verified.outputs.digest }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: v2/package-lock.json
+      - run: node ../tooling/engine-boundary.ts --line node
+      - run: npm ci
+      - run: node ../tooling/engine-boundary.ts --line node
+      - run: node tooling/prepare-artifacts.ts
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: candidate-sbom-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifacts/v2
+      - run: npm run test:oci
       - run: node tooling/verify-candidate.ts
         env:
           GH_TOKEN: ${{ github.token }}
-          BIJUX_OCI_IMAGE: ghcr.io/bijux/bijux-ui@${{ steps.image.outputs.digest }}
-          BIJUX_EXPECTED_IMAGE_ID: ${{ steps.tested-image.outputs.image_id }}
+      - id: verified
+        run: echo "digest=${BIJUX_OCI_IMAGE#*@}" >> "$GITHUB_OUTPUT"
+  promote:
+    needs: [build, stage, verify]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+      packages: write
+      attestations: read
+    defaults:
+      run:
+        working-directory: v2
+    env:
+      BIJUX_EXPECTED_COMMIT: ${{ github.sha }}
+      BIJUX_EXPECTED_IMAGE_ID: ${{ needs.build.outputs.image_id }}
+      BIJUX_OCI_IMAGE: ghcr.io/bijux/bijux-ui@${{ needs.stage.outputs.digest }}
+      VERIFIED_DIGEST: ${{ needs.verify.outputs.digest }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+      - run: node tooling/prepare-artifacts.ts
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: candidate-sbom-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifacts/v2
+      - run: test "${BIJUX_OCI_IMAGE#*@}" = "$VERIFIED_DIGEST"
+      - run: node tooling/verify-candidate.ts
+        env:
+          GH_TOKEN: ${{ github.token }}
       - run: node tooling/admit-candidate.ts
         env:
           GH_TOKEN: ${{ github.token }}
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
       - run: node tooling/promote-candidate.ts
-        env:
-          BIJUX_OCI_IMAGE: ghcr.io/bijux/bijux-ui@${{ steps.image.outputs.digest }}

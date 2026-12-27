@@ -1,4 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process';
+import { classifyCandidateTag } from './candidate-tag.ts';
 
 const image = process.env.BIJUX_OCI_IMAGE ?? '';
 const commit = process.env.BIJUX_EXPECTED_COMMIT ?? '';
@@ -10,15 +11,10 @@ const tag = `ghcr.io/bijux/bijux-ui:0.0.0-candidate.${commit.slice(0, 12)}`;
 const inspect = () => spawnSync('docker', ['buildx', 'imagetools', 'inspect', tag, '--format', '{{json .Manifest}}'], { encoding: 'utf8' });
 const existing = inspect();
 if (existing.error) throw existing.error;
-if (existing.status === 0) {
-  const manifest: unknown = JSON.parse(existing.stdout);
-  if (typeof manifest !== 'object' || manifest === null || !('digest' in manifest) || manifest.digest !== digest) {
-    throw new Error('candidate tag already exists with a different digest');
-  }
+if (classifyCandidateTag(existing.status, existing.stdout, existing.stderr, tag, digest) === 'existing') {
   process.stdout.write(`Candidate already exists: ${tag} @ ${digest}\n`);
   process.exit(0);
 }
-if (!/manifest unknown|not found/i.test(existing.stderr)) throw new Error(`cannot determine candidate tag state: ${existing.stderr}`);
 execFileSync('docker', ['buildx', 'imagetools', 'create', '--tag', tag, image], { stdio: 'inherit' });
 const promoted = inspect();
 if (promoted.error || promoted.status !== 0) throw new Error('cannot inspect promoted candidate tag');
