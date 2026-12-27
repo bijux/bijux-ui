@@ -341,8 +341,12 @@ test('renders a diagram and retains its source', async ({ page }) => {
   await expect(literalLabel).toHaveCount(1);
   expect(await literalLabel.ariaSnapshot()).toContain('Literal text literal/<script>');
   await expect(page.locator('.diagram-preview svg').nth(6).locator('text').filter({ hasText: 'shared files and checks' })).toHaveCount(1);
+  await expect(page.locator('.diagram-preview svg').nth(6).locator('path[marker-start][marker-end]')).toHaveCount(1);
+  await expect(page.locator('.diagram-preview svg').nth(6).locator('path[marker-end]:not([marker-start])')).toHaveCount(3);
   await expect(page.locator('.diagram-preview svg').nth(7)).toContainText('request review');
+  await expect(page.locator('.diagram-preview svg').nth(7).locator('[marker-end]')).toHaveCount(2);
   await expect(page.locator('.diagram-preview svg').nth(8)).toContainText('checks pass');
+  await expect(page.locator('.diagram-preview svg').nth(8).locator('[marker-end]')).toHaveCount(2);
   await expect(page.locator('pre code.language-mermaid').first()).toContainText('A --> B');
   await expect(page.locator('.diagram-preview script, .diagram-preview foreignObject')).toHaveCount(0);
   expect(externalRequests).toEqual([]);
