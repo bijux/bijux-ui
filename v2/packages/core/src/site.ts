@@ -127,10 +127,11 @@ async function prepare(project: string): Promise<{ files: Map<string, string | B
     .replace('</main>', '<p>Search requires JavaScript. Use the all-pages index instead if scripts are unavailable.</p><form id="site-search-form" role="search"><label for="site-search-query">Search the site</label> <input id="site-search-query" type="search" maxlength="100"></form><p id="site-search-status" role="status">Enter words to search the site.</p><ol id="site-search-results"></ol></main>');
   const labels = new Map(pages.map((item) => [item.source, item.label]));
   const texts = new Map(pages.map((item) => [item.source, item.text]));
+  const headings = new Map(pages.map((item) => [item.source, item.headings]));
   const searchData = searchIndex(resolved.map((item) => {
     const text = texts.get(item.source);
     if (text === undefined) throw new Error(`compiled search text is missing: ${item.source}`);
-    return { ...item, label: labels.get(item.source) ?? item.source, text };
+    return { ...item, label: labels.get(item.source) ?? item.source, text, headings: headings.get(item.source) ?? [] };
   }));
   const files = new Map<string, string | Buffer>([
     ['theme.css', css], ['site-index.html', withNavigation(index, 'site-index.html', tree)],
