@@ -134,6 +134,12 @@ native additionally produced its search and site-index pages, while MkDocs
 produced a 404 page. The small comparison shared three content HTML paths.
 Path equality alone does not establish navigation, search or redirect parity.
 
+A read-only native migration analysis of the pinned pilot's inherited
+`mkdocs.shared.yml` and `mkdocs.yml` reported two mapped and 34 pending
+fields, and correctly returned an incomplete result. Pending fields included
+navigation, plugins, hooks, styles and scripts. The analysis did not execute
+the hooks; it does not by itself establish a safe or equivalent mapping.
+
 The originally selected three Hub pages were also tested alone at both base
 paths. The updated native build refused a missing local page; MkDocs strict
 builds aborted with 40 missing-link warnings. The #70 adapter refused its
