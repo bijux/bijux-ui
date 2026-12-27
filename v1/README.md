@@ -11,6 +11,12 @@ have been verified. Existing Std pins continue to identify Std revisions.
 The imported test tree still requires its documented locked tools and generated
 fixtures. A successful unit run alone does not establish browser parity.
 
+The snapshot includes 158 renderer files and 266 test files. The independent
+Node unit check covers 541 tests. A local Python comparison ran 174 tests on
+each source tree with the same locked environment. Mixed integration tests
+used other Std Make and verification helpers from the same pinned revision;
+they do not establish that those interfaces have transferred to UI.
+
 ## Local Hub comparison
 
 The public Hub at `85651619bfb80388d0f3da94524d249fdbf56c93` was
