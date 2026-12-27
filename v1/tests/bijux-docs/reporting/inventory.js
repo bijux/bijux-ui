@@ -5,9 +5,30 @@ function receipt(data, description) {
   try { value = JSON.parse(data); } catch { throw new Error("Invalid " + description); }
   if (value?.schema !== 1 || value.kind !== "canonical_case_inventory"
       || !Array.isArray(value.cases) || value.cases.length === 0
-      || !Array.isArray(value.canonical_projects) || value.canonical_projects.length === 0) {
+      || !Array.isArray(value.canonical_projects) || value.canonical_projects.length === 0
+      || typeof value.qualification_scope !== "string" || !value.qualification_scope
+      || !/^[a-f0-9]{64}$/.test(value.source_identity?.tree_sha256 || "")
+      || typeof value.fixture_identity?.kind !== "string" || !value.fixture_identity.kind) {
     throw new Error("Invalid " + description);
   }
+  const projects = new Map();
+  for (const project of value.canonical_projects) {
+    if (!project || typeof project.name !== "string" || !project.name || projects.has(project.name)
+        || !["chromium", "firefox", "webkit"].includes(project.engine)
+        || !Number.isInteger(project.count) || project.count < 1) throw new Error("Invalid " + description);
+    projects.set(project.name, 0);
+  }
+  const ids = new Set();
+  for (const item of value.cases) {
+    if (!item || typeof item.id !== "string" || !item.id || ids.has(item.id)
+        || !projects.has(item.project) || typeof item.title !== "string" || !item.title
+        || typeof item.file !== "string" || !item.file || !Number.isInteger(item.line) || item.line < 1) {
+      throw new Error("Invalid " + description);
+    }
+    ids.add(item.id);
+    projects.set(item.project, projects.get(item.project) + 1);
+  }
+  if (value.canonical_projects.some(project => projects.get(project.name) !== project.count)) throw new Error("Invalid " + description);
   return value;
 }
 function existing(file) {
