@@ -96,6 +96,11 @@ Figure markup may contain local MP4 video, with controls and an accessible name 
 
 Flowcharts may declare standalone nodes and balanced subgraphs up to five levels deep; quoted labels may contain bounded angle-bracket placeholders alongside ordinary text. Brackets are restored as SVG text after sanitization; labels that cannot be matched reliably to their source retain the source fallback. This does not support general HTML or arbitrary Mermaid syntax.
 
+Quoted flowchart labels may use the exact `<br/>` token between nonempty text segments. It creates a visual line break while retaining a readable word boundary in the SVG text. Other HTML and break-tag variants are not admitted by this rule; the diagram source remains available if rendering fails.
+Flowcharts may also use bidirectional edges and quoted edge labels within the same bounded text rules.
+
+The renderer also admits a limited sequence form with declared participants and text-only messages, and a limited state form with text-only transitions. Directives, links, styles, undeclared sequence participants and other Mermaid forms remain unsupported. These restrictions are not a general Mermaid parser or a substitute for independent security and accessibility review.
+
 Build receipts include an identity for the installed core JavaScript, its package manifest, Node version and platform. A changed identity invalidates an existing output even when its visible HTML is unchanged. This identity records declared direct dependencies; it does not hash installed transitive dependency bytes or protect against a malicious writer.
 
 Markdown footnotes support repeated references and labelled backlinks. Conflicting generated IDs cause the site build to fail; authored HTML inside a footnote remains subject to the same sanitization rules as other content.

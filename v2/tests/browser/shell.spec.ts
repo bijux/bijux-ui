@@ -21,7 +21,10 @@ test.beforeAll(async () => {
   await writeFile(resolve(project, 'docs/images/demo.mp4'), Buffer.from('000000186674797069736f6d0000000069736f6d69736f32', 'hex'));
   await writeFile(resolve(project, 'docs/images/demo.vtt'), 'WEBVTT\n\n00:00:00.000 --> 00:00:01.000\nHello.\n');
   await writeFile(resolve(project, 'docs/index.md'), '# Example\n\n[Jump](#details)\n\n[Guide](/preview/guide/#section)\n\n![Dot](/preview/images/dot.png)\n\n## Details\n\nInput documents\n: The original documents.\n\n- [x] Finished\n- [ ] Remaining\n- [ ] Read [section details](/preview/guide/#section)\n\n```\n' + 'x'.repeat(200) + '\n```\n\n```html\n<script>example & more</script>\n```\n');
+  await appendFile(resolve(project, 'docs/index.md'), '\n{globalThis.bijuxAuthoredExpressionExecuted = true}\n');
   await writeFile(resolve(project, 'docs/guide/index.md'), '# Guide\n\n## Section\n\n[Home](../index.md)\n\n```mermaid\nflowchart LR\nA --> B\n```\n\n```mermaid\nflowchart LR\nSource["source release"]\nSource --> Capture["captured identity"]\nCapture -. "trace backward" .-> Source\n```\n\n```mermaid\nflowchart LR\nContext["pollen and aDNA"] -. interpreted separately .-> Point[Nordic evidens]\nPoint --> Needed{"Ready?"}\nNeeded -->|yes| Region[RAÄ Sweden + evidence from northern monitoring]\n```\n\n```mermaid\nflowchart LR\nA["makes/packages/<package>.mk"] --> B["source/<target> with additional words"]\n```\n\n```mermaid\nflowchart LR\nA["literal/<script>"] --> B\n```\n\n```mermaid\nflowchart TB\nsubgraph Outer["data/ — governing evidence state"]\nsubgraph Inner[Nested group]\nA[Human samples]\nend\nend\nOuter --> B[Scope]\n```\n');
+  await appendFile(resolve(project, 'docs/guide/index.md'), '\n```mermaid\nflowchart LR\nsource["Source identity<br/>and provenance"] --> result["Visible output"]\nresult --> literal["Literal text<br/>literal/<script>"]\nresult -->|"shared files and checks"| consumer\nconsumer <--> source\n```\n');
+  await appendFile(resolve(project, 'docs/guide/index.md'), '\n```mermaid\nsequenceDiagram\nparticipant Author\nparticipant Review as Pull request checks\nAuthor->>Review: request review\nReview-->>Author: reviewable plan\n```\n\n```mermaid\nstateDiagram-v2\n[*] --> Planned\nPlanned --> Complete: checks pass\n```\n');
   const untrusted = '<pre><code class="language-mermaid">flowchart LR\nX --&gt; Y\nclick X "https://example.invalid"</code></pre>\n\n';
   const overLimit = '<pre><code class="language-mermaid">flowchart LR\nL --&gt; R</code></pre>\n';
   await writeFile(resolve(project, 'docs/unsafe/index.md'), '# Diagram admission\n\n```mermaid\nflowchart LR\nA --> B\n```\n\n' + untrusted.repeat(19) + overLimit);
@@ -60,6 +63,14 @@ test('keyboard users can skip to the main content', async ({ page }, testInfo) =
   await page.keyboard.press('Enter');
   await expect(page.locator('main')).toBeFocused();
   await expect(page.getByRole('heading', { name: 'Example' })).toBeVisible();
+});
+
+test('does not execute an authored framework expression in the browser', async ({ page }) => {
+  await page.addInitScript(() => { (globalThis as typeof globalThis & { bijuxAuthoredExpressionExecuted?: boolean }).bijuxAuthoredExpressionExecuted = false; });
+  await page.goto(pageUrl);
+  await expect(page.locator('main')).toContainText('{globalThis.bijuxAuthoredExpressionExecuted = true}');
+  const executed = await page.evaluate(() => (globalThis as typeof globalThis & { bijuxAuthoredExpressionExecuted?: boolean }).bijuxAuthoredExpressionExecuted);
+  expect(executed).toBe(false);
 });
 
 test('definition and task lists remain readable without JavaScript', async ({ browser }) => {
@@ -283,8 +294,8 @@ test('renders a diagram and retains its source', async ({ page }) => {
     if (/^https?:/i.test(request.url()) && new URL(request.url()).origin !== new URL(pageUrl).origin) externalRequests.push(request.url());
   });
   await page.goto(`${pageUrl}guide/`);
-  await expect(page.locator('pre[data-bijux-diagram-status="rendered"]')).toHaveCount(6);
-  await expect(page.locator('.diagram-preview svg')).toHaveCount(6);
+  await expect(page.locator('pre[data-bijux-diagram-status="rendered"]')).toHaveCount(9);
+  await expect(page.locator('.diagram-preview svg')).toHaveCount(9);
   for (const label of ['A', 'B']) {
     await expect(page.locator('.diagram-preview svg').first().locator('text').filter({ hasText: label })).toHaveCount(1);
   }
@@ -322,6 +333,20 @@ test('renders a diagram and retains its source', async ({ page }) => {
   for (const label of ['data/ — governing evidence state', 'Nested group', 'Human samples', 'Scope']) {
     await expect(grouped.locator('text').filter({ hasText: label })).toHaveCount(1);
   }
+  const brokenLabel = page.locator('.diagram-preview svg').nth(6).locator('text').filter({ hasText: 'Source identity and provenance' });
+  await expect(brokenLabel).toHaveCount(1);
+  expect(await brokenLabel.ariaSnapshot()).toContain('Source identity and provenance');
+  await expect(brokenLabel.locator('tspan.text-outer-tspan.row')).toHaveCount(2);
+  const literalLabel = page.locator('.diagram-preview svg').nth(6).locator('text').filter({ hasText: 'Literal text literal/<script>' });
+  await expect(literalLabel).toHaveCount(1);
+  expect(await literalLabel.ariaSnapshot()).toContain('Literal text literal/<script>');
+  await expect(page.locator('.diagram-preview svg').nth(6).locator('text').filter({ hasText: 'shared files and checks' })).toHaveCount(1);
+  await expect(page.locator('.diagram-preview svg').nth(6).locator('path[marker-start][marker-end]')).toHaveCount(1);
+  await expect(page.locator('.diagram-preview svg').nth(6).locator('path[marker-end]:not([marker-start])')).toHaveCount(3);
+  await expect(page.locator('.diagram-preview svg').nth(7)).toContainText('request review');
+  await expect(page.locator('.diagram-preview svg').nth(7).locator('[marker-end]')).toHaveCount(2);
+  await expect(page.locator('.diagram-preview svg').nth(8)).toContainText('checks pass');
+  await expect(page.locator('.diagram-preview svg').nth(8).locator('[marker-end]')).toHaveCount(2);
   await expect(page.locator('pre code.language-mermaid').first()).toContainText('A --> B');
   await expect(page.locator('.diagram-preview script, .diagram-preview foreignObject')).toHaveCount(0);
   expect(externalRequests).toEqual([]);
