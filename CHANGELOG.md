@@ -2,6 +2,12 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#99](https://github.com/bijux/bijux-ui/pull/99) — documentation reader qualification
+
+- Add heading destinations to search for admitted pages.
+- Make wide Markdown tables keyboard-scrollable on narrow screens.
+- Record selected real-content reader checks and remaining accessibility limits.
+
 ### [#98](https://github.com/bijux/bijux-ui/pull/98) — scientific evidence boundaries
 
 - Verify explicitly admitted local CSV and JSON identities without executing reports.
