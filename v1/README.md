@@ -5,9 +5,13 @@ The files in `shared/bijux-docs` and `tests/bijux-docs` were imported from
 They retain the upstream directory layout and third-party notices.
 The qualification targets in `makes/bijux-docs.mk` come from the same revision.
 
-This snapshot is being qualified against the existing Std documentation path.
-Std remains the maintenance source until the handover and consumer recovery
-have been verified. Existing Std pins continue to identify Std revisions.
+Bijux UI v1 owns new maintenance of the MkDocs implementation. Existing Std
+snapshots and their pins remain supported while consumers adopt UI separately;
+a UI commit never changes the meaning of an existing Std pin. The current
+consumer admission guard still verifies Std sources. UI source verification
+and the local pilot do not change that guard or claim a production migration.
+The legacy projection instructions in the imported shell describe the existing
+Std-based consumer path until that path is migrated.
 The imported test tree still requires its documented locked tools and generated
 fixtures. A successful unit run alone does not establish browser parity.
 The [consumer inventory](CONSUMERS.md) records discovered Std pins and the

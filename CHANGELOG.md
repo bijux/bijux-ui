@@ -13,7 +13,7 @@ Repository changes are recorded by pull request, newest merge first.
 - Qualify packed Node packages with a fresh lock and audit in an isolated consumer.
 - Check each renderer lock separately for experimental engine dependencies before installation.
 - Record the discovered consumers and their existing Std pins.
-- Keep Std as the MkDocs maintenance source until the handover is qualified.
+- Make UI v1 the maintenance source while preserving legacy Std pins and consumer admission.
 
 ### [#88](https://github.com/bijux/bijux-ui/pull/88) — documentation ownership and public scope
 
