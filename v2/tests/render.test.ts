@@ -1165,6 +1165,47 @@ test('legacy identity admission refuses a missing required environment value', a
   }
 });
 
+test('a pinned legacy mapping binds scope, navigation, redirects and assets', async () => {
+  const project = await fixture();
+  const name = 'BIJUX_UI_TEST_SCOPE_SITE_URL';
+  const previous = process.env[name];
+  delete process.env[name];
+  try {
+    await mkdir(resolve(project, 'docs/private'));
+    await mkdir(resolve(project, 'docs/images'));
+    const image = resolve(project, 'docs/images/dot.png');
+    await writeFile(image, Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64'));
+    await writeFile(resolve(project, 'docs/index.md'), '# Home\n\n![Dot](images/dot.png)\n');
+    await writeFile(resolve(project, 'docs/private/public.md'), '# Public exception\n');
+    await writeFile(resolve(project, 'docs/private/secret.md'), '# Restricted marker\n');
+    const parent = `site_name: Mapped\ndocs_dir: docs\nsite_url: !ENV [${name}, https://example.invalid/preview/]\nexclude_docs: |\n  /private/**\n  !/private/public.md\n`;
+    const child = 'INHERIT: mkdocs.shared.yml\nnav:\n  - Home: index.md\n  - Public: private/public.md\nplugins:\n  - redirects:\n      redirect_maps:\n        old.md: private/public.md\n';
+    await writeFile(resolve(project, 'mkdocs.shared.yml'), parent);
+    await writeFile(resolve(project, 'mkdocs.yml'), child);
+    const hash = (value: string): string => createHash('sha256').update(value).digest('hex');
+    const docs = { title: 'Mapped', source: 'docs', base_path: '/preview/', identity: { site_url: 'https://example.invalid/preview/' },
+      scope: { exclude: ['/private/**', '!/private/public.md'] }, navigation: [{ label: 'Home', page: 'index.md' }, { label: 'Public', page: 'private/public.md' }],
+      redirects: [{ from: 'old.md', to: 'private/public.md' }],
+      legacy: { mode: 'native', sources: [{ path: 'mkdocs.shared.yml', sha256: hash(parent) }, { path: 'mkdocs.yml', sha256: hash(child) }] } };
+    await writeFile(resolve(project, 'package.json'), JSON.stringify({ bijux: { docs } }));
+    await buildSite(project, 'artifacts/site');
+    await checkSite(project, 'artifacts/site');
+    assert.match(await readFile(resolve(project, 'artifacts/site/old/index.html'), 'utf8'), /private\/public\//);
+    const search = await readFile(resolve(project, 'artifacts/site/search-index.json'), 'utf8');
+    assert.match(search, /Public exception/);
+    assert.doesNotMatch(search, /Restricted marker/);
+    await assert.rejects(readFile(resolve(project, 'artifacts/site/private/secret/index.html')), /ENOENT/);
+    await writeFile(resolve(project, 'mkdocs.shared.yml'), `${parent}# changed\n`);
+    await assert.rejects(checkSite(project, 'artifacts/site'), /source identities are stale/);
+    await writeFile(resolve(project, 'mkdocs.shared.yml'), parent);
+    await checkSite(project, 'artifacts/site');
+    await rm(image);
+    await assert.rejects(checkSite(project, 'artifacts/site'), /missing or unsupported local image/);
+  } finally {
+    if (previous === undefined) delete process.env[name]; else process.env[name] = previous;
+  }
+});
+
 test('a failed replacement attempt preserves output but invalidates its prior success', async () => {
   const project = await fixture();
   await buildSite(project, 'artifacts/site');
