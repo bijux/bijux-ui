@@ -37,6 +37,12 @@ class SourceVerificationTests(unittest.TestCase):
         self.assertEqual(result['scope'], 'pull-request-candidate')
         self.assertEqual(result['files'], 1)
 
+    def test_main_history_source_is_verified_separately(self):
+        comparison = {'merge_base_commit': {'sha': self.commit}}
+        with patch.object(MODULE, 'github', side_effect=[comparison, self.tree, comparison]):
+            result = MODULE.verify(self.source, self.commit)
+        self.assertEqual(result['scope'], 'main-history')
+
     def test_changed_and_extra_files_are_rejected(self):
         (self.source / 'example.txt').write_bytes(b'changed\n')
         with self.assertRaisesRegex(ValueError, 'does not match'):
