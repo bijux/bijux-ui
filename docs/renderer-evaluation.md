@@ -35,8 +35,10 @@ Consequently these are admission observations, not equivalent Hub builds.
 The full tree contains 27 Markdown pages and 130 Mermaid fences: 118
 flowcharts, three sequence diagrams and nine state diagrams. The selected
 three pages contain 16 flowcharts. Native inspection identified unsupported
-syntax in ten of those selected diagrams; this count is not a browser
-rendering or accessibility assessment.
+syntax in ten of those selected diagrams; all ten contain authored `<br/>`
+label breaks. This correlation does not establish that accepting those breaks
+alone would qualify the diagrams, and the count is not a browser rendering or
+accessibility assessment.
 
 | Input | Native v2 | #70 adapter |
 | --- | --- | --- |
