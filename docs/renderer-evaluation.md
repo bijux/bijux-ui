@@ -25,6 +25,13 @@ and a successful lock replay. Its generated consumer lock did not contain
 Astro, Starlight or SVGO. An audit is time-dependent and does not establish
 the safety of bundled browser assets or an image by itself.
 
+An independently built local v2 runtime image from revision
+`2a9a809d9118d2a703940e9948a452ab06dc5860` ran as the non-root `node`
+user. Its `/app` tree had no Astro, Starlight or SVGO package directories,
+and Node could not resolve those packages there. The four native browser
+bundle input graphs also excluded them. These observations do not constitute
+a vulnerability scan of the image or an audit of all bundled JavaScript.
+
 The comparison used the public Hub source at revision
 `85651619bfb80388d0f3da94524d249fdbf56c93`. The full input was its
 `docs/` tree. The selected input contained the three source pages identified
