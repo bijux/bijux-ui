@@ -6,7 +6,7 @@ Repository changes are recorded by pull request, newest merge first.
 
 - Separate candidate build and verification from staging and promotion permissions.
 - Bind candidate evidence to the tested image, source and workflow attempt.
-- Refuse conflicting candidate tags and preserve the existing verified candidate.
+- Refuse observed conflicting candidate tags and verify an operator-selected recovery image before promotion.
 - Align the documentation ownership overview with the completed MkDocs handover.
 
 ### [#89](https://github.com/bijux/bijux-ui/pull/89) — MkDocs and Node workspace boundaries

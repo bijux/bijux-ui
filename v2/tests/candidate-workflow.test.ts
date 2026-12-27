@@ -22,16 +22,18 @@ test('candidate builds and tests with read-only permissions before publication',
   const build = record(jobs.build);
   const stage = record(jobs.stage);
   const verify = record(jobs.verify);
+  const recovery = record(jobs.recovery);
   const promote = record(jobs.promote);
   assert.equal(build.if, "github.repository == 'bijux/bijux-ui' && github.ref == 'refs/heads/main'");
   assert.deepEqual(record(build.permissions), { contents: 'read', actions: 'read' });
   assert.deepEqual(record(verify.permissions), { contents: 'read', packages: 'read', attestations: 'read' });
+  assert.deepEqual(record(recovery.permissions), { contents: 'read', packages: 'read', attestations: 'read' });
   assert.deepEqual(record(stage.permissions), { contents: 'read', packages: 'write', attestations: 'write', 'id-token': 'write' });
   assert.deepEqual(record(promote.permissions), { contents: 'read', actions: 'read', packages: 'write', attestations: 'read' });
   assert.equal(stage.needs, 'build');
   assert.deepEqual(verify.needs, ['build', 'stage']);
-  assert.deepEqual(promote.needs, ['build', 'stage', 'verify']);
-  for (const job of [build, stage, verify, promote]) {
+  assert.deepEqual(promote.needs, ['build', 'stage', 'verify', 'recovery']);
+  for (const job of [build, stage, verify, recovery, promote]) {
     for (const step of steps(job)) {
       if (typeof step.uses === 'string') assert.match(step.uses, /@[a-f0-9]{40}$/);
     }
@@ -63,11 +65,15 @@ test('candidate builds and tests with read-only permissions before publication',
   const verifyEvidence = run(verification, 'node tooling/verify-candidate.ts');
   const receipt = verification.findIndex((step) => step.id === 'verified');
   assert.ok(testDigest >= 0 && testDigest < verifyEvidence && verifyEvidence < receipt);
+  const recoverySteps = steps(recovery);
+  assert.ok(run(recoverySteps, 'node tooling/verify-recovery.ts') >= 0);
+  assert.ok(run(recoverySteps, 'node tooling/verify-recovery.ts') < recoverySteps.findIndex((step) => step.id === 'receipt'));
   const publication = steps(promote);
   const reverify = run(publication, 'node tooling/verify-candidate.ts');
   const admission = run(publication, 'node tooling/admit-candidate.ts');
   const promotion = run(publication, 'node tooling/promote-candidate.ts');
   assert.ok(reverify >= 0 && reverify < admission && admission < promotion);
   assert.equal(record(promote.env).VERIFIED_DIGEST, '${{ needs.verify.outputs.digest }}');
+  assert.equal(record(promote.env).RECOVERY_IMAGE, '${{ needs.recovery.outputs.image }}');
   assert.ok(publication.some((step) => step.run === 'test "${BIJUX_OCI_IMAGE#*@}" = "$VERIFIED_DIGEST"'));
 });

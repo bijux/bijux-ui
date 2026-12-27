@@ -114,7 +114,9 @@ For wrapped diagram text, the runtime restores verified word boundaries in the a
 
 The Dockerfile builds the same CLI for Linux from a digest-pinned Node base and runs it as a non-root user. `npm run test:oci` requires Docker and exercises an image with network disabled, a read-only source mount and a separate writable artifacts mount. The caller must provide a writable artifacts directory for the container user. An OCI candidate does not constitute a fully qualified release.
 
-The manually dispatched OCI candidate workflow is restricted to the current verified `main` commit. It stages an image, tests the pushed digest, generates and verifies provenance and an SPDX SBOM attestation, and requires an anonymous pull before promoting a candidate tag. A failed gate can leave a staging artifact; it does not qualify or promote that artifact. The candidate scope remains limited to the supported features documented here and does not imply legacy parity or consumer adoption.
+The manually dispatched OCI candidate workflow is restricted to the current verified `main` commit. Read-only jobs build and test the image; separate publisher jobs stage and promote the tested digest. The workflow checks the archive, image identity, source revision, workflow attempt, platform, provenance, SPDX SBOM and anonymous pull before promotion. A failed gate can leave a staging artifact; it does not qualify that artifact.
+
+Dispatch requires an existing recovery image by digest, its source commit, and the workflow run and attempt that attested it. A read-only job verifies that evidence and exercises the recovered image before promotion. The promotion receipt records the tested candidate and recovery target. The candidate tag check refuses an observed conflicting digest and permits an identical retry. Registry tags are mutable: the check and write are not an atomic transaction, so a concurrent writer outside this workflow can still race them. Consumers should use the verified digest, and package write access should remain restricted. Candidate evidence does not imply legacy parity, consumer adoption or stable release approval.
 
 ## Source policy
 

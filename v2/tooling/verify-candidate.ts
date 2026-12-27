@@ -1,14 +1,14 @@
 import { execFileSync } from 'node:child_process';
 import { mkdir, mkdtemp, readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { assertVerifiedAttestation } from './candidate-attestation.ts';
+import { assertSpdxDocument, assertVerifiedAttestation } from './candidate-attestation.ts';
 import { assertImageId } from './oci-image-contract.ts';
 
 const image = process.env.BIJUX_OCI_IMAGE ?? '';
 const commit = process.env.BIJUX_EXPECTED_COMMIT ?? '';
 const imageId = process.env.BIJUX_EXPECTED_IMAGE_ID ?? '';
-const runId = process.env.GITHUB_RUN_ID ?? '';
-const attempt = process.env.GITHUB_RUN_ATTEMPT ?? '';
+const runId = process.env.BIJUX_ATTESTATION_RUN_ID ?? process.env.GITHUB_RUN_ID ?? '';
+const attempt = process.env.BIJUX_ATTESTATION_RUN_ATTEMPT ?? process.env.GITHUB_RUN_ATTEMPT ?? '';
 if (!/^ghcr\.io\/bijux\/bijux-ui@sha256:[a-f0-9]{64}$/.test(image) || !/^[a-f0-9]{40}$/.test(commit)
     || !/^sha256:[a-f0-9]{64}$/.test(imageId) || !/^[0-9]+$/.test(runId) || !/^[0-9]+$/.test(attempt)) {
   throw new Error('candidate image, source, image ID or workflow attempt is invalid');
@@ -27,11 +27,8 @@ const verify = (args: string[]): unknown => {
 };
 assertVerifiedAttestation(verify([]), digest, 'https://slsa.dev/provenance/v1', runUrl);
 const sbom: unknown = JSON.parse(await readFile('artifacts/candidate-sbom.spdx.json', 'utf8'));
-if (typeof sbom !== 'object' || sbom === null || !('spdxVersion' in sbom)
-    || typeof sbom.spdxVersion !== 'string' || !/^SPDX-[0-9]+\.[0-9]+$/.test(sbom.spdxVersion)) {
-  throw new Error('candidate SBOM is not a supported SPDX document');
-}
-const predicateType = `https://spdx.dev/Document/v${sbom.spdxVersion.slice(5)}`;
+assertSpdxDocument(sbom);
+const predicateType = 'https://spdx.dev/Document/v2.3';
 assertVerifiedAttestation(verify(['--predicate-type', predicateType]), digest, predicateType, runUrl, sbom);
 await mkdir('artifacts/candidate', { recursive: true });
 const config = await mkdtemp(resolve('artifacts/candidate/docker-config-'));

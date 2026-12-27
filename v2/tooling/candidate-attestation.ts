@@ -3,6 +3,15 @@ import { isDeepStrictEqual } from 'node:util';
 const record = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
+/** Require a populated SPDX document before treating an attestation as SBOM evidence. */
+export function assertSpdxDocument(value: unknown): asserts value is Record<string, unknown> {
+  if (!record(value) || value.spdxVersion !== 'SPDX-2.3' || value.SPDXID !== 'SPDXRef-DOCUMENT' ||
+      typeof value.name !== 'string' || !value.name || typeof value.documentNamespace !== 'string' ||
+      !value.documentNamespace || !Array.isArray(value.packages) || value.packages.length === 0) {
+    throw new Error('candidate SBOM is not a populated SPDX 2.3 document');
+  }
+}
+
 /** Check the verified statement belongs to this exact image and workflow attempt. */
 export function assertVerifiedAttestation(result: unknown, imageDigest: string, predicateType: string,
                                           runUrl: string, predicate?: unknown): void {

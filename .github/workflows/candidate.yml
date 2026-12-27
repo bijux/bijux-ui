@@ -1,6 +1,23 @@
 name: OCI candidate
 on:
   workflow_dispatch:
+    inputs:
+      recovery_image:
+        description: Previously verified candidate image by immutable digest
+        required: true
+        type: string
+      recovery_commit:
+        description: Source commit for the recovery image
+        required: true
+        type: string
+      recovery_run:
+        description: Workflow run that attested the recovery image
+        required: true
+        type: string
+      recovery_attempt:
+        description: Workflow attempt that attested the recovery image
+        required: true
+        type: string
 concurrency:
   group: oci-candidate
   cancel-in-progress: false
@@ -51,6 +68,9 @@ jobs:
         env:
           BIJUX_LOCAL_OCI_IMAGE: bijux-ui-candidate:${{ github.sha }}
           BIJUX_EXPECTED_IMAGE_ID: ${{ steps.image.outputs.image_id }}
+      - run: node tooling/admit-candidate.ts
+        env:
+          GH_TOKEN: ${{ github.token }}
       - id: archive
         run: |
           mkdir -p artifacts/candidate
@@ -167,8 +187,54 @@ jobs:
           GH_TOKEN: ${{ github.token }}
       - id: verified
         run: echo "digest=${BIJUX_OCI_IMAGE#*@}" >> "$GITHUB_OUTPUT"
+  recovery:
+    if: github.repository == 'bijux/bijux-ui' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+      attestations: read
+    defaults:
+      run:
+        working-directory: v2
+    env:
+      BIJUX_RECOVERY_IMAGE: ${{ inputs.recovery_image }}
+      BIJUX_RECOVERY_COMMIT: ${{ inputs.recovery_commit }}
+      BIJUX_RECOVERY_RUN_ID: ${{ inputs.recovery_run }}
+      BIJUX_RECOVERY_RUN_ATTEMPT: ${{ inputs.recovery_attempt }}
+    outputs:
+      image: ${{ steps.receipt.outputs.image }}
+      source: ${{ steps.receipt.outputs.source }}
+      run: ${{ steps.receipt.outputs.run }}
+      attempt: ${{ steps.receipt.outputs.attempt }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+      - run: node tooling/prepare-artifacts.ts
+      - run: node tooling/verify-recovery.ts
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - id: receipt
+        run: |
+          {
+            echo "image=$BIJUX_RECOVERY_IMAGE"
+            echo "source=$BIJUX_RECOVERY_COMMIT"
+            echo "run=$BIJUX_RECOVERY_RUN_ID"
+            echo "attempt=$BIJUX_RECOVERY_RUN_ATTEMPT"
+          } >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: candidate-recovery-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifacts/v2/recovery/verified-*/receipt.json
+          if-no-files-found: error
+          retention-days: 30
   promote:
-    needs: [build, stage, verify]
+    needs: [build, stage, verify, recovery]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -183,6 +249,10 @@ jobs:
       BIJUX_EXPECTED_IMAGE_ID: ${{ needs.build.outputs.image_id }}
       BIJUX_OCI_IMAGE: ghcr.io/bijux/bijux-ui@${{ needs.stage.outputs.digest }}
       VERIFIED_DIGEST: ${{ needs.verify.outputs.digest }}
+      RECOVERY_IMAGE: ${{ needs.recovery.outputs.image }}
+      RECOVERY_SOURCE: ${{ needs.recovery.outputs.source }}
+      RECOVERY_RUN: ${{ needs.recovery.outputs.run }}
+      RECOVERY_ATTEMPT: ${{ needs.recovery.outputs.attempt }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -210,3 +280,15 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - run: node tooling/promote-candidate.ts
+      - run: |
+          jq -n --arg image "$BIJUX_OCI_IMAGE" --arg source "$BIJUX_EXPECTED_COMMIT" \
+            --arg recovery "$RECOVERY_IMAGE" --arg recovery_source "$RECOVERY_SOURCE" \
+            --arg recovery_run "$RECOVERY_RUN" --arg recovery_attempt "$RECOVERY_ATTEMPT" \
+            --arg observed_at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            '{image:$image,source:$source,recovery:{image:$recovery,source:$recovery_source,run:$recovery_run,attempt:$recovery_attempt},observed_at:$observed_at}' > artifacts/candidate-promotion.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: candidate-promotion-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifacts/v2/candidate-promotion.json
+          if-no-files-found: error
+          retention-days: 30
