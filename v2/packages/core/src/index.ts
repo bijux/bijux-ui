@@ -12,3 +12,5 @@ export { analyzeLegacyConfiguration } from './configuration/legacy-analysis.js';
 export type { LegacyAnalysis } from './configuration/legacy-analysis.js';
 export { siteSettings } from './configuration/settings.js';
 export type { SiteSettings } from './configuration/settings.js';
+export { versionLink } from './navigation/version-link.js';
+export type { VersionLink } from './navigation/version-link.js';

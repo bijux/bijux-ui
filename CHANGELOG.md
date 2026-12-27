@@ -2,6 +2,12 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#96](https://github.com/bijux/bijux-ui/pull/96) — portable technical documentation
+
+- Admit bounded flowchart forms used by Canon documentation.
+- Resolve version links against supplied page and anchor inventories.
+- Assess packed UI packages with isolated Canon release and development inputs.
+
 ### [#95](https://github.com/bijux/bijux-ui/pull/95) — documentation diagram qualification
 
 - Give admitted diagrams type-specific accessible names and source descriptions.

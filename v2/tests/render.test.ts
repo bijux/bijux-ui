@@ -1568,6 +1568,19 @@ test('accepts bounded flowchart nodes, labels and dotted edges', async () => {
   await checkSite(project, 'artifacts/site');
 });
 
+test('admits bounded flowchart chains and labeled decisions', async () => {
+  const project = await fixture();
+  const file = resolve(project, 'docs/index.md');
+  const source = (body: string) => `# Example\n\n\`\`\`mermaid\nflowchart LR\n${body}\n\`\`\`\n`;
+  await writeFile(file, source('owner --> proof --> intent --> acceptance\nA{Claim supported?}\nA -- yes --> Y[Accept coherent unit]\nA -- no --> N[Request narrower claim]'));
+  await buildSite(project, 'artifacts/site');
+  await checkSite(project, 'artifacts/site');
+  await writeFile(file, source('A -- <script> --> B'));
+  await assert.rejects(buildSite(project, 'artifacts/unsafe'), /unsupported syntax/);
+  await writeFile(file, source(Array.from({ length: 502 }, (_, i) => `N${i}`).join(' --> ')));
+  await assert.rejects(buildSite(project, 'artifacts/large'), /unsupported syntax/);
+});
+
 test('admits bounded line breaks inside quoted diagram labels', async () => {
   const project = await fixture();
   await writeFile(resolve(project, 'docs/index.md'), '# Example\n\n```mermaid\nflowchart LR\nsource["Source identity<br/>and provenance"] --> result["Visible output"]\n```\n');
