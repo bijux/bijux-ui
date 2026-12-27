@@ -2,6 +2,11 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#88](https://github.com/bijux/bijux-ui/pull/88) — documentation ownership and public scope
+
+- Define content, renderer and publication responsibilities for the Hub and product documentation.
+- Identify a local Hub qualification subset and retain the public page budget as guidance.
+
 ### [#69](https://github.com/bijux/bijux-ui/pull/69) — legacy process observations
 
 - Sample the isolated legacy test process group while each case runs.
