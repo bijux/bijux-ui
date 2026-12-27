@@ -7,6 +7,7 @@ Repository changes are recorded by pull request, newest merge first.
 - Preserve the accepted MkDocs source and tests while isolating the Node renderer in `v2`.
 - Add independent MkDocs unit checks and an isolated Hub source comparison.
 - Reject linked source files and directories before projecting documentation.
+- Require fresh, valid browser inventories and preserve prior evidence on repeated runs.
 - Verify exact UI source trees against GitHub main history or an identified PR candidate.
 - Preserve TypeScript checks and repository artifact boundaries in the relocated Node workspace.
 - Qualify packed Node packages with a fresh lock and audit in an isolated consumer.
