@@ -34,6 +34,10 @@ user. Its `/app` tree had no Astro, Starlight or SVGO package directories,
 and Node could not resolve those packages there. The four native browser
 bundle input graphs also excluded them. These observations do not constitute
 a vulnerability scan of the image or an audit of all bundled JavaScript.
+The engine-boundary tests passed, and the boundary rejected the exact #70
+lock because it contains Astro while the independent native and MkDocs locks
+passed. There is no supported Starlight artifact in this change; the boundary
+does not qualify or publish that experiment.
 
 The comparison used the public Hub source at revision
 `85651619bfb80388d0f3da94524d249fdbf56c93`. The full input was its
