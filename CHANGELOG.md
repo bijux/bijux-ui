@@ -2,6 +2,12 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#95](https://github.com/bijux/bijux-ui/pull/95) — documentation diagram qualification
+
+- Give admitted diagrams type-specific accessible names and source descriptions.
+- Record selected Hub and scientific diagram coverage, browser runtime cost and qualification limits.
+- Verify retained source and accessible descriptions across supported browsers.
+
 ### [#94](https://github.com/bijux/bijux-ui/pull/94) — documentation build recovery
 
 - Discover unit tests from source and reject missing compiled tests.
