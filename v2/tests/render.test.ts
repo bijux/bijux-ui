@@ -625,6 +625,27 @@ test('legacy analysis merges inherited data without executing tags or modifying 
   await assert.rejects(analyzeLegacyConfiguration(project), /without symlinks/);
 });
 
+test('legacy analysis resolves plain scalars with MkDocs YAML semantics', async () => {
+  const project = await fixture();
+  await writeFile(resolve(project, 'mkdocs.shared.yml'), 'extra:\n  enabled: yes\n  disabled: off\n  count: 012\n  literal: "yes"\n  single: y\n  leading: 08\n  exponent: 1e3\n');
+  await writeFile(resolve(project, 'mkdocs.yml'), '%YAML 1.2\n---\nINHERIT: mkdocs.shared.yml\nsite_name: yes\nextra:\n  inherited: on\n');
+  const report = await analyzeLegacyConfiguration(project);
+  const values = Object.fromEntries(report.fields.map((item) => [item.path, item.value]));
+  assert.equal(values['/extra/enabled'], true);
+  assert.equal(values['/extra/disabled'], false);
+  assert.equal(values['/extra/count'], 10);
+  assert.equal(values['/extra/literal'], 'yes');
+  assert.equal(values['/extra/single'], 'y');
+  assert.equal(values['/extra/leading'], '08');
+  assert.equal(values['/extra/exponent'], '1e3');
+  assert.equal(values['/extra/inherited'], true);
+  assert.equal(values['/site_name'], true);
+  assert.equal(report.proposal.title, undefined);
+  assert.equal(report.ready, false);
+  await writeFile(resolve(project, 'mkdocs.yml'), 'site_name: Example\nextra:\n  count: 9007199254740993\n');
+  await assert.rejects(analyzeLegacyConfiguration(project), /integer precision/);
+});
+
 test('inspection fingerprints every inherited configuration source', async () => {
   const project = await fixture();
   await mkdir(resolve(project, 'config'));
