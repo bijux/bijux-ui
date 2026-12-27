@@ -11,7 +11,7 @@ The public Hub introduces the Bijux family and directs readers to authoritative 
 | Scientific evidence and reports | The scientific producer owns interpretation, citations, rights, provenance, limitations and admission. | The producer controls artifact publication. A renderer preserves meaning without approving the science. |
 | Maintainer material | The responsible repository owns operational guidance and access decisions. | Restricted inputs stay outside public builds and indexes. |
 
-Bijux UI provides reusable presentation and documentation tooling. Its MkDocs line is intended to live in `v1`, and its Node and TypeScript line in `v2`. Until the MkDocs maintenance handover is qualified, the current bijux-std implementation remains the maintenance source. Existing pinned consumers retain their source identity and recovery path. A UI v1 handover and a site's decision to adopt v2 are separate decisions.
+Bijux UI provides reusable presentation and documentation tooling. Its MkDocs line in `v1` owns new MkDocs maintenance, while the Node and TypeScript line lives in `v2`. Existing Std-pinned consumers retain their source identity and recovery path until they adopt UI separately. MkDocs consumer migration and a site's decision to adopt v2 are separate decisions.
 
 ## Applying the boundary
 
