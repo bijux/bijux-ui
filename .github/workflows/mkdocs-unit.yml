@@ -1,0 +1,22 @@
+name: MkDocs unit checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  mkdocs-unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.21.0'
+          cache: npm
+          cache-dependency-path: v1/tests/bijux-docs/package-lock.json
+      - run: npm ci --prefix v1/tests/bijux-docs
+      - run: node --test v1/tests/bijux-docs/unit/*.test.{js,cjs}
