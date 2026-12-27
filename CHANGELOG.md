@@ -2,6 +2,20 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#89](https://github.com/bijux/bijux-ui/pull/89) — MkDocs and Node workspace boundaries
+
+- Preserve the accepted MkDocs source and tests while isolating the Node renderer in `v2`.
+- Add independent MkDocs unit checks and an isolated Hub source comparison.
+- Reject linked source files and directories before projecting documentation.
+- Require fresh, valid browser inventories and preserve prior evidence on repeated runs.
+- Verify exact UI source trees against GitHub main history or an identified PR candidate.
+- Preserve TypeScript checks and repository artifact boundaries in the relocated Node workspace.
+- Qualify packed Node packages with a fresh lock and audit in an isolated consumer.
+- Check renderer locks and ancestor module paths for experimental engine dependencies before and after installation.
+- Audit the MkDocs test and diagram dependencies independently of the Node renderer.
+- Record the discovered consumers and their existing Std pins.
+- Make UI v1 the maintenance source while preserving legacy Std pins and consumer admission.
+
 ### [#88](https://github.com/bijux/bijux-ui/pull/88) — documentation ownership and public scope
 
 - Define content, renderer and publication responsibilities for the Hub and product documentation.

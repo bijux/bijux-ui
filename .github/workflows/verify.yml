@@ -8,6 +8,9 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: v2
     env:
       PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/artifacts/browser/binaries
       BIJUX_EXPECTED_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
@@ -20,7 +23,11 @@ jobs:
         with:
           node-version: '24'
           cache: npm
+          cache-dependency-path: v2/package-lock.json
+      - run: node ../tooling/engine-boundary.ts --line node
+      - run: node --test ../tests/engine-boundary.test.ts
       - run: npm ci
+      - run: node ../tooling/engine-boundary.ts --line node
       - run: npm run build
       - run: npm run check:source
       - run: npm test
@@ -32,6 +39,9 @@ jobs:
   integration:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: v2
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -40,7 +50,10 @@ jobs:
         with:
           node-version: '24'
           cache: npm
+          cache-dependency-path: v2/package-lock.json
+      - run: node ../tooling/engine-boundary.ts --line node
       - run: npm ci
+      - run: node ../tooling/engine-boundary.ts --line node
       - run: npm run build
       - run: npm run check:source
       - run: npm test

@@ -9,6 +9,9 @@ jobs:
   candidate:
     if: github.repository == 'bijux/bijux-ui' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: v2
     permissions:
       contents: read
       actions: read
@@ -26,7 +29,10 @@ jobs:
         with:
           node-version: '24'
           cache: npm
+          cache-dependency-path: v2/package-lock.json
+      - run: node ../tooling/engine-boundary.ts --line node
       - run: npm ci
+      - run: node ../tooling/engine-boundary.ts --line node
       - run: npm run build
       - run: node tooling/admit-candidate.ts
         env:
@@ -40,7 +46,7 @@ jobs:
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc
         id: image
         with:
-          context: .
+          context: ./v2
           platforms: linux/amd64
           push: true
           tags: ghcr.io/bijux/bijux-ui:staging-${{ github.run_id }}-${{ github.run_attempt }}

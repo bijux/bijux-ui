@@ -1,0 +1,55 @@
+# MkDocs implementation
+
+The files in `shared/bijux-docs` and `tests/bijux-docs` were imported from
+`bijux/bijux-std` commit `0b6ccde80d91634f46a0ce2b75921868bae41f75`.
+They retain the upstream directory layout and third-party notices.
+The qualification targets in `makes/bijux-docs.mk` come from the same revision.
+
+Bijux UI v1 owns new maintenance of the MkDocs implementation. Existing Std
+snapshots and their pins remain supported while consumers adopt UI separately;
+a UI commit never changes the meaning of an existing Std pin. The current
+consumer admission guard still verifies Std sources. UI source verification
+and the local pilot do not change that guard or claim a production migration.
+The legacy projection instructions in the imported shell describe the existing
+Std-based consumer path until that path is migrated.
+The imported test tree still requires its documented locked tools and generated
+fixtures. A successful unit run alone does not establish browser parity.
+The [consumer inventory](CONSUMERS.md) records discovered Std pins and the
+limits of that inspection. The [qualification boundaries](QUALIFICATION.md)
+identify tests that still exercise Std-owned interfaces.
+
+`tooling/verify_source.py` compares a source directory with the complete
+GitHub tree for an exact commit. It checks that the commit is in main history.
+For an open pull request, `--pull NUMBER` verifies the current head as a
+candidate instead; candidate verification does not establish release or
+consumer authority. The command requires the authenticated GitHub CLI.
+
+The snapshot includes 158 renderer files and 266 test files. The independent
+Node unit check covers 547 tests. A local Python comparison ran 174 tests on
+each source tree with the same locked environment. Mixed integration tests
+used other Std Make and verification helpers from the same pinned revision;
+they do not establish that those interfaces have transferred to UI.
+
+## Local Hub comparison
+
+The public Hub at `85651619bfb80388d0f3da94524d249fdbf56c93` was
+built locally with its original documentation pin and with copies of the
+Std and UI sources named above. The Std and UI copies produced the same 136
+files, including 54 HTML files, by SHA-256 comparison. Restoring the Hub's
+original files reproduced all 136 original output hashes. The comparison used
+the Hub's pinned direct Python requirements in one environment; transitive
+dependencies were resolved at install time. Both projections used local
+verification; they do not establish accepted UI source provenance, hosted
+behavior, or browser parity. The original Hub pin was unchanged.
+
+## Experimental renderer path mapping
+
+The separate [Starlight experiment](https://github.com/bijux/bijux-ui/pull/70)
+remains at commit `bb46b533a7165fd920c7a55f74a7e9d6aa4b3a5a`. Its
+`packages/core`, `packages/cli`, `tests`, and `tooling` paths correspond to
+the same directories under `v2/`; its root package manifests correspond to
+`v2/package.json` and `v2/package-lock.json`. Its browser modules, Starlight
+renderer, and associated browser tests are experimental additions, not part
+of the relocated native renderer. The root `CHANGELOG.md` remains the
+repository changelog. Engine selection and the disposition of individual
+experimental behaviors remain subject to the renderer decision in #72.
