@@ -25,6 +25,7 @@ test.beforeAll(async () => {
   await writeFile(resolve(project, 'docs/guide/index.md'), '# Guide\n\n<span id="bijux-diagram-source-0">Existing anchor</span>\n\n## Section\n\n[Home](../index.md)\n\n```mermaid\nflowchart LR\nA --> B\n```\n\n```mermaid\nflowchart LR\nSource["source release"]\nSource --> Capture["captured identity"]\nCapture -. "trace backward" .-> Source\n```\n\n```mermaid\nflowchart LR\nContext["pollen and aDNA"] -. interpreted separately .-> Point[Nordic evidens]\nPoint --> Needed{"Ready?"}\nNeeded -->|yes| Region[RAÄ Sweden + evidence from northern monitoring]\n```\n\n```mermaid\nflowchart LR\nA["makes/packages/<package>.mk"] --> B["source/<target> with additional words"]\n```\n\n```mermaid\nflowchart LR\nA["literal/<script>"] --> B\n```\n\n```mermaid\nflowchart TB\nsubgraph Outer["data/ — governing evidence state"]\nsubgraph Inner[Nested group]\nA[Human samples]\nend\nend\nOuter --> B[Scope]\n```\n');
   await appendFile(resolve(project, 'docs/guide/index.md'), '\n```mermaid\nflowchart LR\nsource["Source identity<br/>and provenance"] --> result["Visible output"]\nresult --> literal["Literal text<br/>literal/<script>"]\nresult -->|"shared files and checks"| consumer\nconsumer <--> source\n```\n');
   await appendFile(resolve(project, 'docs/guide/index.md'), '\n```mermaid\nsequenceDiagram\nparticipant Author\nparticipant Review as Pull request checks\nAuthor->>Review: request review\nReview-->>Author: reviewable plan\n```\n\n```mermaid\nstateDiagram-v2\n[*] --> Planned\nPlanned --> Complete: checks pass\n```\n');
+  await appendFile(resolve(project, 'docs/guide/index.md'), '\n```mermaid\nflowchart LR\nowner --> proof --> intent --> acceptance\nA{Claim supported?}\nA -- yes --> Y[Accept coherent unit]\nA -- no --> N[Request narrower claim]\n```\n');
   const untrusted = '<pre><code class="language-mermaid">flowchart LR\nX --&gt; Y\nclick X "https://example.invalid"</code></pre>\n\n';
   const overLimit = '<pre><code class="language-mermaid">flowchart LR\nL --&gt; R</code></pre>\n';
   await writeFile(resolve(project, 'docs/unsafe/index.md'), '# Diagram admission\n\n```mermaid\nflowchart LR\nA --> B\n```\n\n' + untrusted.repeat(19) + overLimit);
@@ -294,8 +295,8 @@ test('renders a diagram and retains its source', async ({ page }) => {
     if (/^https?:/i.test(request.url()) && new URL(request.url()).origin !== new URL(pageUrl).origin) externalRequests.push(request.url());
   });
   await page.goto(`${pageUrl}guide/`);
-  await expect(page.locator('pre[data-bijux-diagram-status="rendered"]')).toHaveCount(9);
-  await expect(page.locator('.diagram-preview svg')).toHaveCount(9);
+  await expect(page.locator('pre[data-bijux-diagram-status="rendered"]')).toHaveCount(10);
+  await expect(page.locator('.diagram-preview svg')).toHaveCount(10);
   await expect(page.getByRole('figure', { name: 'Flowchart diagram' }).first()).toHaveAccessibleDescription(/A --> B/);
   await expect(page.locator('pre[data-bijux-diagram-status="rendered"]').first()).toHaveAttribute('id', 'bijux-diagram-source-0-source');
   await expect(page.locator('#bijux-diagram-source-0')).toHaveText('Existing anchor');
@@ -351,6 +352,9 @@ test('renders a diagram and retains its source', async ({ page }) => {
   await expect(page.locator('.diagram-preview svg').nth(7)).toContainText('request review');
   await expect(page.locator('.diagram-preview svg').nth(7).locator('[marker-end]')).toHaveCount(2);
   await expect(page.locator('.diagram-preview svg').nth(8)).toContainText('checks pass');
+  await expect(page.locator('.diagram-preview svg').nth(9)).toContainText('Claim supported?');
+  await expect(page.locator('.diagram-preview svg').nth(9)).toContainText('Accept coherent unit');
+  await expect(page.locator('.diagram-preview svg').nth(9)).toContainText('yes');
   await expect(page.locator('.diagram-preview svg').nth(8).locator('[marker-end]')).toHaveCount(2);
   await expect(page.locator('pre code.language-mermaid').first()).toContainText('A --> B');
   await expect(page.locator('.diagram-preview script, .diagram-preview foreignObject')).toHaveCount(0);

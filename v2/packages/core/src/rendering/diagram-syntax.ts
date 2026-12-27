@@ -1,10 +1,11 @@
 const characters = '[\\p{L}\\p{N}\\p{Pd} ,._:/()?+]';
 const quoted = `"(?:${characters}|<br\\/>|<[A-Za-z0-9_-]{1,60}>){1,200}"`;
 const plain = `${characters}{1,200}`;
-const node = `[A-Za-z][A-Za-z0-9_]*(?:\\[(?:${quoted}|${plain})\\]|\\{${quoted}\\})?`;
+const node = `[A-Za-z][A-Za-z0-9_]*(?:\\[(?:${quoted}|${plain})\\]|\\{(?:${quoted}|${plain})\\})?`;
 const standaloneNode = new RegExp(`^${node}$`, 'u');
 const subgraph = new RegExp(`^subgraph\\s+[A-Za-z][A-Za-z0-9_]*(?:\\[(?:${quoted}|${plain})\\])?$`, 'u');
-const edge = new RegExp(`^${node}\\s*(?:-->\\|(?:${quoted}|${plain})\\||<-->|-->|---|-\\.\\s*(?:${quoted}|${plain})\\s*\\.->)\\s*${node}$`, 'u');
+const edge = new RegExp(`^${node}\\s*(?:-->\\|(?:${quoted}|${plain})\\||<-->|-->|---|--\\s+(?:${quoted}|${plain})\\s+-->|-\\.\\s*(?:${quoted}|${plain})\\s*\\.->)\\s*${node}$`, 'u');
+const chain = new RegExp(`^${node}(?:\\s*-->\\s*${node}){2,}$`, 'u');
 const identifier = '[A-Za-z][A-Za-z0-9_]{0,63}';
 const participant = new RegExp(`^participant\\s+(${identifier})(?:\\s+as\\s+${plain})?$`, 'u');
 const message = new RegExp(`^(${identifier})\\s*(?:-->>|->>)\\s*(${identifier})\\s*:\\s*${plain}$`, 'u');
@@ -46,6 +47,7 @@ export function isAdmittedDiagram(source: string): boolean {
   const heading = lines[0] ?? '';
   const statements = lines.slice(1);
   if (statements.length === 0 || statements.length > 500) return false;
+  if ((source.match(/-->/g) ?? []).length > 500) return false;
   if (heading === 'sequenceDiagram') return simpleSequence(statements);
   if (heading === 'stateDiagram-v2') return simpleState(statements);
   if (!/^(?:graph|flowchart)\s+(?:LR|RL|TB|TD|BT)$/.test(heading)) return false;
@@ -58,7 +60,7 @@ export function isAdmittedDiagram(source: string): boolean {
       if (nonEmptyGroups.length) nonEmptyGroups[nonEmptyGroups.length - 1] = true;
       nonEmptyGroups.push(false);
     } else {
-      if (!edge.test(statement) && !standaloneNode.test(statement)) return false;
+      if (!edge.test(statement) && !chain.test(statement) && !standaloneNode.test(statement)) return false;
       if (nonEmptyGroups.length) nonEmptyGroups[nonEmptyGroups.length - 1] = true;
     }
   }
