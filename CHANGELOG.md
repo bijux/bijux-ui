@@ -2,6 +2,12 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#98](https://github.com/bijux/bijux-ui/pull/98) — scientific evidence boundaries
+
+- Verify explicitly admitted local CSV and JSON identities without executing reports.
+- Refuse unsupported, altered, missing and symlinked artifacts.
+- Document producer rights, report ownership and isolated verification limits.
+
 ### [#97](https://github.com/bijux/bijux-ui/pull/97) — scientific content fidelity
 
 - Preserve passive subscripts and report recognized unsupported TeX math.
