@@ -2,6 +2,12 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#97](https://github.com/bijux/bijux-ui/pull/97) — scientific content fidelity
+
+- Preserve passive subscripts and report recognized unsupported TeX math.
+- Check selected Pollenomics source, reference and media rendering.
+- Record unsupported scientific inputs and producer-owned interpretation.
+
 ### [#96](https://github.com/bijux/bijux-ui/pull/96) — portable technical documentation
 
 - Admit bounded flowchart forms used by Canon documentation.
