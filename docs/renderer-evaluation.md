@@ -52,6 +52,13 @@ publication scope by [#83](https://github.com/bijux/bijux-ui/issues/83).
 The existing MkDocs path is the rollback while those capabilities and the
 real-site comparison remain unqualified.
 
+As a scientific source control, the unchanged Pollenomics product-boundary
+page at revision `5d737153bc137dd51cb0a990bf7d483fdfe77e94` was copied
+alone into a minimal project. The native build refused its missing linked
+pages; the adapter refused its unqualified Mermaid diagrams. This deliberately
+incomplete input does not establish whether either renderer can build the
+scientific documentation when its dependencies are included.
+
 ## Disposition of the draft
 
 The recorded draft commit and its branch remain available. A file's presence
