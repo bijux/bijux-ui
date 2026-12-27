@@ -47,6 +47,12 @@ label breaks. This correlation does not establish that accepting those breaks
 alone would qualify the diagrams, and the count is not a browser rendering or
 accessibility assessment.
 
+The full-tree inspection's observed Markdown references connect the three
+selected pages to all 27 Markdown sources transitively. This is an inventory
+of observed links, not a complete publication or dependency graph. A strict
+three-page build therefore cannot be assumed to retain its local links without
+an explicit decision about their destinations.
+
 | Input | Native v2 | #70 adapter |
 | --- | --- | --- |
 | Full source tree | Refused an unclassified JavaScript asset. | Refused the same asset during source discovery. |
