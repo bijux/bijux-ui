@@ -15,7 +15,7 @@ function operationCost(operation, procedure) {
       workflow_run_id: process.env.GITHUB_RUN_ID || null, workflow_attempt: process.env.GITHUB_RUN_ATTEMPT || null,
       workflow_checkout: process.env.GITHUB_SHA || null, pid: process.pid,
       scope: "Cost observation only; not source, runtime or execution authority." };
-    const directory = path.join(root, "artifacts/bijux-docs/cost-observations");
+    const directory = path.join(root, "../artifacts/v1/bijux-docs/cost-observations");
     fs.mkdirSync(directory, { recursive: true });
     const output = path.join(directory, `${owner}.jsonl`);
     if (fs.existsSync(output) && fs.lstatSync(output).isSymbolicLink()) throw new Error("Operation journal cannot use a linked output");
