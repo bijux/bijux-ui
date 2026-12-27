@@ -18,6 +18,20 @@ test('renders Markdown and escapes raw HTML', () => {
   assert.doesNotMatch(result, /<script>/);
 });
 
+test('treats framework expressions in authored Markdown as inert text', async () => {
+  const project = await fixture();
+  const marker = 'bijuxAuthoredExpressionExecuted';
+  const expression = `{globalThis.${marker} = true}`;
+  const scope = globalThis as typeof globalThis & Record<string, unknown>;
+  assert.equal(scope[marker], undefined);
+  await writeFile(resolve(project, 'docs/index.md'), `# Content\n\n${expression}\n`);
+  await buildSite(project, 'artifacts/site');
+  await checkSite(project, 'artifacts/site');
+  const html = await readFile(resolve(project, 'artifacts/site/index.html'), 'utf8');
+  assert.ok(html.includes(expression), 'the expression remains visible as authored content');
+  assert.equal(scope[marker], undefined, 'authored text must not run during rendering');
+});
+
 test('build-time code highlighting preserves exact text and reports fallback', async () => {
   const codeText = (html: string): string => {
     let result = '';
