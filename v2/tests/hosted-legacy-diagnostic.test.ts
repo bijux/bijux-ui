@@ -11,7 +11,7 @@ const record = (value: unknown): Record<string, unknown> => {
 };
 
 test('hosted legacy diagnostic is manually dispatched with read-only access and retained results', async () => {
-  const workflow = record(parse(await readFile('.github/workflows/legacy-diagnostic.yml', 'utf8')) as unknown);
+  const workflow = record(parse(await readFile('../.github/workflows/legacy-diagnostic.yml', 'utf8')) as unknown);
   assert.deepEqual(Object.keys(record(workflow.on)), ['workflow_dispatch']);
   assert.deepEqual(record(workflow.permissions), { contents: 'read' });
   const job = record(record(workflow.jobs).diagnostic);

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { test } from 'node:test';
-import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, readlink, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { sourceViolation } from '../tooling/source-policy.js';
 import { checkCoreOutput } from '../tooling/output-integrity.js';
@@ -25,6 +26,24 @@ test('keeps the MkDocs line separate from the TypeScript source policy', () => {
   assert.equal(sourceViolation('v1/tests/bijux-docs/test_shell.py', bytes('content')), undefined);
   assert.ok(sourceViolation('v2/tooling/legacy.py', bytes('content')));
   assert.ok(sourceViolation('v2/.github/hidden.js', bytes('content')));
+});
+
+test('prepares repository artifacts without replacing an existing path', async () => {
+  await mkdir('artifacts/source-policy-tests', { recursive: true });
+  const parent = await mkdtemp(resolve('artifacts/source-policy-tests/artifacts-'));
+  const project = resolve(parent, 'v2');
+  await mkdir(project);
+  const script = resolve('tooling/prepare-artifacts.ts');
+  const run = () => spawnSync(process.execPath, [script], { cwd: project, encoding: 'utf8' });
+  assert.equal(run().status, 0);
+  assert.equal(await readlink(resolve(project, 'artifacts')), '../artifacts/v2');
+  assert.equal(run().status, 0);
+  const other = resolve(parent, 'other');
+  await mkdir(other);
+  await writeFile(resolve(other, 'artifacts'), 'preserve');
+  const blocked = spawnSync(process.execPath, [script], { cwd: other, encoding: 'utf8' });
+  assert.notEqual(blocked.status, 0);
+  assert.equal(await readFile(resolve(other, 'artifacts'), 'utf8'), 'preserve');
 });
 
 test('detects stale core output without removing it', async () => {

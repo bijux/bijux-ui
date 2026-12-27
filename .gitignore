@@ -1,3 +1,5 @@
 node_modules/
 artifacts/
 packages/*/dist/
+v2/artifacts
+v2/packages/*/dist/

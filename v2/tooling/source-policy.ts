@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
-import { extname } from 'node:path';
+import { extname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const forbiddenExtensions = new Set([
@@ -20,10 +20,11 @@ export function sourceViolation(path: string, content: Uint8Array): string | und
 }
 
 async function main(): Promise<void> {
-  const paths = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8' }).split('\0').filter(Boolean);
+  const repository = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
+  const paths = execFileSync('git', ['ls-files', '-z'], { cwd: repository, encoding: 'utf8' }).split('\0').filter(Boolean);
   const failures: string[] = [];
   for (const path of paths) {
-    const failure = sourceViolation(path, await readFile(path));
+    const failure = sourceViolation(path, await readFile(resolve(repository, path)));
     if (failure) failures.push(failure);
   }
   if (failures.length) throw new Error(failures.join('\n'));

@@ -9,7 +9,7 @@ const record = (value: unknown): Record<string, unknown> => {
 };
 
 test('candidate publication is manually dispatched on main and gates promotion', async () => {
-  const workflow = record(parse(await readFile('.github/workflows/candidate.yml', 'utf8')) as unknown);
+  const workflow = record(parse(await readFile('../.github/workflows/candidate.yml', 'utf8')) as unknown);
   assert.deepEqual(Object.keys(record(workflow.on)), ['workflow_dispatch']);
   const job = record(record(workflow.jobs).candidate);
   assert.equal(job.if, "github.repository == 'bijux/bijux-ui' && github.ref == 'refs/heads/main'");

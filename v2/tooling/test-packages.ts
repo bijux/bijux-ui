@@ -7,7 +7,7 @@ import { build } from 'esbuild';
 const root = resolve('.');
 const artifacts = resolve(root, 'artifacts/package-contract');
 await mkdir(artifacts, { recursive: true });
-const fixture = await mkdtemp(resolve(artifacts, 'consumer-'));
+const fixture = await realpath(await mkdtemp(resolve(artifacts, 'consumer-')));
 const packs = resolve(fixture, 'packs');
 await mkdir(packs);
 const pack = (workspace: string): string => {

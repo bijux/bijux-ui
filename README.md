@@ -8,7 +8,7 @@ The [documentation ownership and public scope](docs/ownership.md) describes prod
 
 ## Markdown rendering
 
-With Node.js 24 and npm, run `npm ci`, `npm run build` and `npm test`. Render a Markdown file with `node packages/cli/dist/index.js render examples/showcase/index.md`. The renderer writes an HTML fragment to standard output; errors go to standard error and return a nonzero exit status.
+From the `v2` directory with Node.js 24 and npm, run `npm ci`, `npm run build` and `npm test`. Render a Markdown file with `node packages/cli/dist/index.js render examples/showcase/index.md`. The renderer writes an HTML fragment to standard output; errors go to standard error and return a nonzero exit status.
 
 After installing and building, run `npm run showcase` to build the multi-page example under `artifacts/showcase-previews/` and serve it on loopback. Stop the preview with Ctrl+C.
 

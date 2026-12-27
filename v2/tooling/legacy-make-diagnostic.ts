@@ -43,9 +43,10 @@ const root = await realpath(resolve(import.meta.dirname, '..'));
 const artifacts = await realpath(resolve(root, 'artifacts'));
 const worktrees = await realpath(resolve(artifacts, 'worktrees'));
 const reference = await realpath(values.reference);
-const output = resolve(values.output);
-const outputParent = await realpath(dirname(output));
-if (!inside(worktrees, reference) || !inside(artifacts, output) || outputParent !== dirname(output) || inside(reference, output)) throw new Error('reference and output must be separate locations under artifacts');
+const requestedOutput = resolve(values.output);
+const outputParent = await realpath(dirname(requestedOutput));
+const output = resolve(outputParent, basename(requestedOutput));
+if (!inside(worktrees, reference) || !inside(artifacts, output) || inside(reference, output)) throw new Error('reference and output must be separate locations under artifacts');
 await mkdir(output);
 const results: CaseResult[] = [];
 const base = { schema: 1, revision, scope: 'focused-diagnostic', qualification: false, platform: process.platform,

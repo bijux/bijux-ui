@@ -25,7 +25,7 @@ const run = (name: string, program: string, args: string[], timeout: number): vo
   if (result.error || result.status !== 0) throw new Error(`${name} failed`);
 };
 try {
-  run('clone-reference', 'git', ['clone', '--filter=blob:none', '--no-checkout', 'https://gitlab.com/bijux-oss/bijux-std.git', source], 600_000);
+  run('clone-reference', 'git', ['clone', '--filter=blob:none', '--no-checkout', 'https://github.com/bijux/bijux-std.git', source], 600_000);
   run('checkout-reference', 'git', ['-C', source, 'worktree', 'add', '--detach', reference, revision], 180_000);
   run('create-python', 'python3', ['-m', 'venv', resolve(root, 'python')], 120_000);
   run('install-python-lock', python, ['-m', 'pip', 'install', '--cache-dir', resolve(root, 'pip-cache'), '-r', resolve(reference, 'tests/bijux-docs/generated/requirements.lock.txt')], 600_000);

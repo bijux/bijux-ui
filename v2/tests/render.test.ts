@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import { appendFile, mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises';
 import { relative, resolve } from 'node:path';
 import { test } from 'node:test';
+import { prepareShowcase } from '../tooling/showcase-project.js';
 import MarkdownIt from 'markdown-it';
 import { parseFragment, type DefaultTreeAdapterTypes } from 'parse5';
 import { tasklist } from '@mdit/plugin-tasklist';
@@ -163,13 +164,11 @@ test('CLI renders an actual document', () => {
 });
 
 test('the repository showcase builds and checks as a multi-page site', async () => {
-  await mkdir('artifacts/site-tests', { recursive: true });
-  const parent = await mkdtemp(resolve('artifacts/site-tests/showcase-'));
-  const output = relative(process.cwd(), resolve(parent, 'site'));
-  await buildSite(process.cwd(), output);
-  await checkSite(process.cwd(), output);
-  assert.match(await readFile(resolve(parent, 'site/guides/preview/index.html'), 'utf8'), /Build and preview/);
-  assert.match(await readFile(resolve(parent, 'site/guides/quality/index.html'), 'utf8'), /Quality and limitations/);
+  const project = await prepareShowcase();
+  await buildSite(project, 'artifacts/site');
+  await checkSite(project, 'artifacts/site');
+  assert.match(await readFile(resolve(project, 'artifacts/site/guides/preview/index.html'), 'utf8'), /Build and preview/);
+  assert.match(await readFile(resolve(project, 'artifacts/site/guides/quality/index.html'), 'utf8'), /Quality and limitations/);
 });
 
 test('CLI fails on missing arguments and input', () => {
