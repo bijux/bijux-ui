@@ -1,10 +1,17 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { assertCandidateEligible } from '../tooling/admit-candidate.js';
+import { assertCandidateEligible, assertCleanCheckout } from '../tooling/admit-candidate.js';
 
 const commit = 'a'.repeat(40);
 const run = (id: number, status: string, conclusion: string | null) => ({
   id, status, conclusion, head_sha: commit, head_branch: 'main', event: 'push',
+});
+
+test('candidate checkout must match the exact clean source', () => {
+  assert.doesNotThrow(() => assertCleanCheckout(commit, commit, ''));
+  assert.throws(() => assertCleanCheckout(commit, 'b'.repeat(40), ''));
+  assert.throws(() => assertCleanCheckout(commit, commit, ' M src/index.ts\n'));
+  assert.throws(() => assertCleanCheckout(commit, commit, '?? unexpected.ts\n'));
 });
 
 test('requires a current main commit and latest successful push verification', () => {
