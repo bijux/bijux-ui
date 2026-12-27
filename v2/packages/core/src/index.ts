@@ -14,3 +14,5 @@ export { siteSettings } from './configuration/settings.js';
 export type { SiteSettings } from './configuration/settings.js';
 export { versionLink } from './navigation/version-link.js';
 export type { VersionLink } from './navigation/version-link.js';
+export { verifyEvidenceArtifact } from './evidence/verification.js';
+export type { EvidenceArtifact } from './evidence/verification.js';
