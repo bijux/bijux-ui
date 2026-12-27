@@ -20,3 +20,9 @@ jobs:
           cache-dependency-path: v1/tests/bijux-docs/package-lock.json
       - run: npm ci --prefix v1/tests/bijux-docs
       - run: node --test v1/tests/bijux-docs/unit/*.test.{js,cjs}
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.13.18'
+      - run: python -m unittest v1/tests/bijux-docs/generated/test_navigation_projection.py
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'

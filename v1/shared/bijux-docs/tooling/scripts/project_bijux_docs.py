@@ -228,13 +228,30 @@ def ownership_plan(repo: Path, shared: Path, files: list, context: dict,
     return prior, (json.dumps(desired, indent=2, sort_keys=True) + '\n').encode(), retired
 
 
+def validate_source_path(path: Path, boundary: Path) -> None:
+    """Do not project bytes through a link outside the admitted source tree."""
+    for part in (path, *path.parents):
+        if part == boundary:
+            break
+        if part.is_symlink():
+            raise RuntimeError('Preserve symlinked projection source: ' + str(part))
+
+
 def projection(repo: Path, shared: Path) -> list[tuple[Path, Path]]:
     files = []
     baseline_path = shared / 'config/mkdocs-baseline.json'
+    validate_source_path(baseline_path, shared.parent)
+    for name in ('partials', 'styles', 'scripts', 'assets'):
+        source_dir = shared / name
+        validate_source_path(source_dir, shared.parent)
+        for root, directories, filenames in os.walk(source_dir, followlinks=False):
+            for entry in (*directories, *filenames):
+                validate_source_path(Path(root) / entry, shared.parent)
     if baseline_path.exists():
         diagram = json.loads(baseline_path.read_text()).get('diagram')
         if diagram:
             vendor = shared / 'assets' / Path(diagram['vendor']).relative_to('assets')
+            validate_source_path(vendor, shared.parent)
             if not vendor.is_file() or hashlib.sha256(vendor.read_bytes()).hexdigest() != diagram['sha256']:
                 raise RuntimeError('Missing or altered pinned diagram vendor; projection aborted before mutation')
     required = ('header.html', 'footer.html', 'footer-profile-links.html', 'nav.html', 'nav-item.html', 'bijux-nav.html')
@@ -265,6 +282,8 @@ def projection(repo: Path, shared: Path) -> list[tuple[Path, Path]]:
     missing = [str(src) for src, _ in files if not src.is_file()]
     if missing:
         raise RuntimeError('Missing canonical projection inputs: ' + ', '.join(missing))
+    for source, _ in files:
+        validate_source_path(source, shared.parent)
     return files
 
 

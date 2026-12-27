@@ -9,7 +9,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[3]
 SHARED = ROOT / "shared/bijux-docs"
-ARTIFACTS = ROOT / "artifacts/bijux-docs/consumer-projection"
+ARTIFACTS = ROOT.parent / "artifacts/v1/bijux-docs/consumer-projection"
 
 
 class NavigationProjectionTests(unittest.TestCase):
@@ -72,4 +72,29 @@ class NavigationProjectionTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("nav-item.html", result.stderr)
         self.assertEqual(prior_config, (fixture / "mkdocs.shared.yml").read_bytes())
+        self.assertFalse((fixture / "docs").exists())
+
+    def test_linked_projection_source_fails_before_consumer_writes(self):
+        fixture, shared, env = self.fixture()
+        external = fixture / "outside-partial.html"
+        external.write_text("External content must not be projected.")
+        source = shared / "partials/nav-item.html"
+        source.unlink()
+        source.symlink_to(external)
+        prior_config = (fixture / "mkdocs.shared.yml").read_bytes()
+        result = self.run_projection(fixture, shared, env)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("symlinked projection source", result.stderr)
+        self.assertEqual(prior_config, (fixture / "mkdocs.shared.yml").read_bytes())
+        self.assertFalse((fixture / "docs").exists())
+
+    def test_linked_projection_directory_fails_before_consumer_writes(self):
+        fixture, shared, env = self.fixture()
+        styles = shared / "styles"
+        external = fixture / "outside-styles"
+        styles.rename(external)
+        styles.symlink_to(external, target_is_directory=True)
+        result = self.run_projection(fixture, shared, env)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("symlinked projection source", result.stderr)
         self.assertFalse((fixture / "docs").exists())
