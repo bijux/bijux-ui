@@ -67,6 +67,11 @@ then confirms that a changed inherited file or a missing image invalidates the
 output. Separate controls confirm that analysis does not run an executable
 hook and that an unsafe scope mapping produces no site.
 
+For scalar interpretation, 58 controlled values were compared with the
+PyYAML loader used by MkDocs 1.6.1. All values accepted by the analyzer
+matched the comparison; five non-finite or date values were refused. This
+is a bounded regression sample, not a claim of complete YAML compatibility.
+
 The isolated Hub qualification in [#89](https://github.com/bijux/bijux-ui/pull/89)
 compared the existing Std-pinned MkDocs source with UI v1 and restored the
 original local projection. A further local static-output rehearsal switched
