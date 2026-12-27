@@ -42,6 +42,7 @@ test("concurrent helper inventories and real workers retain complete metadata wi
   const fixture = path.join(workspace, "fixture"), source = path.join(workspace, "source");
   fs.mkdirSync(path.join(fixture, "site"), { recursive: true });
   fs.mkdirSync(source);
+  fs.writeFileSync(path.join(source, "package.json"), JSON.stringify({ type: "commonjs" }));
   const html = "<p>Compiler metadata control; no browser qualification.</p>";
   fs.writeFileSync(path.join(fixture, "site/index.html"), html);
   const configBytes = "site_name: Compiler metadata control\n";
@@ -135,7 +136,7 @@ test("concurrent helper inventories and real workers retain complete metadata wi
         const expected = ["chromium", "firefox", "webkit"].flatMap(engine => widths.map(width => ({
           id: `${sha1(`${suite}.spec.js`)}-${sha1(`[project=${engine}-control]${suite}.spec.js\x1ehelper width ${width}`)}`,
           project: `${engine}-control`, title: `helper width ${width}`,
-          file: path.relative(root, helper), line: declarationLine,
+          file: path.relative(root, fs.realpathSync(helper)), line: declarationLine,
         })));
         assert.deepEqual(inventory.cases, expected);
         assert.deepEqual(execution.cases, expected);
