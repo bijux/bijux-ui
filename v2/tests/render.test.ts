@@ -1851,7 +1851,7 @@ test('refuses an unsupported scientific SVG instead of omitting its figure', asy
 test('reports unsupported TeX without misclassifying escaped text or code', async () => {
   const project = await fixture();
   const file = resolve(project, 'docs/index.md');
-  for (const [name, notation] of [['inline', '$x_i$'], ['display', '$$x^2$$'], ['parentheses', '\\(x_i\\)'], ['brackets', '\\[x^2\\]']] as const) {
+  for (const [name, notation] of [['inline', '$x_i$'], ['display', '$$x^2$$'], ['multiline', '$$\nx^2\n$$'], ['parentheses', '\\(x_i\\)'], ['brackets', '\\[x^2\\]']] as const) {
     await writeFile(file, `# Notation\n\n${notation}\n`);
     const report = await inspectProject(project);
     assert.ok(report.diagnostics.some((item) => item.message.includes('unsupported scientific notation: TeX math')), name);

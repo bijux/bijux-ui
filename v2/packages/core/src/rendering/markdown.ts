@@ -99,9 +99,9 @@ function containsMathNotation(text: string): boolean {
     if (text[i] === '\n' && dollar?.delimiter === '$') dollar = undefined;
     if (text[i] !== '$') continue;
     const delimiter = text[i + 1] === '$' ? '$$' : '$';
-    if (dollar?.delimiter === delimiter && i > dollar.start && !/\s/.test(text[i - 1] ?? '')) return true;
+    if (dollar?.delimiter === delimiter && i > dollar.start && (delimiter === '$$' || !/\s/.test(text[i - 1] ?? ''))) return true;
     const next = text[i + delimiter.length];
-    dollar = next && !/\s/.test(next) ? { delimiter, start: i + delimiter.length } : undefined;
+    dollar = next && (delimiter === '$$' || !/\s/.test(next)) ? { delimiter, start: i + delimiter.length } : undefined;
     i += delimiter.length - 1;
   }
   return false;
