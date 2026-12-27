@@ -29,6 +29,7 @@ await writeFile(resolve(fixture, 'resolved-tree.json'), tree);
 const audit = spawnSync('npm', ['audit', '--omit=dev', '--json'], { cwd: fixture, encoding: 'utf8' });
 await writeFile(resolve(fixture, 'audit.json'), audit.stdout);
 await writeFile(resolve(fixture, 'audit.stderr'), audit.stderr);
+await writeFile(resolve(fixture, 'audit-exit-code.txt'), `${audit.status ?? 'unavailable'}\n`);
 assert.equal(audit.status, 0, 'consumer dependency audit must succeed');
 execFileSync('npm', ['ci', '--ignore-scripts', '--no-audit', '--no-fund'], { cwd: fixture, stdio: 'inherit' });
 const installed = await realpath(resolve(fixture, 'node_modules/@bijux/ui-core'));
@@ -73,7 +74,12 @@ const script = [
   'npm --version > npm-version.txt',
   'npm install --ignore-scripts --no-audit --no-fund ./packs/core.tgz ./packs/cli.tgz',
   'npm ls --all --json > resolved-tree.json',
+  'set +e',
   'npm audit --omit=dev --json > audit.json',
+  'audit_status=$?',
+  'set -e',
+  'printf "%s\\n" "$audit_status" > audit-exit-code.txt',
+  'test "$audit_status" -eq 0',
   'npm ci --ignore-scripts --no-audit --no-fund',
   `node --input-type=module -e 'import { renderMarkdown } from "@bijux/ui-core"; if (!renderMarkdown("# Fixture").includes("Fixture")) process.exit(1)'`,
   'mkdir docs',
@@ -88,6 +94,7 @@ const container = spawnSync('docker', [
 ], { encoding: 'utf8', timeout: 300_000 });
 await writeFile(resolve(isolated, 'container.stdout'), container.stdout ?? '');
 await writeFile(resolve(isolated, 'container.stderr'), container.stderr ?? '');
+await writeFile(resolve(isolated, 'container-exit-code.txt'), `${container.status ?? 'unavailable'}\n`);
 assert.equal(container.status, 0, `isolated package qualification failed: ${container.error?.message ?? container.stderr}`);
 const isolatedAudit: unknown = JSON.parse(await readFile(resolve(isolated, 'audit.json'), 'utf8'));
 assert.ok(typeof isolatedAudit === 'object' && isolatedAudit !== null && 'metadata' in isolatedAudit);
