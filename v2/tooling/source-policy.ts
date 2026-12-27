@@ -1,7 +1,8 @@
 import { execFileSync } from 'node:child_process';
+import { realpathSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { extname, resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 
 const forbiddenExtensions = new Set([
   '.js', '.jsx', '.mjs', '.cjs', '.py', '.sh', '.bash', '.zsh', '.rb', '.pl', '.lua', '.go', '.rs', '.vue', '.astro',
@@ -30,7 +31,10 @@ async function main(): Promise<void> {
   if (failures.length) throw new Error(failures.join('\n'));
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+const entry = process.argv[1];
+const isMain = typeof import.meta.main === 'boolean' ? import.meta.main
+  : Boolean(entry && realpathSync(fileURLToPath(import.meta.url)) === realpathSync(entry));
+if (isMain) {
   main().catch((error: unknown) => {
     process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
     process.exitCode = 1;

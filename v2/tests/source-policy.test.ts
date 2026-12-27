@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { test } from 'node:test';
-import { mkdir, mkdtemp, readFile, readlink, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, readlink, symlink, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { sourceViolation } from '../tooling/source-policy.js';
 import { checkCoreOutput } from '../tooling/output-integrity.js';
@@ -28,6 +28,17 @@ test('keeps the MkDocs line separate from the TypeScript source policy', () => {
   assert.ok(sourceViolation('v2/.github/hidden.js', bytes('content')));
 });
 
+test('the compiled policy command rejects tracked forbidden source', async () => {
+  await mkdir('artifacts/source-policy-tests', { recursive: true });
+  const repository = await mkdtemp(resolve('artifacts/source-policy-tests/repository-'));
+  assert.equal(spawnSync('git', ['init', '--quiet', repository]).status, 0);
+  await writeFile(resolve(repository, 'forbidden.py'), 'print("not TypeScript")\n');
+  assert.equal(spawnSync('git', ['-C', repository, 'add', 'forbidden.py']).status, 0);
+  const command = spawnSync(process.execPath, [resolve('artifacts/build/tooling/source-policy.js')], { cwd: repository, encoding: 'utf8' });
+  assert.notEqual(command.status, 0);
+  assert.match(command.stderr, /forbidden first-party source extension/);
+});
+
 test('prepares repository artifacts without replacing an existing path', async () => {
   await mkdir('artifacts/source-policy-tests', { recursive: true });
   const parent = await mkdtemp(resolve('artifacts/source-policy-tests/artifacts-'));
@@ -44,6 +55,29 @@ test('prepares repository artifacts without replacing an existing path', async (
   const blocked = spawnSync(process.execPath, [script], { cwd: other, encoding: 'utf8' });
   assert.notEqual(blocked.status, 0);
   assert.equal(await readFile(resolve(other, 'artifacts'), 'utf8'), 'preserve');
+});
+
+test('rejects a linked repository artifact destination', async () => {
+  await mkdir('artifacts/source-policy-tests', { recursive: true });
+  const parent = await mkdtemp(resolve('artifacts/source-policy-tests/linked-'));
+  const project = resolve(parent, 'v2');
+  const external = resolve(parent, 'external');
+  await mkdir(project);
+  await mkdir(external);
+  await mkdir(resolve(parent, 'artifacts'));
+  await writeFile(resolve(external, 'preserve'), 'original');
+  await symlink(external, resolve(parent, 'artifacts/v2'));
+  const run = spawnSync(process.execPath, [resolve('tooling/prepare-artifacts.ts')], { cwd: project, encoding: 'utf8' });
+  assert.notEqual(run.status, 0);
+  assert.equal(await readFile(resolve(external, 'preserve'), 'utf8'), 'original');
+  await assert.rejects(readlink(resolve(project, 'artifacts')));
+
+  const another = await mkdtemp(resolve('artifacts/source-policy-tests/linked-root-'));
+  await mkdir(resolve(another, 'v2'));
+  await symlink(external, resolve(another, 'artifacts'));
+  const blocked = spawnSync(process.execPath, [resolve('tooling/prepare-artifacts.ts')], { cwd: resolve(another, 'v2'), encoding: 'utf8' });
+  assert.notEqual(blocked.status, 0);
+  assert.equal(await readFile(resolve(external, 'preserve'), 'utf8'), 'original');
 });
 
 test('detects stale core output without removing it', async () => {
