@@ -112,15 +112,17 @@ at `/` and `/preview/`; native `check` passed for all four builds, and
 MkDocs built with `--strict`. These minimal configurations do not reproduce
 the original Hub configuration or establish a published site.
 
-| Sample and base path | Native build | MkDocs build |
-| --- | ---: | ---: |
-| Full, root | 0.77 s | 1.41 s |
-| Full, nested | 0.48 s | 0.64 s |
-| Small, root | 0.25 s | 0.33 s |
-| Small, nested | 0.25 s | 0.34 s |
+| Sample and base path | Native build | MkDocs build | #70 adapter |
+| --- | ---: | ---: | --- |
+| Full, root | 0.77 s | 1.41 s | Refused unqualified diagrams |
+| Full, nested | 0.48 s | 0.64 s | Refused unqualified diagrams |
+| Small, root | 0.25 s | 0.33 s | Refused unqualified diagrams |
+| Small, nested | 0.25 s | 0.34 s | Refused unqualified diagrams |
 
-These are single elapsed runs with different runtime and caching conditions,
-not a performance ranking. For the full nested sample, native generated 39
+The adapter was exercised through its internal experimental interface on
+the same hashed source files; it did not produce a site in any of the four
+cases. The successful timings are single elapsed runs with different runtime
+and caching conditions, not a performance ranking. For the full nested sample, native generated 39
 files (11,936,414 bytes); MkDocs generated 79 files (10,277,266 bytes).
 Outputs include different assets and features. With external requests blocked,
 the minimal Material configuration attempted to fetch Google Fonts and a
@@ -132,6 +134,19 @@ native additionally produced its search and site-index pages, while MkDocs
 produced a 404 page. The small comparison shared three content HTML paths.
 Path equality alone does not establish navigation, search or redirect parity.
 
+The originally selected three Hub pages were also tested alone at both base
+paths. The updated native build refused a missing local page; MkDocs strict
+builds aborted with 40 missing-link warnings. The #70 adapter refused its
+unqualified diagrams. Those results do not establish a working three-page
+site; the required destinations and navigation need an explicit disposition.
+
+The native path avoids an additional framework installation, but its bounded
+admission rules, browser bundles, output verification and compatibility tests
+must be maintained as source needs evolve. Adopting Starlight would add a
+separate framework and dependency graph as well as the work of maintaining a
+safe adapter and independent qualification. MkDocs remains available through
+the maintained v1 line; existing consumers retain their pinned recovery path.
+
 As a scientific source control, the unchanged Pollenomics product-boundary
 page at revision `5d737153bc137dd51cb0a990bf7d483fdfe77e94` was copied
 alone into a minimal project. The native build refused its missing linked
@@ -141,6 +156,19 @@ scientific documentation when its dependencies are included.
 An additional native inspection of the pinned Pollenomics `docs/public` tree
 with a synthetic index reported unresolved inputs and document diagnostics;
 the strict build refused a CSV input. No full scientific-site build is claimed.
+
+For a complete single-page scientific documentation example, the unchanged
+`pollenomics-data/overview/source-selection-and-refresh.md` from the same
+revision was used as an isolated index. Its SHA-256 was
+`2a2e0a763bdaed8641f1476c4683e6974301db37ba6b2a441434c7c88fbd7212`
+in all comparison inputs. Native v2 built and checked it at both base paths;
+MkDocs built it with `--strict` at both. Selected statements about admission,
+refresh, uncertainty and denominators remained present in each output. In
+native local previews, its four diagrams rendered in Chromium, Firefox and
+WebKit at both paths, with checked labels present and no observed external
+requests. The #70 adapter refused the same page at both paths because its
+diagrams remain unqualified. This is a rendering observation, not verification
+of the scientific claims.
 
 ## Disposition of the draft
 
@@ -161,7 +189,7 @@ in the draft does not mean its behavior has been accepted or merged.
 | `tests/starlight.test.ts` | Preserve the test intentions for sanitization, route and rebuild controls; do not treat internal adapter tests as public integration. | [#74](https://github.com/bijux/bijux-ui/issues/74), [#75](https://github.com/bijux/bijux-ui/issues/75), [#81](https://github.com/bijux/bijux-ui/issues/81) |
 | `CHANGELOG.md` | The entry describes an unmerged experiment and is not a merged release record. | [#72](https://github.com/bijux/bijux-ui/issues/72) |
 
-Before a final engine decision, compare actual build, check and preview
+Before v2 is adopted by a site, compare actual build, check and preview
 behavior on appropriately admitted Hub and scientific inputs at root and
 nested paths. Record capability, licensing, performance, security and recovery
 evidence, including the limits of each comparison. Keep #70 open until the
