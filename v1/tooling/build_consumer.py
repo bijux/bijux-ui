@@ -71,7 +71,9 @@ def install_templates(custom: Path, overrides: Path) -> None:
 
 
 def git_environment(source: Path) -> dict[str, str]:
-    return {**os.environ, 'GIT_CONFIG_NOSYSTEM': '1', 'GIT_CONFIG_GLOBAL': '/dev/null',
+    environment = {key: value for key, value in os.environ.items() if not key.startswith('GIT_')}
+    return {**environment, 'GIT_CONFIG_NOSYSTEM': '1', 'GIT_CONFIG_GLOBAL': '/dev/null',
+            'GIT_NO_REPLACE_OBJECTS': '1', 'GIT_OPTIONAL_LOCKS': '0', 'GIT_TERMINAL_PROMPT': '0',
             'GIT_CONFIG_COUNT': '1', 'GIT_CONFIG_KEY_0': 'safe.directory',
             'GIT_CONFIG_VALUE_0': str(source)}
 

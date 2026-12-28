@@ -1,5 +1,6 @@
 """Keep per-build projection separate from read-only authored inputs."""
 import importlib.util
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -123,6 +124,13 @@ class ConsumerBuildTests(unittest.TestCase):
         git('add', 'index.md')
         git('-c', 'commit.gpgsign=false', 'commit', '-qm', 'first')
         before = MODULE.git_history(self.source)
+        other = self.root / 'other'
+        other.mkdir()
+        subprocess.run(['git', '-C', str(other), 'init', '-q'], check=True)
+        with patch.dict(os.environ, {'GIT_DIR': str(other / '.git'),
+                                     'GIT_WORK_TREE': str(other)}):
+            self.assertEqual(MODULE.git_history(self.source), before)
+            MODULE.copy_git_history(self.source, self.scratch / 'unredirected', before)
         project = self.scratch / 'project'
         MODULE.copy_git_history(self.source, project, before)
         self.assertEqual(MODULE.git_history(project), before)
