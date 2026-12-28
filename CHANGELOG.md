@@ -10,6 +10,7 @@ Repository changes are recorded by pull request, newest merge first.
 - Preserve normal 1,000-page builds and admitted media-size limits while rejecting changed reads and excess entry populations before publishing output.
 - Require valid UTF-8 for native manifests and CLI-rendered files; require explicit HTTPS authorities and unchanged URL paths.
 - Retain signature-check, concurrent-writer and deployment limitations and qualify the exact-limit diagram browser behavior separately in hosted checks.
+- Verify each generated page-index anchor in keyboard order rather than assuming a fixed unrelated fixture count.
 
 ### [#115](https://github.com/bijux/bijux-ui/pull/115) — rendered navigation and heading identities
 

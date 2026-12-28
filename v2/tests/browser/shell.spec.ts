@@ -204,7 +204,14 @@ test('the page index makes generated pages reachable by keyboard', async ({ page
   await expect(page.getByRole('link', { name: 'All pages' })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: 'All pages' })).toBeVisible();
-  for (let count = 0; count < 5; count += 1) await page.keyboard.press(tab);
+  const guidePosition = await page.getByRole('link', { name: 'Guide', exact: true }).evaluate((element) =>
+    [...document.querySelectorAll('a[href]')].indexOf(element));
+  expect(guidePosition).toBeGreaterThanOrEqual(0);
+  expect(guidePosition).toBeLessThan(20);
+  for (let index = 0; index <= guidePosition; index += 1) {
+    await page.keyboard.press(tab);
+    await expect(page.locator('a[href]').nth(index)).toBeFocused();
+  }
   await expect(page.getByRole('link', { name: 'Guide' })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: 'Section' })).toBeVisible();
