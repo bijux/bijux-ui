@@ -57,6 +57,18 @@ def install(source: Path, destination: Path) -> None:
     shutil.copyfile(source, destination)
 
 
+def install_templates(custom: Path, overrides: Path) -> None:
+    """Allow the authored extension and existing copies of the bundled shell."""
+    for name in inventory(custom):
+        if name == 'partials/site-head.html':
+            install(custom / name, overrides / name)
+            continue
+        bundled = overrides / name
+        if (bundled.is_symlink() or not bundled.is_file()
+                or bundled.read_bytes() != (custom / name).read_bytes()):
+            raise ValueError('authored template is not an identical bundled shell file: ' + name)
+
+
 def identity() -> dict:
     return {'interface': 'bijux-ui/mkdocs-image',
             'interface_sha256': hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
@@ -109,10 +121,7 @@ def build(source: Path, output: Path, scratch: Path, config: str = 'mkdocs.yml')
         custom = custom_dirs[0]
         if not custom.is_relative_to(project):
             raise ValueError('custom_dir must remain in the copied input')
-        for name in inventory(custom):
-            if name != 'partials/site-head.html':
-                raise ValueError('only the declared partials/site-head.html template override is supported')
-            install(custom / name, overrides / name)
+        install_templates(custom, overrides)
     theme = dict(configuration.theme)
     theme.pop('name', None)
     theme.pop('custom_dir', None)

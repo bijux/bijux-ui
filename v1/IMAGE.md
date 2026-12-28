@@ -47,8 +47,10 @@ The interface supports Material with the bundled UI partials, local styles,
 scripts, diagram vendor and generated Material runtime. It checks that the
 runtime matches the installed admitted Material bytes. Bundled asset collisions
 refuse. Authored extra CSS and scripts remain after required UI assets. The
-only supported template override is `partials/site-head.html` under the
-configuration's `theme.custom_dir`; other templates require separate review.
+only supported authored template override is `partials/site-head.html` under
+the configuration's `theme.custom_dir`. Existing consumer copies of bundled
+templates are also accepted when their bytes match the image; changed or
+unknown templates are refused.
 Remote font loading is disabled. Authored configuration and hooks
 remain trusted executable inputs; this interface does not sandbox them.
 

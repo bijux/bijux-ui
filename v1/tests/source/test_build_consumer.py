@@ -1,6 +1,7 @@
 """Keep per-build projection separate from read-only authored inputs."""
 import importlib.util
 from pathlib import Path
+import shutil
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -60,6 +61,54 @@ class ConsumerBuildTests(unittest.TestCase):
         (self.source / 'docs/alias.md').symlink_to(self.source / 'docs/index.md')
         with self.assertRaises(ValueError):
             MODULE.inventory(self.source, authored=True)
+
+    def test_existing_bundled_templates_are_accepted_only_when_byte_identical(self):
+        custom = self.source / 'overrides'
+        custom.mkdir()
+        target = self.root / 'bundled-overrides'
+        target.mkdir()
+        source = ROOT / 'shared/bijux-docs/partials'
+        for path in source.rglob('*.html'):
+            name = path.relative_to(source)
+            relative = name if name.as_posix() == 'main.html' else Path('partials') / name
+            for root in (custom, target):
+                destination = root / relative
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(path, destination)
+        before_custom = MODULE.inventory(custom)
+        before_target = MODULE.inventory(target)
+        MODULE.install_templates(custom, target)
+        self.assertEqual(MODULE.inventory(custom), before_custom)
+        self.assertEqual(MODULE.inventory(target), before_target)
+
+    def test_changed_unknown_or_aliased_templates_are_refused_without_replacement(self):
+        custom = self.source / 'overrides'
+        (custom / 'partials').mkdir(parents=True)
+        target = self.root / 'bundled-overrides'
+        (target / 'partials').mkdir(parents=True)
+        (target / 'partials/header.html').write_text('bundled header')
+        header = custom / 'partials/header.html'
+        header.write_text('different authored header')
+        with self.assertRaisesRegex(ValueError, 'bundled'):
+            MODULE.install_templates(custom, target)
+        self.assertEqual((target / 'partials/header.html').read_text(), 'bundled header')
+        header.unlink()
+        (custom / 'partials/unknown.html').write_text('unknown')
+        with self.assertRaisesRegex(ValueError, 'bundled'):
+            MODULE.install_templates(custom, target)
+        (custom / 'partials/unknown.html').unlink()
+        header.symlink_to(target / 'partials/header.html')
+        with self.assertRaises(ValueError):
+            MODULE.install_templates(custom, target)
+
+    def test_existing_site_head_override_remains_supported(self):
+        custom = self.source / 'overrides'
+        (custom / 'partials').mkdir(parents=True)
+        target = self.root / 'bundled-overrides'
+        target.mkdir()
+        (custom / 'partials/site-head.html').write_text('<meta name="consumer">')
+        MODULE.install_templates(custom, target)
+        self.assertEqual((target / 'partials/site-head.html').read_text(), '<meta name="consumer">')
 
     def test_receipt_refuses_changed_input_output_and_runtime_identity(self):
         output = self.root / 'output'

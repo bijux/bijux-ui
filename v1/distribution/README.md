@@ -59,8 +59,9 @@ docker run --rm --network none --read-only \
 The image owns the per-build overlay, Material assets and shell. Output must be
 absent or empty; existing sites are not replaced transactionally. Only
 `partials/site-head.html` is an admitted authored template override; CSS and
-script extensions remain supported. Other overrides require a reviewed interface
-change. Configuration and hooks are trusted executable input, not a sandbox.
+script extensions remain supported. Existing copies of bundled templates are
+accepted only when byte-identical; changed or unknown templates are refused.
+Configuration and hooks are trusted executable input, not a sandbox.
 The legacy `python -m mkdocs` entrypoint remains available separately.
 
 Copy the JSON receipt into the mounted output directory, then repeat with
