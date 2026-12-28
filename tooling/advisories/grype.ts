@@ -119,7 +119,7 @@ export async function scan(executable: string, input: string, output: string, so
   await mkdir(output, { recursive: true });
   const configuration = resolve(output, 'grype.yaml');
   await writeFile(configuration, 'ignore: []\nvex-documents: []\nonly-fixed: false\nonly-notfixed: false\ndb:\n  cache-dir: ' + JSON.stringify(resolve(root, 'artifacts/advisories/database')) + '\n  validate-by-hash-on-start: true\n  validate-age: true\n  max-allowed-built-age: 24h\n  require-update-check: true\n');
-  const environment = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('GRYPE_') && !['DOCKER_AUTH_CONFIG', 'REGISTRY_AUTH_FILE'].includes(key)));
+  const environment = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('GRYPE_') && !['DOCKER_AUTH_CONFIG', 'REGISTRY_AUTH_FILE', 'GH_TOKEN', 'GITHUB_TOKEN'].includes(key)));
   const result = spawnSync(executable, ['-c', configuration, input, '-o', 'json'], { env: environment, timeout: 180_000, maxBuffer: 64 * 1024 * 1024 });
   await writeFile(resolve(output, 'report.json'), result.stdout ?? ''); await writeFile(resolve(output, 'stderr.log'), result.stderr ?? '');
   await writeFile(resolve(output, 'invocation.json'), JSON.stringify({ source, input, executable_sha256: digest, status: result.status, signal: result.signal, observed_at: new Date().toISOString() }, null, 2) + '\n');

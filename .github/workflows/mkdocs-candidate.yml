@@ -1,0 +1,271 @@
+name: MkDocs candidate
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Stage a limited candidate or promote with reviewed recovery and eligible advisories
+        type: choice
+        options: [stage, promote]
+        default: stage
+        required: true
+      recovery_image:
+        description: Exact immutable image from the reviewed MkDocs release inventory (promotion only)
+        type: string
+        default: ''
+        required: false
+permissions: {}
+concurrency:
+  group: mkdocs-candidate
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.repository_id == '1494041149' && github.repository_owner_id == '222414480' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      image_id: ${{ steps.build.outputs.image_id }}
+      profile_sha: ${{ steps.build.outputs.profile_sha }}
+      archive_sha: ${{ steps.archive.outputs.archive_sha }}
+      advisory_sha: ${{ steps.archive.outputs.advisory_sha }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.13.18'
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.21.0'
+      - run: python -B -m v1.tooling.distribution.release admit
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: node tooling/engine-boundary.ts --line mkdocs
+      - run: python -B -m unittest discover -s v1/tests/source
+      - id: build
+        run: |
+          set -eu
+          profile_sha=$(sha256sum v1/distribution/runtime-profile.json | cut -d ' ' -f 1)
+          image="bijux-ui-mkdocs-candidate:${GITHUB_SHA}"
+          docker build --platform linux/amd64 --build-arg "VCS_REF=${GITHUB_SHA}" --build-arg "RUNTIME_PROFILE_SHA=$profile_sha" --tag "$image" v1
+          image_id=$(docker image inspect --format '{{.Id}}' "$image")
+          echo "image_id=$image_id" >> "$GITHUB_OUTPUT"
+          echo "profile_sha=$profile_sha" >> "$GITHUB_OUTPUT"
+          python -B -m v1.tooling.distribution.release runtime --image "$image" --image-id "$image_id"
+          python -B v1/tooling/verify_image.py "$image" --bundled
+      - run: node tooling/advisories/grype.ts preflight
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - id: scanner
+        uses: anchore/scan-action/download-grype@11983a512817154c80a9db660c1a184be7513ed6
+        with:
+          grype-version: v0.124.0
+          cache-db: 'false'
+      - id: qualified
+        env:
+          SCANNER: ${{ steps.scanner.outputs.cmd }}
+        run: |
+          set -eu
+          mkdir -p artifacts/advisories/qualified
+          scanner=$(node tooling/advisories/grype.ts qualify "$SCANNER" "$PWD/artifacts/advisories/qualified/native")
+          echo "path=$scanner" >> "$GITHUB_OUTPUT"
+      - env:
+          SCANNER: ${{ steps.qualified.outputs.path }}
+          IMAGE_ID: ${{ steps.build.outputs.image_id }}
+          GH_TOKEN: ${{ github.token }}
+        run: node tooling/advisories/mkdocs.ts "$SCANNER" "$IMAGE_ID" "$GITHUB_SHA" artifacts/mkdocs-candidate/advisories
+      - run: python -B -m v1.tooling.distribution.release admit
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - id: archive
+        run: |
+          set -eu
+          cp artifacts/mkdocs-candidate/advisories/receipt.json artifacts/mkdocs-candidate/advisory.json
+          docker save --output artifacts/mkdocs-candidate/image.tar "bijux-ui-mkdocs-candidate:${GITHUB_SHA}"
+          echo "archive_sha=$(sha256sum artifacts/mkdocs-candidate/image.tar | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+          echo "advisory_sha=$(sha256sum artifacts/mkdocs-candidate/advisory.json | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+          mkdir artifacts/mkdocs-candidate/advisory-bundle
+          cp artifacts/mkdocs-candidate/advisory.json artifacts/mkdocs-candidate/advisory-bundle/
+          cp -R artifacts/mkdocs-candidate/advisories artifacts/mkdocs-candidate/advisory-bundle/
+          cp artifacts/advisories/qualified/native/identity.json artifacts/mkdocs-candidate/advisory-bundle/scanner.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mkdocs-image-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifacts/mkdocs-candidate/image.tar
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: mkdocs-advisories-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifacts/mkdocs-candidate/advisory-bundle/
+          if-no-files-found: error
+          retention-days: 90
+  stage:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+      attestations: write
+      id-token: write
+    outputs:
+      digest: ${{ steps.stage.outputs.digest }}
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: mkdocs-image-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifacts/mkdocs-candidate
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: stage
+        env:
+          ARCHIVE_SHA: ${{ needs.build.outputs.archive_sha }}
+          IMAGE_ID: ${{ needs.build.outputs.image_id }}
+          PROFILE_SHA: ${{ needs.build.outputs.profile_sha }}
+        run: |
+          set -eu
+          echo "$ARCHIVE_SHA  artifacts/mkdocs-candidate/image.tar" | sha256sum --check
+          docker load --input artifacts/mkdocs-candidate/image.tar
+          local_image="bijux-ui-mkdocs-candidate:${GITHUB_SHA}"
+          test "$(docker image inspect --format '{{.Id}}' "$local_image")" = "$IMAGE_ID"
+          test "$(docker image inspect --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}' "$local_image")" = "$GITHUB_SHA"
+          test "$(docker image inspect --format '{{ index .Config.Labels "io.bijux.ui.runtime-profile.sha256" }}' "$local_image")" = "$PROFILE_SHA"
+          staging="ghcr.io/bijux/bijux-ui:mkdocs-staging-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          docker tag "$IMAGE_ID" "$staging"
+          docker push "$staging"
+          digest=$(docker buildx imagetools inspect "$staging" --format '{{json .Manifest}}' | jq -er '.digest | select(test("^sha256:[a-f0-9]{64}$"))')
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+      - uses: anchore/sbom-action@e22c389904149dbc22b58101806040fa8d37a610
+        with:
+          image: ghcr.io/bijux/bijux-ui@${{ steps.stage.outputs.digest }}
+          format: spdx-json
+          output-file: artifacts/mkdocs-candidate/sbom.spdx.json
+          syft-version: v1.57.2
+          registry-username: ${{ github.actor }}
+          registry-password: ${{ secrets.GITHUB_TOKEN }}
+          upload-release-assets: false
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
+        with:
+          subject-name: ghcr.io/bijux/bijux-ui
+          subject-digest: ${{ steps.stage.outputs.digest }}
+          push-to-registry: true
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
+        with:
+          subject-name: ghcr.io/bijux/bijux-ui
+          subject-digest: ${{ steps.stage.outputs.digest }}
+          sbom-path: artifacts/mkdocs-candidate/sbom.spdx.json
+          push-to-registry: true
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mkdocs-sbom-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifacts/mkdocs-candidate/sbom.spdx.json
+          if-no-files-found: error
+          retention-days: 90
+  verify:
+    needs: [build, stage]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      attestations: read
+      packages: read
+    outputs:
+      verify_sha: ${{ steps.receipts.outputs.verify_sha }}
+      recovery_sha: ${{ steps.receipts.outputs.recovery_sha }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.13.18'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: mkdocs-advisories-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifacts/mkdocs-candidate
+      - env:
+          IMAGE: ghcr.io/bijux/bijux-ui@${{ needs.stage.outputs.digest }}
+          IMAGE_ID: ${{ needs.build.outputs.image_id }}
+          ADVISORY_SHA: ${{ needs.build.outputs.advisory_sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          echo "$ADVISORY_SHA  artifacts/mkdocs-candidate/advisory.json" | sha256sum --check
+          python -B -m v1.tooling.distribution.release verify --image "$IMAGE" --image-id "$IMAGE_ID"
+      - if: inputs.operation == 'promote'
+        env:
+          RECOVERY_IMAGE: ${{ inputs.recovery_image }}
+          GH_TOKEN: ${{ github.token }}
+        run: python -B -m v1.tooling.distribution.release recovery --image "$RECOVERY_IMAGE"
+      - id: receipts
+        run: |
+          set -eu
+          echo "verify_sha=$(sha256sum artifacts/mkdocs-candidate/verify.json | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+          if test -f artifacts/mkdocs-candidate/recovery.json; then
+            echo "recovery_sha=$(sha256sum artifacts/mkdocs-candidate/recovery.json | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+          fi
+      - if: always()
+        run: |
+          if test -d artifacts/mkdocs-image-verification; then
+            cp -R artifacts/mkdocs-image-verification artifacts/mkdocs-candidate/consumer-evidence
+          fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: mkdocs-verification-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifacts/mkdocs-candidate/
+          if-no-files-found: error
+          retention-days: 90
+  promote:
+    if: inputs.operation == 'promote'
+    needs: [build, stage, verify]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+      packages: write
+      attestations: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.13.18'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: mkdocs-verification-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifacts/mkdocs-candidate
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - env:
+          IMAGE: ghcr.io/bijux/bijux-ui@${{ needs.stage.outputs.digest }}
+          EXPECTED_VERIFY_SHA256: ${{ needs.verify.outputs.verify_sha }}
+          EXPECTED_RECOVERY_SHA256: ${{ needs.verify.outputs.recovery_sha }}
+          EXPECTED_ADVISORY_SHA256: ${{ needs.build.outputs.advisory_sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: python -B -m v1.tooling.distribution.release promote --image "$IMAGE"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mkdocs-promotion-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifacts/mkdocs-candidate/promote.json
+          if-no-files-found: error
+          retention-days: 90
