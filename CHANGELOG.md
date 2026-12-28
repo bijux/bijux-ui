@@ -2,6 +2,13 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#111](https://github.com/bijux/bijux-ui/pull/111) — source-bound MkDocs candidates and advisory coverage
+
+- Define a manual MkDocs image producer, exact runtime/profile and source admission, checkout-free signing stage, anonymous image verification and guarded promotion with reviewed recovery.
+- Retain daily read-only image, base, complete npm lock and pinned Actions advisory evidence; unresolved findings or unavailable coverage hold promotion.
+- Bind build checks to the selected configuration and qualify the 39-package runtime in the native image gate.
+- Keep the initial release inventory empty and stage inspection-only; this source delivery does not claim published v1 support, production parity, demonstrated recovery or completed ownership transfer.
+
 ### [#103](https://github.com/bijux/bijux-ui/pull/103) — candidate manifest identity
 
 - Copy a verified single image manifest during promotion instead of wrapping it in a new index.
