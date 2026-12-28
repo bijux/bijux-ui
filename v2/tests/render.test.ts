@@ -1260,7 +1260,7 @@ test('rejects a modified stylesheet', async () => {
 test('rejects output outside artifacts and incomplete sites', async () => {
   const project = await fixture();
   await assert.rejects(buildSite(project, 'outside'));
-  await mkdir(resolve(project, 'artifacts/incomplete'));
+  await mkdir(resolve(project, 'artifacts/incomplete'), { recursive: true });
   await assert.rejects(checkSite(project, 'artifacts/incomplete'));
 });
 

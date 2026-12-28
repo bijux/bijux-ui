@@ -72,13 +72,14 @@ function withNavigation(html: string, output: string, tree: PlannedNavigation[])
   return html.replace('<main id="bijux-main-content"', `${navigation(output)}${renderNavigation(tree, output)}<main id="bijux-main-content"`);
 }
 
-async function destination(project: string, output: string): Promise<string> {
+async function destination(project: string, output: string, initialize = false): Promise<string> {
   const root = await realpath(project);
   const artifacts = resolve(root, 'artifacts');
-  await mkdir(artifacts, { recursive: true });
+  const target = resolve(root, output);
+  if (!contains(artifacts, target) || isReservedOutput(artifacts, target)) throw new Error('output must be inside the project artifacts directory');
+  if (initialize) await mkdir(artifacts, { recursive: true });
   const actualArtifacts = await realpath(artifacts);
   if (actualArtifacts !== artifacts) throw new Error('artifacts must not be a symlink');
-  const target = resolve(root, output);
   const parent = await realpath(dirname(target));
   if (!contains(artifacts, target) || isReservedOutput(artifacts, target) || parent !== dirname(target) || (parent !== artifacts && !contains(artifacts, parent))) {
     throw new Error('output must be inside the project artifacts directory');
@@ -202,7 +203,7 @@ async function inventory(root: string, prefix = ''): Promise<string[]> {
 
 /** Build a new site without replacing an existing output directory. */
 export async function buildSite(project: string, output: string): Promise<void> {
-  const target = await destination(project, output);
+  const target = await destination(project, output, true);
   const artifacts = resolve(await realpath(project), 'artifacts');
   const build = await beginBuild(artifacts, target);
   try {
