@@ -5,7 +5,7 @@ Repository changes are recorded by pull request, newest merge first.
 ### [#101](https://github.com/bijux/bijux-ui/pull/101) — MkDocs runtime candidate
 
 - Prepare a non-root local v1 image with hash-pinned Python requirements.
-- Exercise offline consumer builds and record release qualification limits.
+- Execute the inspected immutable image for offline consumer builds and record release qualification limits.
 
 ### [#100](https://github.com/bijux/bijux-ui/pull/100) — documentation consumer profiles
 

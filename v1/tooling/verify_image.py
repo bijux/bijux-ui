@@ -33,14 +33,14 @@ def main() -> int:
         output.mkdir(mode=0o777)
         output.chmod(0o777)
         run = subprocess.run(['docker', 'run', '--rm', '--network', 'none', '--read-only', '--tmpfs', '/tmp:rw,noexec,nosuid,nodev',
-            '-v', f'{source}:/workspace:ro', '-v', f'{output}:/output', args.image, 'build', '--strict', '--site-dir', '/output/site'], capture_output=True, text=True)
+            '-v', f'{source}:/workspace:ro', '-v', f'{output}:/output', image['Id'], 'build', '--strict', '--site-dir', '/output/site'], capture_output=True, text=True)
         (fixture / f'{name}.log').write_text(run.stdout + run.stderr, encoding='utf-8')
         if run.returncode != 0:
             raise RuntimeError(f'{name} build failed; inspect {fixture / (name + ".log")}')
         html = (output / 'site' / 'index.html').read_text(encoding='utf-8')
         if 'A local documentation page.' not in html or site_url not in html:
             raise RuntimeError(f'{name} output lacks the expected content or canonical URL')
-    print(json.dumps({'image': image['Id'], 'platform': f"{image['Os']}/{image['Architecture']}", 'user': image['Config']['User'], 'evidence': str(fixture)}))
+    print(json.dumps({'image': image['Id'], 'requested_image': args.image, 'platform': f"{image['Os']}/{image['Architecture']}", 'user': image['Config']['User'], 'evidence': str(fixture)}))
     return 0
 
 
