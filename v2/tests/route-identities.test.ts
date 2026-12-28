@@ -77,9 +77,9 @@ test('directory references require the same index document as the rendered desti
 });
 
 test('inspection and building share document path admission without publishing hidden inputs', async () => {
-  for (const [path, status] of [['guide.md', 'candidate'], ['nested/guide.md', 'candidate'],
+  for (const [path, status] of [['guide.md', 'candidate'], ['Guide.md', 'candidate'], ['nested/guide.md', 'candidate'],
     ['.hidden.md', 'hidden'], ['nested/.hidden.md', 'hidden'], ['guide.part.md', 'unsupported-path'],
-    ['nested.part/guide.md', 'unsupported-path']] as const) {
+    ['nested.part/guide.md', 'unsupported-path'], ['guide.MD', 'unsupported-path']] as const) {
     const project = await fixture();
     await mkdir(resolve(project, 'docs', path, '..'), { recursive: true });
     await writeFile(resolve(project, 'docs', path), '# Guide\n');
