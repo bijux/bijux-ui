@@ -13,6 +13,7 @@ test.beforeAll(async () => {
   await writeFile(resolve(project, 'bijux.toml'), '[docs]\nbase_path = "/preview/"\n');
   await mkdir(resolve(project, 'docs'));
   await mkdir(resolve(project, 'docs/guide'));
+  await mkdir(resolve(project, 'docs/budget'));
   await mkdir(resolve(project, 'docs/unsafe'));
   await mkdir(resolve(project, 'docs/notes'));
   await mkdir(resolve(project, 'docs/unverified'));
@@ -36,10 +37,12 @@ test.beforeAll(async () => {
   const wideSeparators = Array.from({ length: 24 }, () => '---').join(' | ');
   await appendFile(resolve(project, 'docs/notes/index.md'), `\n| ${wideCells} |\n| ${wideSeparators} |\n| ${wideCells} |\n`);
   await writeFile(resolve(project, 'docs/unverified/index.md'), '# Wrapped label\n\n```mermaid\nflowchart LR\nA["alpha  beta gamma delta epsilon zeta eta theta iota"] --> B\n```\n');
+  const budget = [...Array.from({ length: 249 }, () => 'A --> B --> C'), 'A --- B', 'C --> D'];
+  await writeFile(resolve(project, 'docs/budget/index.md'), '# Edge budget\n\n```mermaid\nflowchart LR\n' + budget.join('\n') + '\n```\n');
   await buildSite(project, 'artifacts/site');
   await checkSite(project, 'artifacts/site');
   const site = resolve(project, 'artifacts/site');
-  const routes = new Map([['/preview/', 'index.html'], ['/preview/guide/', 'guide/index.html'], ['/preview/unsafe/', 'unsafe/index.html'], ['/preview/notes/', 'notes/index.html'], ['/preview/unverified/', 'unverified/index.html'], ['/preview/site-index.html', 'site-index.html'], ['/preview/search.html', 'search.html'], ['/preview/search-index.json', 'search-index.json'], ['/preview/search-runtime.js', 'search-runtime.js'], ['/preview/theme.css', 'theme.css'], ['/preview/diagram-runtime.js', 'diagram-runtime.js'], ['/preview/code-copy-runtime.js', 'code-copy-runtime.js'], ['/preview/images/dot.png', 'images/dot.png'], ['/preview/images/demo.mp4', 'images/demo.mp4'], ['/preview/images/demo.vtt', 'images/demo.vtt']]);
+  const routes = new Map([['/preview/', 'index.html'], ['/preview/guide/', 'guide/index.html'], ['/preview/budget/', 'budget/index.html'], ['/preview/unsafe/', 'unsafe/index.html'], ['/preview/notes/', 'notes/index.html'], ['/preview/unverified/', 'unverified/index.html'], ['/preview/site-index.html', 'site-index.html'], ['/preview/search.html', 'search.html'], ['/preview/search-index.json', 'search-index.json'], ['/preview/search-runtime.js', 'search-runtime.js'], ['/preview/theme.css', 'theme.css'], ['/preview/diagram-runtime.js', 'diagram-runtime.js'], ['/preview/code-copy-runtime.js', 'code-copy-runtime.js'], ['/preview/images/dot.png', 'images/dot.png'], ['/preview/images/demo.mp4', 'images/demo.mp4'], ['/preview/images/demo.vtt', 'images/demo.vtt']]);
   server = createServer((request, response) => {
     const file = routes.get(request.url ?? '');
     if (!file) { response.writeHead(404).end(); return; }
@@ -68,6 +71,21 @@ test('keyboard users can skip to the main content', async ({ page }, testInfo) =
   await page.keyboard.press('Enter');
   await expect(page.locator('main')).toBeFocused();
   await expect(page.getByRole('heading', { name: 'Example' })).toBeVisible();
+});
+
+test('diagram runtime renders the exact shared edge limit and refuses an added undirected edge', async ({ page }) => {
+  await page.goto(`${pageUrl}budget/`);
+  await expect(page.locator('pre[data-bijux-diagram-status="rendered"]')).toHaveCount(1);
+  await expect(page.locator('figure.diagram-preview svg')).toHaveCount(1);
+  await page.route('**/preview/budget/', async (route) => {
+    const response = await route.fetch();
+    const html = await response.text();
+    expect(html.match(/<code class="language-mermaid">/g)).toHaveLength(1);
+    await route.fulfill({ response, body: html.replace('</code>', 'D --- A\n</code>') });
+  });
+  await page.reload();
+  await expect(page.locator('pre[data-bijux-diagram-status="rejected"]')).toHaveCount(1);
+  await expect(page.locator('figure.diagram-preview svg')).toHaveCount(0);
 });
 
 test('does not execute an authored framework expression in the browser', async ({ page }) => {
