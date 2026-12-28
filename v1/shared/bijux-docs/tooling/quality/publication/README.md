@@ -2,8 +2,8 @@
 
 `validate_site_routes.py` is the public command for checking an already built
 artifact. It selects the site root and production URL, then combines route and
-search qualification. Its command arguments, reports and refusal behavior
-remain stable.
+search qualification. Its command arguments and report schema remain stable; invalid inputs retain
+explicit refusal diagnostics.
 
 | Module | Responsibility |
 | --- | --- |
@@ -18,19 +18,33 @@ remain stable.
 | `search.py` | Validate the emitted index and worker against route and anchor ownership. |
 
 The route coordinator owns qualification order. Parsing modules collect evidence;
-URL resolution owns production and artifact boundaries; graph validators consume
+URL resolution compares scheme, hostname and effective port without granting
+credential-bearing URLs, then enforces production and artifact boundaries; graph validators consume
 those facts. Resource parsing does not grant remote or neighboring-site authority.
 Sitemap admission uses eligible canonical routes after redirect and noindex
-interpretation. Keep diagnostics in their original deterministic order, including
-source positions and recorded exception observations.
+interpretation. The supported sitemap is a namespaced `urlset` of direct `url`
+entries, each with one plain `loc`; foreign extension locations never supply or
+expand canonical membership. Robots exclusions require an exact case-insensitive
+`noindex` token separated by commas or whitespace; missing attribute values do
+not abort document parsing or silently exclude a route. Keep diagnostics in their original deterministic order, including
+source positions and recorded exception observations. The `search_entries` counter
+includes only structurally valid rows with owned HTML destinations and existing
+anchors. Incomplete corpus diagnostics retain observed row counts. Per-document
+configuration and worker checks continue when another input is malformed; a
+partial count cannot make a failed search scope pass.
 
 These checks inspect a local generated artifact. They do not fetch external sites,
 run a browser, publish a site or certify live delivery. Missing, malformed and
 private destinations remain refusals. An authored development-link exception
 cannot authorize an automatic redirect or active resource.
 
-The existing `tests/test_public_site_routes.py` suite exercises deliberately
-broken artifacts through the public qualification entrypoint. The owning
-`tests/test_docs_site_verification.py` suite exercises command and generated
-output behavior. Use those checks for changes to these boundaries; rendering and
-browser qualification belong to the affected website candidate.
+Redirect cycles retain actual edge order and the closing hop. Their start is
+normalized to the smallest route for reproducible diagnostics; cycle membership
+is never alphabetically reordered into nonexistent edges. Shared tails do not
+repeat a cycle.
+
+The owning `v1/tests/source/artifact_validation` suite exercises deliberately
+broken artifacts through this public qualification entrypoint. It is included
+in the repository's source-unit discovery. Image and consumer-build checks live
+alongside it under `v1/tests/source`; rendering and browser qualification belong
+to the affected website candidate.

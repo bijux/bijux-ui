@@ -54,13 +54,15 @@ def redirect_cycles(site: Path, edges: dict[Path, Path]) -> list[str]:
     """Traverse each built refresh edge once, including self and joined cycles."""
     errors = []
     finished = set()
-    for source in edges:
+    for source in sorted(edges, key=lambda path: path.relative_to(site).as_posix()):
         pending = {}
         current = source
         while current in edges and current not in finished:
             if current in pending:
-                cycle = list(pending)[pending[current]:]
-                errors.append('redirect refresh cycle: '+', '.join(sorted(p.relative_to(site).as_posix() for p in cycle)))
+                cycle = [path.relative_to(site).as_posix() for path in list(pending)[pending[current]:]]
+                start = cycle.index(min(cycle))
+                ordered = cycle[start:]+cycle[:start]
+                errors.append('redirect refresh cycle: '+' -> '.join([*ordered, ordered[0]]))
                 break
             pending[current] = len(pending)
             current = edges[current]

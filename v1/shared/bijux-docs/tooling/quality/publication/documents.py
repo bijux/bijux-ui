@@ -125,7 +125,8 @@ class Document(HTMLParser):
             except ValueError as exc:
                 self.responsive_errors.append(f'invalid responsive asset candidates ({attribute}): {exc}')
         if tag == 'meta':
-            self.noindex |= values.get('name','').lower() == 'robots' and 'noindex' in values.get('content','').lower()
+            directives = re.split(r'[\s,]+', (values.get('content') or '').lower())
+            self.noindex |= (values.get('name') or '').lower() == 'robots' and 'noindex' in directives
             if any(key == 'http-equiv' and (value or '').strip().lower() == 'refresh' for key,value in attrs):
                 self.redirect = True
                 # Ambiguous duplicate attributes cannot select browser authority.

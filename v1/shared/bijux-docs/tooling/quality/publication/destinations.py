@@ -16,7 +16,13 @@ def route_url(site_url: str, relative: str) -> str:
 def resolve(site: Path, site_url: str, current: str, value: str) -> tuple[Path | None, str]:
     url = urlsplit(urljoin(current, value))
     base = urlsplit(site_url)
-    if url.scheme not in {'http','https'} or url.netloc != base.netloc:
+    if (url.scheme not in {'http','https'} or base.scheme not in {'http','https'}
+            or not url.hostname or not base.hostname
+            or any(value is not None for value in (url.username, url.password, base.username, base.password))):
+        return None, ''
+    origin = lambda value: (value.scheme, value.hostname,
+        value.port if value.port is not None else (443 if value.scheme == 'https' else 80))
+    if origin(url) != origin(base):
         return None, ''
     if not url.path.startswith(base.path):
         return None, ''

@@ -2,6 +2,14 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#120](https://github.com/bijux/bijux-ui/pull/120) — built-artifact publication boundaries
+
+- Bind canonical routes to direct namespaced sitemap entries while retaining actual generated XML/gzip compatibility and excluding extension locations from canonical membership.
+- Compare complete search/worker origins, preserve authored-link exceptions and refuse credentials or cross-origin destinations.
+- Keep per-document search diagnostics after malformed inputs and count qualified rows separately from incomplete corpus coverage.
+- Parse exact noindex tokens without failing on valueless attributes; report redirect cycles in actual traversal order with stable starts and closing hops.
+- Retain real generated-site and source/runtime fixture evidence; these checks do not publish a site or establish eligible-release or live-delivery certification.
+
 ### [#119](https://github.com/bijux/bijux-ui/pull/119) — usable video label text
 
 - Resolve video label references to nonempty static text alternatives while retaining multi-ID names, explicit labels and directly referenced hidden text.
