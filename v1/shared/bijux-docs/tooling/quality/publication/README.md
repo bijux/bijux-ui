@@ -21,7 +21,9 @@ The route coordinator owns qualification order. Parsing modules collect evidence
 URL resolution owns production and artifact boundaries; graph validators consume
 those facts. Resource parsing does not grant remote or neighboring-site authority.
 Sitemap admission uses eligible canonical routes after redirect and noindex
-interpretation. Keep diagnostics in their original deterministic order, including
+interpretation. The supported sitemap is a namespaced `urlset` of direct `url`
+entries, each with one plain `loc`; foreign extension locations never supply or
+expand canonical membership. Keep diagnostics in their original deterministic order, including
 source positions and recorded exception observations.
 
 These checks inspect a local generated artifact. They do not fetch external sites,

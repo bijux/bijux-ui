@@ -4,6 +4,26 @@ from pathlib import Path
 import xml.etree.ElementTree as ET
 
 
+NAMESPACE = 'http://www.sitemaps.org/schemas/sitemap/0.9'
+
+
+def locations(root: ET.Element) -> list[str]:
+    """Only direct sitemap URL locations can establish canonical membership."""
+    tag = lambda name: '{'+NAMESPACE+'}'+name
+    if root.tag != tag('urlset') or any(entry.tag != tag('url') for entry in root):
+        raise ValueError('expected a namespaced urlset containing URL entries')
+    urls = []
+    for entry in root:
+        primary = entry.findall(tag('loc'))
+        if len(primary) != 1 or len(primary[0]) or not (primary[0].text or '').strip():
+            raise ValueError('each URL entry requires one plain nonempty sitemap location')
+        if any(field.tag.startswith('{'+NAMESPACE+'}') and field.tag not in {
+                tag('loc'), tag('lastmod'), tag('changefreq'), tag('priority')} for field in entry):
+            raise ValueError('unsupported sitemap URL field')
+        urls.append(primary[0].text.strip())
+    return urls
+
+
 def validate_sitemaps(site: Path, canonical_routes: set[str]) -> list[str]:
     errors = []
     sitemap = site/'sitemap.xml'
@@ -11,7 +31,7 @@ def validate_sitemaps(site: Path, canonical_routes: set[str]) -> list[str]:
         errors.append('Selected artifact is missing sitemap.xml')
     else:
         try:
-            urls = [node.text or '' for node in ET.parse(sitemap).iter() if node.tag.rsplit('}',1)[-1] == 'loc']
+            urls = locations(ET.parse(sitemap).getroot())
             if len(urls) != len(set(urls)):
                 errors.append('sitemap.xml: duplicate route entries')
             unknown = set(urls)-canonical_routes
@@ -22,6 +42,8 @@ def validate_sitemaps(site: Path, canonical_routes: set[str]) -> list[str]:
                 errors.append('sitemap.xml: missing eligible canonical routes: '+', '.join(sorted(missing)))
         except ET.ParseError:
             errors.append('sitemap.xml: invalid XML')
+        except ValueError as exc:
+            errors.append('sitemap.xml: invalid structure: '+str(exc))
     compressed = site/'sitemap.xml.gz'
     if compressed.exists():
         import gzip
