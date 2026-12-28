@@ -15,9 +15,24 @@ BASE = 'python:3.11-slim@sha256:460ebf263e489b10d56154d7e3f4380623a3dbbb28c1c71d
 SCOPES = ['python-runtime', 'reader-lock', 'diagram-lock', 'python-base', 'runtime-image', 'actions']
 
 
+def document(path: Path) -> tuple[dict, bytes]:
+    require(path.is_file() and not any(part.is_symlink() for part in [path, *path.parents]),
+            'release policy requires a regular physical file')
+    data = path.read_bytes()
+    require(len(data) <= 1024 * 1024, 'release policy exceeds its byte limit')
+    def unique(pairs):
+        value = {}
+        for key, item in pairs:
+            require(key not in value, 'release policy contains a duplicate field')
+            value[key] = item
+        return value
+    value = json.loads(data, object_pairs_hook=unique)
+    require(isinstance(value, dict), 'release policy is not an object')
+    return value, data
+
+
 def profile() -> tuple[dict, str]:
-    data = (ROOT / 'distribution/runtime-profile.json').read_bytes()
-    value = json.loads(data)
+    value, data = document(ROOT / 'distribution/runtime-profile.json')
     require(isinstance(value, dict) and set(value) == {'schema', 'line', 'qualification', 'repository',
             'interface', 'runtime', 'base_image', 'release_platforms', 'local_observed_platforms',
             'historical_production_profile_compatibility', 'advisory_freshness_seconds', 'required_advisory_scopes', 'base_packages'},
@@ -61,7 +76,7 @@ def image(value: dict, source: str, profile_sha256: str) -> str:
 def not_revoked(reference: str, source: str) -> None:
     require(reference.startswith(IMAGE + '@') and bool(DIGEST.fullmatch(reference.removeprefix(IMAGE + '@')))
             and bool(REVISION.fullmatch(source)), 'revocation identity is invalid')
-    value = json.loads((ROOT / 'distribution/revocations.json').read_text())
+    value, _ = document(ROOT / 'distribution/revocations.json')
     require(isinstance(value, dict) and set(value) == {'schema', 'line', 'images'}
             and type(value['schema']) is int and value['schema'] == 1 and value['line'] == 'mkdocs'
             and isinstance(value['images'], list), 'revocation inventory is unavailable')
