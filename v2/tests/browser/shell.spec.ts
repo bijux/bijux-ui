@@ -282,7 +282,7 @@ test('search finds local pages and supports keyboard navigation', async ({ page 
   await expect(page.getByRole('status')).toHaveText('Use at most 10 search terms.');
 });
 
-test('search validates result paths, renders titles as text and caps displayed results', async ({ page }) => {
+test('search validates result paths, renders titles as text and batches displayed results', async ({ page }) => {
   await page.route('**/search-index.json', (route) => route.fulfill({ json: [{ title: 'Bad', href: 'https://example.invalid/', text: 'test' }] }));
   await page.goto(`${pageUrl}search.html`);
   await expect(page.getByRole('status')).toHaveText('Search is unavailable. Use the all-pages index instead.');
@@ -296,7 +296,7 @@ test('search validates result paths, renders titles as text and caps displayed r
   await page.route('**/search-index.json', (route) => route.fulfill({ json: Array.from({ length: 21 }, (_, index) => ({ title: `Page ${index}`, href: 'guide/', text: 'test' })) }));
   await page.reload();
   await page.getByRole('searchbox', { name: 'Search the site' }).fill('test');
-  await expect(page.getByRole('status')).toHaveText('21 results; showing the first 20.');
+  await expect(page.getByRole('status')).toHaveText('21 results; showing 20.');
   await expect(page.locator('#site-search-results li')).toHaveCount(20);
 });
 

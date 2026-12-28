@@ -135,7 +135,7 @@ async function prepare(project: string): Promise<{ files: Map<string, string | B
   const index = page(compileSiteDocument('---\ntitle: All pages\nlanguage: en\n---\n# All pages\n'), settings, 'theme.css', [])
     .replace('</main>', () => `<ul>${entries}</ul></main>`);
   const search = page(compileSiteDocument('---\ntitle: Search\nlanguage: en\n---\n# Search\n'), settings, 'theme.css', [browserScript('search', browserBundles.search.file)])
-    .replace('</main>', '<p>Search requires JavaScript. Use the all-pages index instead if scripts are unavailable.</p><form id="site-search-form" role="search"><label for="site-search-query">Search the site</label> <input id="site-search-query" type="search" maxlength="100"></form><p id="site-search-status" role="status">Enter words to search the site.</p><ol id="site-search-results"></ol></main>');
+    .replace('</main>', '<p>Search requires JavaScript. Use the all-pages index instead if scripts are unavailable.</p><form id="site-search-form" role="search"><label for="site-search-query">Search the site</label> <input id="site-search-query" type="search" maxlength="100"></form><p id="site-search-status" role="status">Enter words to search the site.</p><ol id="site-search-results"></ol><button id="site-search-more" type="button" aria-controls="site-search-results" hidden>Show more results</button></main>');
   const labels = new Map(pages.map((item) => [item.source, item.label]));
   const languages = new Map(pages.map((item) => [item.source, item.language]));
   const texts = new Map(pages.map((item) => [item.source, item.text]));
