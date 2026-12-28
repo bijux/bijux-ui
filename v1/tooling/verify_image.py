@@ -46,8 +46,8 @@ def main() -> int:
         command = ['docker', 'run', '--rm', '--network', 'none', '--read-only', '--tmpfs', '/tmp:rw,noexec,nosuid,nodev',
                    '-v', f'{source}:/workspace:ro', '-v', f'{output}:/output']
         if args.bundled:
-            scratch = fixture / f'{name}-scratch'
-            scratch.mkdir(mode=0o777)
+            scratch = repository / 'artifacts/mkdocs-image-scratch' / fixture.name / f'{name}-scratch'
+            scratch.mkdir(parents=True, mode=0o777)
             scratch.chmod(0o777)
             command += ['-v', f'{scratch}:/scratch', '--entrypoint', 'python', image['Id'], '/opt/bijux-ui/build_consumer.py',
                         '--input', '/workspace', '--output', '/output/site', '--scratch', '/scratch']

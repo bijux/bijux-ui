@@ -2,6 +2,11 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#112](https://github.com/bijux/bijux-ui/pull/112) — private scratch and retained consumer evidence
+
+- Keep image-owned private working directories outside the durable verification evidence tree so transport preserves inputs, output bytes, receipts and all case logs without traversing private intermediates.
+- Preserve non-root execution, private directory permissions and every fresh/stale assertion; retain the earlier signed inspection and its failed evidence-copy disposition.
+
 ### [#111](https://github.com/bijux/bijux-ui/pull/111) — source-bound MkDocs candidates and advisory coverage
 
 - Define a manual MkDocs image producer, exact runtime/profile and source admission, checkout-free signing stage, anonymous image verification and guarded promotion with reviewed recovery.
