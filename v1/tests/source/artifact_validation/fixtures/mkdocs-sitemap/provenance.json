@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "generator": "bijux-ui/mkdocs-image@1",
+  "image_reference": "ghcr.io/bijux/bijux-ui@sha256:a977c99a79191b6f1d4bfe1c92bbbaaae4031f572d9282ae6a26fffa2f7ad7cc",
+  "executed_image_id": "sha256:a977c99a79191b6f1d4bfe1c92bbbaaae4031f572d9282ae6a26fffa2f7ad7cc",
+  "image_source": "0b0b564f0c9954978938acd7e6c803f875aa5e1c",
+  "profile_sha256": "d4941e9c55a69e7801ac8a22511d4025e82b3d602fd8dc602384132e479c3a4f",
+  "platform": {
+    "machine": "x86_64",
+    "system": "Linux"
+  },
+  "execution": "AMD64 image on MacARM emulation",
+  "python": "3.11.18",
+  "packages": {
+    "mkdocs": "1.6.1",
+    "mkdocs-material": "9.7.7",
+    "pymdown-extensions": "11.0.1"
+  },
+  "inputs": {
+    "mkdocs.yml": "site_name: Publication fixture\nsite_url: https://docs.example.org/product/\ntheme:\n  name: material\n  font: false\nplugins:\n  - search\n",
+    "docs/index.md": "# Publication fixture\n\n[Guide](guide.md)\n",
+    "docs/guide.md": "# Guide\n\n## Evidence\n\nActual generated search and sitemap content.\n"
+  },
+  "input_sha256": {
+    "docs/guide.md": "ffa71921c33bd2bb71b376c5a22a75381a7688ae6b64a4166e5df47cfc3b973c",
+    "docs/index.md": "b3e5964d7d1cf099fb09854ae45c84c7961028d624bbbf7e28b1a18375fcb706",
+    "mkdocs.yml": "82b42ce36eba750caac4705363d6d4ea04fd58c4adecfcf4e2100a6ceb564a68"
+  },
+  "files": {
+    "sitemap.xml": "209c52ffe315a9c1cc22190a9b559792f1ace534e07c5adc67a65e90a2248814",
+    "sitemap.xml.gz": "9eec3761e8061938f6a7417b26e18ac1e1b2b0d49c6f24f85af904b4c284b6b2"
+  },
+  "scope": "source-owned generated sitemap fixture; source image is an advisory-held inspection candidate, not an eligible release or deployment"
+}
