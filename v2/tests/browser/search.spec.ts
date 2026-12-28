@@ -96,3 +96,33 @@ test('canonical Unicode spellings match in either direction while preserving dis
     await expect(page.locator('#site-search-status')).toHaveText('1 result.');
   });
 });
+
+test('repeated queries do not lowercase the full corpus again', async ({ page }) => {
+  const project = await searchConsumer(3);
+  for (let number = 1; number <= 3; number++) {
+    await writeFile(resolve(project, `docs/record-0${number}.md`),
+      `# Record 0${number}\n\nneedle token ${'fixed corpus '.repeat(2_000)}\n`);
+  }
+  await page.addInitScript(() => {
+    const observed = window as typeof window & { searchCorpusLowercases: number };
+    observed.searchCorpusLowercases = 0;
+    const lowercase = String.prototype.toLowerCase;
+    String.prototype.toLowerCase = function (this: string): string {
+      if (this.length > 20_000) observed.searchCorpusLowercases++;
+      return lowercase.call(this);
+    };
+  });
+  await search(project, async (address) => {
+    await page.goto(address+'search.html');
+    const input = page.locator('#site-search-query');
+    const counter = (): Promise<number> => page.evaluate(() =>
+      (window as typeof window & { searchCorpusLowercases: number }).searchCorpusLowercases);
+    await input.fill('needle');
+    await expect(page.locator('#site-search-results a')).toHaveText(['Record 01', 'Record 02', 'Record 03']);
+    const prepared = await counter();
+    expect(prepared).toBeGreaterThan(0);
+    for (const query of ['needle token', 'absentword', 'RECORD 03', 'needle']) await input.fill(query);
+    await expect(page.locator('#site-search-results a')).toHaveText(['Record 01', 'Record 02', 'Record 03']);
+    expect(await counter()).toBe(prepared);
+  });
+});
