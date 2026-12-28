@@ -6,6 +6,7 @@ import argparse
 import hashlib
 import importlib.metadata
 import json
+import os
 from pathlib import Path
 import platform
 import shutil
@@ -69,6 +70,37 @@ def install_templates(custom: Path, overrides: Path) -> None:
             raise ValueError('authored template is not an identical bundled shell file: ' + name)
 
 
+def git_environment(source: Path) -> dict[str, str]:
+    return {**os.environ, 'GIT_CONFIG_NOSYSTEM': '1', 'GIT_CONFIG_GLOBAL': '/dev/null',
+            'GIT_CONFIG_COUNT': '1', 'GIT_CONFIG_KEY_0': 'safe.directory',
+            'GIT_CONFIG_VALUE_0': str(source)}
+
+
+def git_history(source: Path) -> dict | None:
+    gitdir = source / '.git'
+    if gitdir.is_symlink():
+        raise ValueError('Git-backed input requires a physical .git directory')
+    if not gitdir.exists():
+        return None
+    if not gitdir.is_dir():
+        raise ValueError('Git-backed input requires a physical .git directory')
+    def git(*args: str) -> str:
+        return subprocess.run(['git', '-C', str(source), *args], check=True,
+                              capture_output=True, text=True, env=git_environment(source)).stdout.strip()
+    head = git('rev-parse', 'HEAD')
+    history = git('rev-list', '--topo-order', 'HEAD')
+    return {'head': head, 'history_sha256': hashlib.sha256(history.encode()).hexdigest(),
+            'shallow': git('rev-parse', '--is-shallow-repository') == 'true'}
+
+
+def copy_git_history(source: Path, project: Path, history: dict) -> None:
+    subprocess.run(['git', 'clone', '--no-local', '--no-checkout', '--single-branch',
+                    '--', str(source), str(project)], check=True, capture_output=True,
+                   env=git_environment(source))
+    if git_history(project) != history:
+        raise ValueError('copied Git history differs from input')
+
+
 def identity() -> dict:
     return {'interface': 'bijux-ui/mkdocs-image',
             'interface_sha256': hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
@@ -86,6 +118,7 @@ def build(source: Path, output: Path, scratch: Path, config: str = 'mkdocs.yml')
     if relative.is_absolute() or '..' in relative.parts or relative.as_posix() != config:
         raise ValueError('config must be a canonical relative input path')
     original = inventory(source, authored=True)
+    history = git_history(source)
     if config not in original:
         raise ValueError('configuration is missing from the input inventory')
     bundle = inventory(BUNDLE)
@@ -93,6 +126,8 @@ def build(source: Path, output: Path, scratch: Path, config: str = 'mkdocs.yml')
                     '--shared-root', str(BUNDLE), '--check'], check=True, capture_output=True)
     work = Path(tempfile.mkdtemp(prefix='mkdocs-consumer-', dir=scratch))
     project = work / 'project'
+    if history is not None:
+        copy_git_history(source, project, history)
     for name in original:
         target = project / name
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -146,9 +181,9 @@ def build(source: Path, output: Path, scratch: Path, config: str = 'mkdocs.yml')
     configuration.site_dir = str(output)
     configuration.exclude_docs = (configuration.exclude_docs or PathSpec([])) + PathSpec.from_lines('gitwildmatch', ['/overrides/', '/hooks/'])
     render(configuration, dirty=False)
-    if original != inventory(source, authored=True) or bundle != inventory(BUNDLE):
+    if original != inventory(source, authored=True) or history != git_history(source) or bundle != inventory(BUNDLE):
         raise ValueError('input or bundled source changed during rendering')
-    return {'schema': 1, 'line': 'mkdocs', 'configuration': config, 'input': original, 'bundle': bundle,
+    return {'schema': 1, 'line': 'mkdocs', 'configuration': config, 'input': original, 'git_history': history, 'bundle': bundle,
             'output': inventory(output), **identity(),
             'scratch': str(work), 'release_qualification': False}
 
@@ -158,6 +193,7 @@ def check(source: Path, output: Path, receipt: dict, config: str = 'mkdocs.yml')
             or receipt.get('configuration') != config
             or any(receipt.get(key) != value for key, value in identity().items())
             or receipt.get('input') != inventory(source, authored=True)
+            or receipt.get('git_history') != git_history(source)
             or receipt.get('bundle') != inventory(BUNDLE)
             or receipt.get('output') != inventory(output)):
         raise ValueError('input, bundled assets or output differ from the build receipt')

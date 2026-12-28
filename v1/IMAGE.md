@@ -42,6 +42,12 @@ are excluded. Other input symlinks and nonregular files refuse. The complete
 input inventory is copied into newly allocated per-build scratch; the consumer
 tree and any Std source pin remain unchanged. The output must be absent or
 empty. A failed build is not a transactional replacement of an existing site.
+When the input contains a physical `.git` directory, the build also copies its
+reachable history into scratch for revision-date plugins. Use a full checkout
+when complete page history matters; a shallow checkout supplies only its
+available history. Linked worktrees with a `.git` file are not supported as
+container inputs; provide a physical checkout instead. Inputs without Git
+history remain supported.
 
 The interface supports Material with the bundled UI partials, local styles,
 scripts, diagram vendor and generated Material runtime. It checks that the
@@ -56,7 +62,9 @@ remain trusted executable inputs; this interface does not sandbox them.
 
 Standard output is a JSON receipt with complete input, bundle and output
 SHA-256 maps, interface version and hash, source revision supplied at image
-build, notices, observed runtime, platform and packages. Pair it with external
+build, notices, observed runtime, platform and packages. Git-backed receipts
+also bind the input HEAD, reachable history and shallow state. The check detects
+changes in this history as well as file changes. Pair the receipt with external
 immutable-image inspection and release provenance; the receipt cannot establish
 those facts itself. A local build without `VCS_REF` reports an unavailable
 source revision. `--check /output/receipt.json`, with the same input/output/

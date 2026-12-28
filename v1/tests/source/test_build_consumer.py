@@ -2,6 +2,7 @@
 import importlib.util
 from pathlib import Path
 import shutil
+import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -109,6 +110,32 @@ class ConsumerBuildTests(unittest.TestCase):
         (custom / 'partials/site-head.html').write_text('<meta name="consumer">')
         MODULE.install_templates(custom, target)
         self.assertEqual((target / 'partials/site-head.html').read_text(), '<meta name="consumer">')
+
+    def test_git_history_is_copied_without_mutating_input_and_detects_changes(self):
+        def git(*args):
+            return subprocess.run(['git', '-C', str(self.source), *args], check=True,
+                                  capture_output=True, text=True).stdout.strip()
+        self.assertIsNone(MODULE.git_history(self.source))
+        git('init', '-q')
+        git('config', 'user.name', 'Test')
+        git('config', 'user.email', 'test@example.invalid')
+        (self.source / 'index.md').write_text('first')
+        git('add', 'index.md')
+        git('-c', 'commit.gpgsign=false', 'commit', '-qm', 'first')
+        before = MODULE.git_history(self.source)
+        project = self.scratch / 'project'
+        MODULE.copy_git_history(self.source, project, before)
+        self.assertEqual(MODULE.git_history(project), before)
+        self.assertEqual(git('status', '--porcelain'), '')
+        (self.source / 'index.md').write_text('second')
+        git('add', 'index.md')
+        git('-c', 'commit.gpgsign=false', 'commit', '-qm', 'second')
+        self.assertNotEqual(MODULE.git_history(self.source), before)
+
+    def test_git_history_rejects_linked_git_directory(self):
+        (self.source / '.git').symlink_to(self.root / 'other', target_is_directory=True)
+        with self.assertRaisesRegex(ValueError, 'physical'):
+            MODULE.git_history(self.source)
 
     def test_receipt_refuses_changed_input_output_and_runtime_identity(self):
         output = self.root / 'output'
