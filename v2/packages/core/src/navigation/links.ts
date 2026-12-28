@@ -19,15 +19,40 @@ export interface ResolvedLinkPage extends LinkPage { resolvedReferences: Resolve
 
 type Element = DefaultTreeAdapterTypes.Element;
 
+const attribute = (element: Element, name: string): string | undefined => element.attrs.find((item) => item.name === name)?.value;
+
+function ariaHidden(element: Element): boolean {
+  let node: DefaultTreeAdapterTypes.Node | null = element;
+  while (node) {
+    if ('attrs' in node && attribute(node, 'aria-hidden')?.toLowerCase() === 'true') return true;
+    node = 'parentNode' in node ? node.parentNode : null;
+  }
+  return false;
+}
+
+/** Guard static text alternatives; the browser remains the accessibility-name authority. */
+function staticLabelText(node: DefaultTreeAdapterTypes.Node, includeHidden: boolean): string {
+  if ('value' in node && node.nodeName === '#text') return node.value;
+  if ('attrs' in node) {
+    if (!includeHidden && attribute(node, 'aria-hidden')?.toLowerCase() === 'true') return '';
+    const explicit = attribute(node, 'aria-label');
+    if (explicit?.trim()) return explicit;
+    if (node.tagName === 'img') return attribute(node, 'alt') ?? '';
+    if (node.tagName === 'br') return ' ';
+  }
+  const text = 'childNodes' in node ? node.childNodes.map((child) => staticLabelText(child, includeHidden)).join('') : '';
+  return text.trim() || ('attrs' in node ? attribute(node, 'title') ?? '' : '');
+}
+
 /** Resolve and validate local links against the complete generated page inventory. */
 export function resolveSiteLinks(pages: LinkPage[], imagePaths: string[], videoPaths: string[], captionPaths: string[], basePath: string): ResolvedLinkPage[] {
   const images = new Set(imagePaths);
   const videos = new Set(videoPaths);
   const captions = new Set(captionPaths);
-  const documents = new Map<string, { page: LinkPage; tree: DefaultTreeAdapterTypes.Document; ids: Set<string>; links: Element[]; images: Element[]; media: Element[]; labelled: Element[]; contentElements: Set<Element>; references: ResolvedReference[] }>();
+  const documents = new Map<string, { page: LinkPage; tree: DefaultTreeAdapterTypes.Document; ids: Map<string, Element>; links: Element[]; images: Element[]; media: Element[]; labelled: Element[]; contentElements: Set<Element>; references: ResolvedReference[] }>();
   for (const page of pages) {
     const tree = parse(page.html);
-    const ids = new Set<string>();
+    const ids = new Map<string, Element>();
     const links: Element[] = [];
     const imageElements: Element[] = [];
     const media: Element[] = [];
@@ -40,7 +65,7 @@ export function resolveSiteLinks(pages: LinkPage[], imagePaths: string[], videoP
         const id = node.attrs.find((attribute) => attribute.name === 'id')?.value;
         if (id !== undefined) {
           if (ids.has(id)) throw new Error(`duplicate id in ${page.source}: ${id}`);
-          ids.add(id);
+          ids.set(id, node);
         }
         if (node.tagName === 'a') links.push(node);
         if (node.tagName === 'img') imageElements.push(node);
@@ -67,7 +92,12 @@ export function resolveSiteLinks(pages: LinkPage[], imagePaths: string[], videoP
     for (const element of current.media) {
       if (element.tagName === 'video') {
         if (!element.attrs.some((attribute) => attribute.name === 'controls')) throw new Error('video controls are required');
-        if (!element.attrs.some((attribute) => (attribute.name === 'aria-label' || attribute.name === 'aria-labelledby') && attribute.value.trim())) throw new Error('video accessible name is required');
+        const labelledBy = attribute(element, 'aria-labelledby');
+        const name = labelledBy === undefined ? attribute(element, 'aria-label') ?? '' : labelledBy.trim().split(/\s+/).map((id) => {
+          const label = current.ids.get(id)!;
+          return staticLabelText(label, ariaHidden(label));
+        }).join(' ');
+        if (ariaHidden(element) || !name.trim()) throw new Error('video accessible name must resolve to nonempty text');
         if (!element.attrs.some((attribute) => attribute.name === 'src') && !element.childNodes.some((child) => 'tagName' in child && child.tagName === 'source')) throw new Error('local video source is required');
         const defaults = element.childNodes.filter((child) => 'tagName' in child && child.tagName === 'track' && child.attrs.some((attribute) => attribute.name === 'default'));
         if (defaults.length > 1) throw new Error('only one default caption track is allowed');
