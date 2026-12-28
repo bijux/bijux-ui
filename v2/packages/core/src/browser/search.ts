@@ -1,4 +1,5 @@
-type Entry = { title: string; href: string; text: string };
+import { documentLanguage, interfaceLanguage } from '../configuration/language.js';
+type Entry = { language?: string; title: string; href: string; text: string };
 
 const input = document.querySelector<HTMLInputElement>('#site-search-query');
 const form = document.querySelector<HTMLFormElement>('#site-search-form');
@@ -17,6 +18,7 @@ if (input && form && results && status) {
     if (!Array.isArray(data) || data.length > 10_000 || !data.every((item: unknown) =>
       typeof item === 'object' && item !== null && 'title' in item && typeof item.title === 'string'
       && 'text' in item && typeof item.text === 'string' && 'href' in item && typeof item.href === 'string'
+      && (!('language' in item) || documentLanguage(item.language, 'search entry language') === item.language)
       && /^(?:\.\/|(?:[A-Za-z0-9_-]+\/)+)(?:#(?:[A-Za-z0-9._~-]|%[0-9a-fA-F]{2})+)?$/.test(item.href))) throw new Error('invalid search index');
     const entries = data as Entry[];
     const render = (): void => {
@@ -30,6 +32,7 @@ if (input && form && results && status) {
       });
       for (const entry of matches.slice(0, 20)) {
         const item = document.createElement('li');
+        item.lang = entry.language ?? interfaceLanguage;
         const link = document.createElement('a');
         link.href = new URL(entry.href, import.meta.url).href;
         link.textContent = entry.title;

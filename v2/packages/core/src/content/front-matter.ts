@@ -1,6 +1,7 @@
 import { parseDocument } from 'yaml';
+import { documentLanguage } from '../configuration/language.js';
 
-const supported = ['title', 'description', 'audience', 'type', 'status', 'owner', 'last_reviewed', 'review_scope'] as const;
+const supported = ['title', 'language', 'description', 'audience', 'type', 'status', 'owner', 'last_reviewed', 'review_scope'] as const;
 export type Metadata = Partial<Record<(typeof supported)[number], string>>;
 
 /** Parse a bounded set of declarative front-matter fields without resolving aliases. */
@@ -19,7 +20,7 @@ export function parseSiteDocument(source: string): { body: string; metadata: Met
     if (typeof field !== 'string' || field.trim() === '' || field.length > 1000) {
       throw new Error(`front matter ${key} must be a nonempty string of at most 1000 characters`);
     }
-    metadata[key as keyof Metadata] = field;
+    metadata[key as keyof Metadata] = key === 'language' ? documentLanguage(field, 'front matter language') : field;
   }
   return { body: source.slice(match[0].length), metadata };
 }

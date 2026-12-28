@@ -1,6 +1,7 @@
 import { posix } from 'node:path';
 import type { ConfiguredNavigation } from '../configuration/navigation.js';
 import type { MarkdownHeading } from '../rendering/markdown.js';
+import { interfaceLanguage } from '../configuration/language.js';
 import { encodedHeading } from './heading-fragment.js';
 
 export type PlannedNavigation =
@@ -27,12 +28,12 @@ export function planNavigation(entries: ConfiguredNavigation[], pages: Page[], b
 const escape = (value: string): string => value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
 
 /** Use output-relative links so nested deployments preserve their configured base path. */
-export function renderNavigation(entries: PlannedNavigation[], fromOutput: string): string {
+export function renderNavigation(entries: PlannedNavigation[], fromOutput: string, language = interfaceLanguage): string {
   if (!entries.length) return '';
-  const list = (items: PlannedNavigation[]): string => `<ul>${items.map((item) => {
+  const list = (items: PlannedNavigation[]): string => `<ul${language === interfaceLanguage ? '' : ` lang="${escape(language)}"`}>${items.map((item) => {
     if (item.kind === 'section') return `<li><span>${escape(item.label)}</span>${list(item.children)}</li>`;
     const relative = posix.relative(posix.dirname(fromOutput), posix.dirname(item.output)) || '.';
     return `<li><a href="${escape(`${relative}/${item.anchor ? `#${encodedHeading(item.anchor)}` : ''}`)}">${escape(item.label)}</a></li>`;
   }).join('')}</ul>`;
-  return `<nav class="site-tree" aria-label="Documentation">${list(entries)}</nav>`;
+  return `<nav class="site-tree"${language === interfaceLanguage ? '' : ` lang="${interfaceLanguage}"`} aria-label="Documentation">${list(entries)}</nav>`;
 }

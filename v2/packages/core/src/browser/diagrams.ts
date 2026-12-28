@@ -1,3 +1,4 @@
+import { interfaceLanguage } from '../configuration/language.js';
 import mermaid from 'mermaid';
 import DOMPurify from 'dompurify';
 import { DIAGRAM_LIMITS, isAdmittedDiagram } from '../rendering/diagram-syntax.js';
@@ -21,6 +22,7 @@ for (const [index, block] of [...blocks].entries()) {
   if (index >= 20 || !isAdmittedDiagram(source)) {
     pre.dataset.bijuxDiagramStatus = 'rejected';
     const message = document.createElement('p');
+    message.lang = interfaceLanguage;
     message.textContent = 'Diagram is unsupported or exceeds the page limit. Its source follows.';
     pre.before(message);
     continue;
@@ -55,6 +57,7 @@ for (const [index, block] of [...blocks].entries()) {
   } catch {
     pre.dataset.bijuxDiagramStatus = 'error';
     const message = document.createElement('p');
+    message.lang = interfaceLanguage;
     message.textContent = 'Diagram could not be rendered. Its source follows.';
     pre.before(message);
   }

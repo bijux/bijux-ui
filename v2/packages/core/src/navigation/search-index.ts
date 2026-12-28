@@ -1,7 +1,7 @@
 import { posix } from 'node:path';
 import { encodedHeading } from './heading-fragment.js';
 
-type SearchPage = { output: string; label: string; text: string; headings: { level: number; id: string; text: string }[] };
+type SearchPage = { language: string; output: string; label: string; text: string; headings: { level: number; id: string; text: string }[] };
 
 /** Index rendered main-content text in deterministic source-tree order. */
 export function searchIndex(pages: SearchPage[]): string {
@@ -9,9 +9,9 @@ export function searchIndex(pages: SearchPage[]): string {
     const directory = posix.dirname(page.output);
     const href = directory === '.' ? './' : `${directory}/`;
     return [
-      { title: page.label, href, text: page.text },
+      { title: page.label, href, text: page.text, language: page.language },
       ...page.headings.filter((heading) => heading.level > 1 && heading.text.trim()).map((heading) => ({
-        title: `${page.label} — ${heading.text}`, href: `${href}#${encodedHeading(heading.id)}`, text: heading.text,
+        title: `${page.label} — ${heading.text}`, href: `${href}#${encodedHeading(heading.id)}`, text: heading.text, language: page.language,
       })),
     ];
   });

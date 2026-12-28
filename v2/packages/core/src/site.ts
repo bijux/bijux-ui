@@ -3,7 +3,8 @@ import { lstat, mkdir, readFile, readdir, realpath, writeFile } from 'node:fs/pr
 import { dirname, isAbsolute, relative, resolve, sep, posix } from 'node:path';
 import { resolveSiteLinks, type ResolvedReference } from './navigation/links.js';
 import { discoverContent, type ExcludedSource } from './content/discovery.js';
-import { siteSettings } from './configuration/settings.js';
+import { siteSettings, type SiteSettings } from './configuration/settings.js';
+import { interfaceLanguage } from './configuration/language.js';
 import { compileSiteDocument, type CompiledDocument } from './content/compiler.js';
 import { beginBuild, isReservedOutput, successfulBuild } from './verification/build-state.js';
 import { rendererIdentity } from './verification/renderer-identity.js';
@@ -11,19 +12,20 @@ import { searchIndex } from './navigation/search-index.js';
 import { planNavigation, renderNavigation, type PlannedNavigation } from './navigation/site-navigation.js';
 import { planRedirects, renderRedirect, type PlannedRedirect } from './navigation/redirects.js';
 import type { MarkdownHeading, MarkdownReference } from './rendering/markdown.js';
-import type { SiteIdentity } from './configuration/identity.js';
 import { excludedByScope } from './configuration/scope.js';
 import { browserBundles, browserScript } from './browser/assets.js';
 
 export interface SitePlan {
   schema: 1;
+  language: string;
+  interfaceLanguage: string;
   basePath: string;
   configurationSha256: string;
   legacySources: { path: string; sha256: string }[];
   navigation: PlannedNavigation[];
   redirects: PlannedRedirect[];
   scope: { exclude: string[]; skipped: ExcludedSource[]; unobserved: string[]; hidden: ExcludedSource[] };
-  pages: { source: string; output: string; route: string; label: string; canonicalUrl: string | null; editUrl: string | null; sourceSha256: string; headings: MarkdownHeading[]; references: MarkdownReference[] }[];
+  pages: { source: string; output: string; route: string; label: string; language: string; canonicalUrl: string | null; editUrl: string | null; sourceSha256: string; headings: MarkdownHeading[]; references: MarkdownReference[] }[];
   resources: { path: string; kind: 'image' | 'video' | 'caption' }[];
   links: { source: string; references: ResolvedReference[] }[];
   outputs: { path: string; sha256: string }[];
@@ -38,8 +40,14 @@ function contains(root: string, child: string): boolean {
 
 const escapeHtml = (value: string): string => value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
 
-function page(document: CompiledDocument, title: string, stylesheet: string, basePath: string, scripts: string[], identity: SiteIdentity = {}, canonicalUrl?: string, editUrl?: string): string {
+const lang = (value: string, inherited: string): string => value === inherited ? '' : ` lang="${escapeHtml(value)}"`;
+type PageSettings = Pick<SiteSettings, 'title' | 'language' | 'titleLanguage' | 'basePath' | 'identity'>;
+
+function page(document: CompiledDocument, settings: PageSettings, stylesheet: string, scripts: string[], canonicalUrl?: string, editUrl?: string): string {
   const { metadata } = document;
+  const { title, language, titleLanguage, basePath, identity } = settings;
+  const contentLanguage = metadata.language ?? language;
+  const pageTitleLanguage = metadata.title !== undefined || document.heading !== undefined ? contentLanguage : titleLanguage;
   const first = document.diagnostics[0];
   if (first) throw new Error(first.message);
   if (document.markupError) throw document.markupError;
@@ -52,24 +60,25 @@ function page(document: CompiledDocument, title: string, stylesheet: string, bas
   const description = descriptionValue === undefined ? '' : `<meta name="description" content="${escapeHtml(descriptionValue)}">`;
   const author = identity.author === undefined ? '' : `<meta name="author" content="${escapeHtml(identity.author)}">`;
   const canonical = canonicalUrl === undefined ? '' : `<link rel="canonical" href="${escapeHtml(canonicalUrl)}">`;
-  const repository = identity.repositoryUrl === undefined ? '' : ` <a class="site-source" href="${escapeHtml(identity.repositoryUrl)}">${escapeHtml(identity.repositoryName ?? 'Source')}</a>`;
-  const edit = editUrl === undefined ? '' : ` <a class="site-source" href="${escapeHtml(editUrl)}">Edit this page</a>`;
+  const repositoryLanguage = identity.repositoryName === undefined ? interfaceLanguage : language;
+  const repository = identity.repositoryUrl === undefined ? '' : ` <a class="site-source"${lang(repositoryLanguage, titleLanguage)} href="${escapeHtml(identity.repositoryUrl)}">${escapeHtml(identity.repositoryName ?? 'Source')}</a>`;
+  const edit = editUrl === undefined ? '' : ` <a class="site-source"${lang(interfaceLanguage, titleLanguage)} href="${escapeHtml(editUrl)}">Edit this page</a>`;
   const runtime = scripts.join('');
-  return `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="bijux:base-path" content="${escapeHtml(basePath)}"><title>${pageTitle}</title>${description}${author}${canonical}${fields}<link rel="stylesheet" href="${stylesheet}">${runtime}</head><body><a class="skip-link" href="#bijux-main-content">Skip to content</a><header class="site-header">${safeTitle}${repository}${edit}</header><main id="bijux-main-content" tabindex="-1">\n${document.html}</main></body></html>\n`;
+  return `<!doctype html>\n<html lang="${escapeHtml(language)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="bijux:base-path" content="${escapeHtml(basePath)}"><title${lang(pageTitleLanguage, language)}>${pageTitle}</title>${description}${author}${canonical}${fields}<link rel="stylesheet" href="${stylesheet}">${runtime}</head><body><a class="skip-link"${lang(interfaceLanguage, language)} href="#bijux-main-content">Skip to content</a><header class="site-header"${lang(titleLanguage, language)}>${safeTitle}${repository}${edit}</header><main id="bijux-main-content" tabindex="-1"${lang(contentLanguage, language)}>\n${document.html}</main></body></html>\n`;
 }
 
 const theme = (): Promise<string> => readFile(new URL('../styles/theme.css', import.meta.url), 'utf8');
 
-function navigation(output: string): string {
+function navigation(output: string, language: string): string {
   const from = posix.dirname(output);
   const home = `${posix.relative(from, '.') || '.'}/`;
   const index = posix.relative(from, 'site-index.html');
   const search = posix.relative(from, 'search.html');
-  return `<nav class="site-nav" aria-label="Site"><a href="${home}">Home</a><a href="${index}">All pages</a><a href="${search}">Search</a></nav>`;
+  return `<nav class="site-nav"${lang(interfaceLanguage, language)} aria-label="Site"><a href="${home}">Home</a><a href="${index}">All pages</a><a href="${search}">Search</a></nav>`;
 }
 
-function withNavigation(html: string, output: string, tree: PlannedNavigation[]): string {
-  return html.replace('<main id="bijux-main-content"', () => `${navigation(output)}${renderNavigation(tree, output)}<main id="bijux-main-content"`);
+function withNavigation(html: string, output: string, tree: PlannedNavigation[], language: string): string {
+  return html.replace('<main id="bijux-main-content"', () => `${navigation(output, language)}${renderNavigation(tree, output, language)}<main id="bijux-main-content"`);
 }
 
 async function destination(project: string, output: string, initialize = false): Promise<string> {
@@ -104,10 +113,10 @@ async function prepare(project: string): Promise<{ files: Map<string, string | B
       const canonicalUrl = settings.identity.siteUrl === undefined ? undefined : new URL(directory === '.' ? './' : `${directory}/`, settings.identity.siteUrl).href;
       const repositoryBase = settings.identity.repositoryUrl?.replace(/\/?$/, '/');
       const editUrl = repositoryBase && settings.identity.editPath ? new URL(`${settings.identity.editPath}${source.path}`, repositoryBase).href : undefined;
-      const html = page(document, settings.title, stylesheet, settings.basePath, scripts, settings.identity, canonicalUrl, editUrl);
+      const html = page(document, settings, stylesheet, scripts, canonicalUrl, editUrl);
       if (document.searchText === undefined) throw new Error('document search text was not compiled');
       const offset = document.firstBodyLine - 1;
-      return { source: source.path, output: source.output, label: document.metadata.title ?? document.heading ?? source.path, html, text: document.searchText, diagram, hasCode, canonicalUrl: canonicalUrl ?? null, editUrl: editUrl ?? null,
+      return { source: source.path, output: source.output, label: document.metadata.title ?? document.heading ?? source.path, language: document.metadata.language ?? settings.language, html, text: document.searchText, diagram, hasCode, canonicalUrl: canonicalUrl ?? null, editUrl: editUrl ?? null,
         sourceSha256: digest(source.content), headings: document.headings.map((heading) => ({ ...heading, line: heading.line === null ? null : heading.line + offset })),
         references: document.references.map((reference) => ({ ...reference, line: reference.line === null ? null : reference.line + offset })) };
     } catch (error: unknown) {
@@ -121,26 +130,28 @@ async function prepare(project: string): Promise<{ files: Map<string, string | B
   const entries = pages.map((item) => {
     const directory = posix.dirname(item.output);
     const href = directory === '.' ? './' : `${directory}/`;
-    return `<li><a href="${href}">${escapeHtml(item.label)}</a></li>`;
+    return `<li><a href="${href}"${lang(item.language, interfaceLanguage)}>${escapeHtml(item.label)}</a></li>`;
   }).join('');
-  const index = page(compileSiteDocument('---\ntitle: All pages\n---\n# All pages\n'), settings.title, 'theme.css', settings.basePath, [], settings.identity)
+  const index = page(compileSiteDocument('---\ntitle: All pages\nlanguage: en\n---\n# All pages\n'), settings, 'theme.css', [])
     .replace('</main>', () => `<ul>${entries}</ul></main>`);
-  const search = page(compileSiteDocument('---\ntitle: Search\n---\n# Search\n'), settings.title, 'theme.css', settings.basePath, [browserScript('search', browserBundles.search.file)], settings.identity)
+  const search = page(compileSiteDocument('---\ntitle: Search\nlanguage: en\n---\n# Search\n'), settings, 'theme.css', [browserScript('search', browserBundles.search.file)])
     .replace('</main>', '<p>Search requires JavaScript. Use the all-pages index instead if scripts are unavailable.</p><form id="site-search-form" role="search"><label for="site-search-query">Search the site</label> <input id="site-search-query" type="search" maxlength="100"></form><p id="site-search-status" role="status">Enter words to search the site.</p><ol id="site-search-results"></ol></main>');
   const labels = new Map(pages.map((item) => [item.source, item.label]));
+  const languages = new Map(pages.map((item) => [item.source, item.language]));
   const texts = new Map(pages.map((item) => [item.source, item.text]));
   const headings = new Map(pages.map((item) => [item.source, item.headings]));
   const searchData = searchIndex(resolved.map((item) => {
     const text = texts.get(item.source);
-    if (text === undefined) throw new Error(`compiled search text is missing: ${item.source}`);
-    return { ...item, label: labels.get(item.source) ?? item.source, text, headings: headings.get(item.source) ?? [] };
+    const language = languages.get(item.source);
+    if (text === undefined || language === undefined) throw new Error(`compiled search content or language is missing: ${item.source}`);
+    return { ...item, label: labels.get(item.source) ?? item.source, text, language, headings: headings.get(item.source) ?? [] };
   }));
   const files = new Map<string, string | Buffer>([
-    ['theme.css', css], ['site-index.html', withNavigation(index, 'site-index.html', tree)],
-    ['search.html', withNavigation(search, 'search.html', tree)], ['search-index.json', searchData],
+    ['theme.css', css], ['site-index.html', withNavigation(index, 'site-index.html', tree, settings.language)],
+    ['search.html', withNavigation(search, 'search.html', tree, settings.language)], ['search-index.json', searchData],
     [browserBundles.search.file, await readFile(new URL('./browser/' + browserBundles.search.file, import.meta.url))],
-    ...resolved.map((item): [string, string] => [item.output, withNavigation(item.html, item.output, tree)]),
-    ...redirects.map((item): [string, string] => [item.output, renderRedirect(item)]),
+    ...resolved.map((item): [string, string] => [item.output, withNavigation(item.html, item.output, tree, settings.language)]),
+    ...redirects.map((item): [string, string] => [item.output, renderRedirect(item, settings.language)]),
     ...images.map((image): [string, Buffer] => [image.path, image.content]),
     ...videos.map((video): [string, Buffer] => [video.path, video.content]),
     ...captions.map((caption): [string, Buffer] => [caption.path, caption.content]),
@@ -152,6 +163,8 @@ async function prepare(project: string): Promise<{ files: Map<string, string | B
   if (redirects.length) files.set(browserBundles.redirect.file, await readFile(new URL('./browser/' + browserBundles.redirect.file, import.meta.url)));
   const plan: SitePlan = {
     schema: 1,
+    language: settings.language,
+    interfaceLanguage,
     basePath: settings.basePath,
     configurationSha256: digest(JSON.stringify(settings)),
     legacySources: settings.legacySources,
@@ -163,7 +176,7 @@ async function prepare(project: string): Promise<{ files: Map<string, string | B
         : !excluded.some((item) => excludedByScope([pattern], item.path, item.kind === 'directory'))) },
     pages: pages.map((item) => ({ source: item.source, output: item.output,
       route: `${settings.basePath}${posix.dirname(item.output) === '.' ? '' : `${posix.dirname(item.output)}/`}`,
-      label: item.label, canonicalUrl: item.canonicalUrl, editUrl: item.editUrl, sourceSha256: item.sourceSha256, headings: item.headings, references: item.references })),
+      label: item.label, language: item.language, canonicalUrl: item.canonicalUrl, editUrl: item.editUrl, sourceSha256: item.sourceSha256, headings: item.headings, references: item.references })),
     resources: [
       ...images.map((item) => ({ path: item.path, kind: 'image' as const })),
       ...videos.map((item) => ({ path: item.path, kind: 'video' as const })),
