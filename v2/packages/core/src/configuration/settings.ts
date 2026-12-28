@@ -1,4 +1,4 @@
-import { lstat, readFile } from 'node:fs/promises';
+import { lstat } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { parse } from 'smol-toml';
 import { parseTree, type Node, type ParseError } from 'jsonc-parser';
@@ -7,6 +7,7 @@ import { admitLegacyConfiguration, type LegacySource } from './legacy-admission.
 import { siteIdentity, type SiteIdentity } from './identity.js';
 import { publicationScope, type PublicationScope } from './scope.js';
 import { configuredRedirects, type ConfiguredRedirect } from './redirects.js';
+import { readSourceFile } from '../io/source-file.js';
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -33,15 +34,20 @@ function parseJson(text: string): unknown {
 
 async function manifest(project: string, name: string): Promise<unknown | undefined> {
   const file = resolve(project, name);
+  let size: number;
   try {
     const info = await lstat(file);
     if (!info.isFile()) throw new Error(`${name} must be a regular file`);
     if (info.size > 1_048_576) throw new Error(`${name} exceeds the 1 MiB manifest limit`);
+    size = info.size;
   } catch (error: unknown) {
     if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return undefined;
     throw error;
   }
-  const text = await readFile(file, 'utf8');
+  const bytes = await readSourceFile(file, size);
+  let text: string;
+  try { text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes); }
+  catch { throw new Error(`invalid manifest UTF-8: ${name}`); }
   return name === 'package.json' ? parseJson(text) : parse(text);
 }
 

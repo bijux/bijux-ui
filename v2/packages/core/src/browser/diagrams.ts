@@ -1,14 +1,14 @@
 import mermaid from 'mermaid';
 import DOMPurify from 'dompurify';
-import { isAdmittedDiagram } from '../rendering/diagram-syntax.js';
+import { DIAGRAM_LIMITS, isAdmittedDiagram } from '../rendering/diagram-syntax.js';
 import { restoreLabelSpacing } from './label-spacing.js';
 import { prepareDiagramLabels, restoreDiagramLabels } from './diagram-placeholders.js';
 
 mermaid.initialize({
   startOnLoad: false,
   securityLevel: 'strict',
-  maxTextSize: 50_000,
-  maxEdges: 500,
+  maxTextSize: DIAGRAM_LIMITS.maxTextSize,
+  maxEdges: DIAGRAM_LIMITS.maxEdges,
   suppressErrorRendering: true,
   htmlLabels: false,
 });

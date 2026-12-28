@@ -2,6 +2,16 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#116](https://github.com/bijux/bijux-ui/pull/116) — bounded content admission before rendering
+
+- Count admitted diagram operators and chains against shared build/browser limits without counting labels as edges.
+- Match GIF, WebP and MP4 marker bytes exactly and verify bounded captured media against the source census.
+- Refuse aliases in every source-directory component and bound visited directory entries before sorting, including hidden and excluded roots.
+- Preserve normal 1,000-page builds and admitted media-size limits while rejecting changed reads and excess entry populations before publishing output.
+- Require valid UTF-8 for native manifests and CLI-rendered files; require explicit HTTPS authorities and unchanged URL paths.
+- Retain signature-check, concurrent-writer and deployment limitations and qualify the exact-limit diagram browser behavior separately in hosted checks.
+- Verify each generated page-index anchor in keyboard order rather than assuming a fixed unrelated fixture count.
+
 ### [#115](https://github.com/bijux/bijux-ui/pull/115) — rendered navigation and heading identities
 
 - Share one admitted document-path rule across discovery, declarations and observed source inventories.
