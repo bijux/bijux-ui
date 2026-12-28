@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "line": "mkdocs",
+  "qualification": "limited-candidate",
+  "repository": {
+    "id": 1494041149,
+    "owner_id": 222414480,
+    "name": "bijux/bijux-ui"
+  },
+  "interface": {
+    "name": "bijux-ui/mkdocs-image",
+    "schema": 1,
+    "template_overrides": [
+      "partials/site-head.html"
+    ],
+    "trusted_configuration": true
+  },
+  "runtime": {
+    "implementation": "CPython",
+    "version": "3.11.18",
+    "material": "9.7.7",
+    "requirements_sha256": "070c733797eaac469b1f06a7b36845c99ea27b1287f0aad9814069238d75e680"
+  },
+  "base_image": "python:3.11-slim@sha256:460ebf263e489b10d56154d7e3f4380623a3dbbb28c1c71d49a0a9766864801d",
+  "release_platforms": [
+    "linux/amd64"
+  ],
+  "local_observed_platforms": [
+    "linux/arm64"
+  ],
+  "historical_production_profile_compatibility": false,
+  "advisory_freshness_seconds": 86400,
+  "required_advisory_scopes": [
+    "python-runtime",
+    "reader-lock",
+    "diagram-lock",
+    "python-base",
+    "runtime-image",
+    "actions"
+  ]
+}

@@ -1,0 +1,154 @@
+"""Refuse unavailable, foreign and stale candidate release identities."""
+import copy
+import json
+from pathlib import Path
+import tempfile
+import subprocess
+import unittest
+from unittest.mock import patch
+
+from v1.tooling.distribution import admission, contracts
+
+SOURCE = 'a' * 40
+
+
+def native():
+    return {'GITHUB_SHA': SOURCE, 'GITHUB_REPOSITORY': admission.REPOSITORY,
+            'GITHUB_REPOSITORY_ID': str(admission.REPOSITORY_ID), 'GITHUB_REPOSITORY_OWNER_ID': str(admission.OWNER_ID),
+            'GITHUB_REF': 'refs/heads/main', 'GITHUB_EVENT_NAME': 'workflow_dispatch', 'GITHUB_ACTOR': 'bijux',
+            'GITHUB_ACTOR_ID': str(admission.OWNER_ID), 'GITHUB_TRIGGERING_ACTOR': 'bijux',
+            'GITHUB_API_URL': 'https://api.github.com', 'GITHUB_SERVER_URL': 'https://github.com',
+            'GITHUB_WORKFLOW_REF': admission.REPOSITORY + '/' + admission.WORKFLOW + '@refs/heads/main',
+            'GITHUB_WORKFLOW_SHA': SOURCE}
+
+
+def metadata():
+    return {'': {'id': admission.REPOSITORY_ID, 'full_name': admission.REPOSITORY,
+                 'owner': {'id': admission.OWNER_ID}, 'default_branch': 'main'},
+            'git/ref/heads/main': {'object': {'type': 'commit', 'sha': SOURCE}},
+            'actions/workflows/mkdocs-unit.yml/runs?head_sha=' + SOURCE + '&event=push&per_page=100':
+                {'total_count': 1, 'workflow_runs': [{'id': 42, 'head_sha': SOURCE, 'head_branch': 'main', 'event': 'push',
+                 'path': admission.GATE, 'repository': {'id': admission.REPOSITORY_ID}, 'status': 'completed',
+                 'conclusion': 'success', 'run_attempt': 2}]},
+            'actions/runs/42/attempts/2/jobs?per_page=100': {'total_count': 1, 'jobs': [{'id': 84, 'name': 'mkdocs-unit',
+                 'run_id': 42, 'head_sha': SOURCE, 'status': 'completed', 'conclusion': 'success'}]}}
+
+
+class DistributionAdmissionTests(unittest.TestCase):
+    def test_native_source_actor_host_event_and_workflow_are_closed(self):
+        self.assertEqual(admission.context(native()), SOURCE)
+        for key in native():
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                admission.context({**native(), key: 'unavailable'})
+
+    def test_current_main_and_exact_current_attempt_job_pass(self):
+        self.assertEqual(admission.current(SOURCE, metadata().__getitem__),
+                         {'schema': 1, 'line': 'mkdocs', 'source': SOURCE, 'gate_run': 42, 'gate_attempt': 2, 'gate_job': 84})
+
+    def test_wrong_failed_missing_and_incomplete_gate_metadata_refuse(self):
+        for section in ['repository', 'main', 'history', 'run', 'job']:
+            for change in ['missing', 'wrong']:
+                data = metadata()
+                target = {'repository': data[''], 'main': data['git/ref/heads/main']['object'],
+                          'history': next(value for key, value in data.items() if key.startswith('actions/workflows/')),
+                          'run': next(value for key, value in data.items() if key.startswith('actions/workflows/'))['workflow_runs'][0],
+                          'job': data['actions/runs/42/attempts/2/jobs?per_page=100']['jobs'][0]}[section]
+                field = {'repository': 'id', 'main': 'sha', 'history': 'total_count', 'run': 'conclusion', 'job': 'head_sha'}[section]
+                if change == 'missing': target.pop(field)
+                else: target[field] = 'wrong'
+                with self.subTest(section=section, change=change), self.assertRaises(ValueError):
+                    admission.current(SOURCE, data.__getitem__)
+
+    def test_newer_failed_retry_and_changed_main_cannot_reuse_old_success(self):
+        data = metadata()
+        history = next(value for key, value in data.items() if key.startswith('actions/workflows/'))
+        history['workflow_runs'].append({**history['workflow_runs'][0], 'id': 43, 'conclusion': 'failure'})
+        history['total_count'] = 2
+        with self.assertRaises(ValueError): admission.current(SOURCE, data.__getitem__)
+        data = metadata()
+        count = 0
+        def observe(path):
+            nonlocal count
+            if path == 'git/ref/heads/main':
+                count += 1
+                if count == 2: return {'object': {'type': 'commit', 'sha': 'b' * 40}}
+            return data[path]
+        with self.assertRaises(ValueError): admission.current(SOURCE, observe)
+
+    def test_unknown_physical_jobs_boolean_attempts_and_inactive_jobs_refuse(self):
+        for change in ['extra', 'boolean-attempt', 'cancelled', 'wrong-run', 'boolean-job']:
+            data = metadata()
+            run = next(value for key, value in data.items() if key.startswith('actions/workflows/'))['workflow_runs'][0]
+            jobs = data['actions/runs/42/attempts/2/jobs?per_page=100']
+            if change == 'extra': jobs['total_count'] = 2; jobs['jobs'].append(copy.deepcopy(jobs['jobs'][0]))
+            elif change == 'boolean-attempt': run['run_attempt'] = True
+            elif change == 'cancelled': jobs['jobs'][0]['conclusion'] = 'cancelled'
+            elif change == 'wrong-run': jobs['jobs'][0]['run_id'] = 43
+            else: jobs['jobs'][0]['id'] = True
+            with self.subTest(change=change), self.assertRaises(ValueError): admission.current(SOURCE, data.__getitem__)
+
+    def test_current_profile_and_image_labels_keep_both_lines_separate(self):
+        profile, digest = contracts.profile()
+        value = {'Id': 'sha256:' + 'c' * 64, 'Os': 'linux', 'Architecture': 'amd64',
+                 'Config': {'User': '65532:65532', 'Entrypoint': ['python', '-m', 'mkdocs'],
+                 'Labels': {'org.opencontainers.image.source': 'https://github.com/bijux/bijux-ui',
+                            'org.opencontainers.image.revision': SOURCE, 'io.bijux.ui.line': 'mkdocs',
+                            'io.bijux.ui.interface': 'bijux-ui/mkdocs-image@1', 'io.bijux.ui.runtime-profile.sha256': digest}}}
+        self.assertEqual(contracts.image(value, SOURCE, digest), value['Id'])
+        for key in value['Config']['Labels']:
+            changed = copy.deepcopy(value);changed['Config']['Labels'][key] = 'node'
+            with self.subTest(key=key), self.assertRaises(ValueError): contracts.image(changed, SOURCE, digest)
+        self.assertFalse(profile['historical_production_profile_compatibility'])
+
+    def test_profile_changes_need_complete_explicit_runtime_and_advisory_identity(self):
+        original, _ = contracts.profile()
+        parent = contracts.ROOT.parent / 'artifacts/v1/profile-controls'
+        parent.mkdir(parents=True, exist_ok=True)
+        lock = contracts.ROOT / 'shared/bijux-docs/security/runtime/requirements.lock'
+        with tempfile.TemporaryDirectory(dir=parent) as directory:
+            root = Path(directory)
+            (root / 'distribution').mkdir()
+            target = root / 'shared/bijux-docs/security/runtime/requirements.lock'
+            target.parent.mkdir(parents=True);target.write_bytes(lock.read_bytes())
+            with patch.object(contracts, 'ROOT', root):
+                for key, value in [('schema', True), ('unknown', 'input'), ('advisory_freshness_seconds', 86401),
+                                   ('required_advisory_scopes', []), ('historical_production_profile_compatibility', True),
+                                   ('release_platforms', ['linux/arm64']), ('runtime', {**original['runtime'], 'version': '3.11.17'})]:
+                    (root / 'distribution/runtime-profile.json').write_text(json.dumps({**original, key: value}))
+                    with self.subTest(key=key), self.assertRaises(ValueError): contracts.profile()
+
+    def test_checkout_uses_ordinary_clean_git_despite_redirecting_environment(self):
+        parent = contracts.ROOT.parent / 'artifacts/v1/checkout-controls'
+        parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=parent) as directory:
+            root = Path(directory)
+            def git(*args):
+                return subprocess.check_output(['git', '-C', str(root), *args], text=True).strip()
+            git('init', '--quiet');git('remote', 'add', 'origin', 'https://github.com/bijux/bijux-ui.git')
+            (root / 'input').write_text('accepted')
+            git('add', 'input');git('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '--quiet', '-m', 'accepted source')
+            source = git('rev-parse', 'HEAD')
+            with patch.dict(admission.os.environ, {'GIT_DIR': str(root / 'missing'), 'GIT_WORK_TREE': str(parent),
+                                                  'GIT_CONFIG_COUNT': '1', 'GIT_CONFIG_KEY_0': 'core.worktree', 'GIT_CONFIG_VALUE_0': str(parent)}):
+                admission.checkout(source, root)
+            (root / 'input').write_text('changed')
+            with self.assertRaises(ValueError): admission.checkout(source, root)
+            (root / 'input').write_text('accepted')
+            git('remote', 'set-url', 'origin', 'https://github.com/other/other.git')
+            with self.assertRaises(ValueError): admission.checkout(source, root)
+
+    def test_revocation_inventory_denies_image_and_source_and_malformed_records(self):
+        parent = contracts.ROOT.parent / 'artifacts/v1/revocation-controls'
+        parent.mkdir(parents=True, exist_ok=True)
+        reference = contracts.IMAGE + '@sha256:' + 'd' * 64
+        with tempfile.TemporaryDirectory(dir=parent) as directory:
+            root = Path(directory);(root / 'distribution').mkdir()
+            file = root / 'distribution/revocations.json'
+            record = {'image': reference, 'source': SOURCE, 'reason': 'controlled refusal',
+                      'review': 'https://github.com/bijux/bijux-ui/pull/102'}
+            with patch.object(contracts, 'ROOT', root):
+                file.write_text(json.dumps({'schema': 1, 'line': 'mkdocs', 'images': []}))
+                contracts.not_revoked(reference, SOURCE)
+                for row in [record, {**record, 'image': contracts.IMAGE + '@sha256:' + 'e' * 64}, {'unknown': True}]:
+                    file.write_text(json.dumps({'schema': 1, 'line': 'mkdocs', 'images': [row]}))
+                    with self.assertRaises(ValueError): contracts.not_revoked(reference, SOURCE)
