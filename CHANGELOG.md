@@ -2,6 +2,12 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#118](https://github.com/bijux/bijux-ui/pull/118) — literal navigation and page-index labels
+
+- Insert escaped navigation and all-pages labels as literal text, preserving dollar sequences, backticks, quotes and markup-sensitive characters.
+- Qualify actual root and nested-base CLI builds and browser DOM destinations, including nested sections and exact Unicode fragments.
+- Keep script/attribute-shaped labels inert while retaining unlisted pages, hidden inputs, explicit exclusions and existing path rules.
+
 ### [#117](https://github.com/bijux/bijux-ui/pull/117) — read-only identity-bound build-state verification
 
 - Keep absent, malformed and refused verification read-only across the complete consumer project; initialize artifact/state directories only during explicit builds.

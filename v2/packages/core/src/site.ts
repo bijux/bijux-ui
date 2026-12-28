@@ -69,7 +69,7 @@ function navigation(output: string): string {
 }
 
 function withNavigation(html: string, output: string, tree: PlannedNavigation[]): string {
-  return html.replace('<main id="bijux-main-content"', `${navigation(output)}${renderNavigation(tree, output)}<main id="bijux-main-content"`);
+  return html.replace('<main id="bijux-main-content"', () => `${navigation(output)}${renderNavigation(tree, output)}<main id="bijux-main-content"`);
 }
 
 async function destination(project: string, output: string, initialize = false): Promise<string> {
@@ -124,7 +124,7 @@ async function prepare(project: string): Promise<{ files: Map<string, string | B
     return `<li><a href="${href}">${escapeHtml(item.label)}</a></li>`;
   }).join('');
   const index = page(compileSiteDocument('---\ntitle: All pages\n---\n# All pages\n'), settings.title, 'theme.css', settings.basePath, [], settings.identity)
-    .replace('</main>', `<ul>${entries}</ul></main>`);
+    .replace('</main>', () => `<ul>${entries}</ul></main>`);
   const search = page(compileSiteDocument('---\ntitle: Search\n---\n# Search\n'), settings.title, 'theme.css', settings.basePath, [browserScript('search', browserBundles.search.file)], settings.identity)
     .replace('</main>', '<p>Search requires JavaScript. Use the all-pages index instead if scripts are unavailable.</p><form id="site-search-form" role="search"><label for="site-search-query">Search the site</label> <input id="site-search-query" type="search" maxlength="100"></form><p id="site-search-status" role="status">Enter words to search the site.</p><ol id="site-search-results"></ol></main>');
   const labels = new Map(pages.map((item) => [item.source, item.label]));
