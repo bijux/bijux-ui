@@ -39,6 +39,11 @@ under repository artifacts. Timing observations are not performance guarantees.
 [Document language](docs/language.md) defines native language declarations, article
 and inline overrides, English interface scopes and diagnostic metadata.
 
+## Documentation search
+
+[Local search](docs/search.md) describes canonical Unicode matching, keyboard
+access to every result and the measured preparation and memory tradeoff.
+
 ## Document routes and heading identities
 
 The renderer admits relative `.md` paths with ASCII letters, digits, underscores
