@@ -1,9 +1,10 @@
-import { lstat, readFile, readdir, realpath } from 'node:fs/promises';
+import { lstat, readdir, realpath } from 'node:fs/promises';
 import { isAbsolute, relative, resolve, sep } from 'node:path';
 import { posix } from 'node:path';
 import { containsReincludedFile, excludedByScope, type PublicationScope } from '../configuration/scope.js';
 import { documentOutput } from '../navigation/routes.js';
 import { documentDirectory, documentPath } from './document-path.js';
+import { readSourceFile, type SourceReader } from '../io/source-file.js';
 
 export interface DocumentSource {
   path: string;
@@ -32,8 +33,8 @@ export function imageMatches(path: string, data: Buffer): boolean {
   const extension = posix.extname(path).toLowerCase();
   if (extension === '.png') return data.subarray(0, 8).equals(Buffer.from('89504e470d0a1a0a', 'hex'));
   if (extension === '.jpg' || extension === '.jpeg') return data.subarray(0, 3).equals(Buffer.from('ffd8ff', 'hex'));
-  if (extension === '.gif') return ['GIF87a', 'GIF89a'].includes(data.subarray(0, 6).toString('ascii'));
-  if (extension === '.webp') return data.subarray(0, 4).toString('ascii') === 'RIFF' && data.subarray(8, 12).toString('ascii') === 'WEBP';
+  if (extension === '.gif') return ['GIF87a', 'GIF89a'].some((marker) => data.subarray(0, 6).equals(Buffer.from(marker, 'ascii')));
+  if (extension === '.webp') return data.length >= 12 && data.subarray(0, 4).equals(Buffer.from('RIFF', 'ascii')) && data.subarray(8, 12).equals(Buffer.from('WEBP', 'ascii'));
   return false;
 }
 
@@ -43,13 +44,20 @@ function inside(root: string, child: string): boolean {
 }
 
 /** Discover a bounded, deterministic Markdown tree without following symlinks. */
-export async function discoverContent(project: string, directory: string, scope: PublicationScope): Promise<{ documents: DocumentSource[]; images: ImageSource[]; videos: VideoSource[]; captions: CaptionSource[]; excluded: ExcludedSource[]; hidden: ExcludedSource[] }> {
+export async function discoverContent(project: string, directory: string, scope: PublicationScope, read?: SourceReader): Promise<{ documents: DocumentSource[]; images: ImageSource[]; videos: VideoSource[]; captions: CaptionSource[]; excluded: ExcludedSource[]; hidden: ExcludedSource[] }> {
   const root = await realpath(project);
   const source = resolve(root, directory);
-  const actual = await realpath(source);
-  if (!inside(root, actual) || !(await lstat(source)).isDirectory()) {
+  if (!inside(root, source)) {
     throw new Error('source directory must be a real directory inside the project');
   }
+  let component = root;
+  for (const name of relative(root, source).split(sep)) {
+    component = resolve(component, name);
+    const info = await lstat(component);
+    if (info.isSymbolicLink() || !info.isDirectory()) throw new Error('source directory must contain only real directories without symlinks');
+  }
+  const actual = await realpath(source);
+  if (actual !== source) throw new Error('source directory must be a real directory inside the project');
   const artifacts = resolve(root, 'artifacts');
   if (actual === artifacts || inside(artifacts, actual)) throw new Error('source cannot be inside artifacts');
   const documents: DocumentSource[] = [];
@@ -62,11 +70,14 @@ export async function discoverContent(project: string, directory: string, scope:
   let imageBytes = 0;
   let videoBytes = 0;
   let captionBytes = 0;
+  let entriesSeen = 0;
   const walk = async (parent: string, prefix: string, depth: number): Promise<void> => {
     if (depth > 20) throw new Error('documentation tree exceeds maximum depth');
     const entries = await readdir(parent, { withFileTypes: true });
     entries.sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
     for (const entry of entries) {
+      entriesSeen += 1;
+      if (entriesSeen > 20_000) throw new Error('documentation entry census exceeds the 20000-entry limit');
       const path = prefix ? `${prefix}/${entry.name}` : entry.name;
       const file = resolve(parent, entry.name);
       if (excludedByScope(scope.exclude, path, entry.isDirectory()) && !(entry.isDirectory() && containsReincludedFile(scope.exclude, path))) {
@@ -87,7 +98,7 @@ export async function discoverContent(project: string, directory: string, scope:
         total += info.size;
         if (info.size > 1_048_576 || total > 20_971_520 || documents.length >= 1000) throw new Error('documentation source exceeds size or page limit');
         const output = documentOutput(path);
-        const bytes = await readFile(file);
+        const bytes = await readSourceFile(file, info.size, read);
         if (bytes.length !== info.size) throw new Error(`documentation changed during discovery: ${path}`);
         let content: string;
         try { content = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes); }
@@ -98,7 +109,7 @@ export async function discoverContent(project: string, directory: string, scope:
         const info = await lstat(file);
         imageBytes += info.size;
         if (info.size > 10_485_760 || imageBytes > 52_428_800 || images.length >= 1000) throw new Error('documentation images exceed size or count limit');
-        const content = await readFile(file);
+        const content = await readSourceFile(file, info.size, read);
         if (!imageMatches(path, content)) throw new Error(`image signature does not match extension: ${path}`);
         images.push({ path, content });
       } else if (entry.isFile() && /\.mp4$/i.test(entry.name)) {
@@ -106,15 +117,15 @@ export async function discoverContent(project: string, directory: string, scope:
         const info = await lstat(file);
         videoBytes += info.size;
         if (info.size > 10_485_760 || videoBytes > 52_428_800 || videos.length >= 1000) throw new Error('documentation videos exceed size or count limit');
-        const content = await readFile(file);
-        if (content.length < 12 || content.subarray(4, 8).toString('ascii') !== 'ftyp') throw new Error(`video signature does not match extension: ${path}`);
+        const content = await readSourceFile(file, info.size, read);
+        if (content.length < 12 || !content.subarray(4, 8).equals(Buffer.from('ftyp', 'ascii'))) throw new Error(`video signature does not match extension: ${path}`);
         videos.push({ path, content });
       } else if (entry.isFile() && /\.vtt$/i.test(entry.name)) {
         if (!/^[A-Za-z0-9_.-]+$/.test(entry.name)) throw new Error(`unsupported caption filename: ${path}`);
         const info = await lstat(file);
         captionBytes += info.size;
         if (info.size > 1_048_576 || captionBytes > 10_485_760 || captions.length >= 1000) throw new Error('documentation captions exceed size or count limit');
-        const content = await readFile(file);
+        const content = await readSourceFile(file, info.size, read);
         let text: string;
         try { text = new TextDecoder('utf-8', { fatal: true }).decode(content); } catch { throw new Error(`invalid WebVTT encoding: ${path}`); }
         if (!/^WEBVTT(?:[ \t][^\r\n]*)?(?:\r?\n|$)/.test(text) || text.includes('\0')) throw new Error(`invalid WebVTT header: ${path}`);
