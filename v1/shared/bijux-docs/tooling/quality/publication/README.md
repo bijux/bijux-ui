@@ -25,7 +25,11 @@ Sitemap admission uses eligible canonical routes after redirect and noindex
 interpretation. The supported sitemap is a namespaced `urlset` of direct `url`
 entries, each with one plain `loc`; foreign extension locations never supply or
 expand canonical membership. Keep diagnostics in their original deterministic order, including
-source positions and recorded exception observations.
+source positions and recorded exception observations. The `search_entries` counter
+includes only structurally valid rows with owned HTML destinations and existing
+anchors. Incomplete corpus diagnostics retain observed row counts. Per-document
+configuration and worker checks continue when another input is malformed; a
+partial count cannot make a failed search scope pass.
 
 These checks inspect a local generated artifact. They do not fetch external sites,
 run a browser, publish a site or certify live delivery. Missing, malformed and
