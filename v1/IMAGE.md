@@ -97,3 +97,19 @@ Do not substitute this candidate for an active consumer's Std source. A release
 requires explicit authorization and qualification of its exact source, image,
 platform, dependencies, provenance, access and recovery. Keep the existing
 consumer pin and restoration path until a separately approved migration.
+
+## Candidate runtime identity
+
+`distribution/runtime-profile.json` describes the independent limited UI
+candidate: CPython 3.11.18, Material 9.7.7, the complete 36-package hashed
+runtime lock, and the three package tools inherited from the immutable Python
+base image. The publication platform is Linux AMD64. Local ARM64 observations
+remain separate. Binary-only installation refuses an unexpected source build.
+
+The release tooling compares actual packages, interpreter version/platform,
+source labels, interface bytes, notices and all 158 bundled source files with
+this checked-in profile. It observes and retains the actual Python executable
+fingerprint. That observation does not substitute for the independently reviewed
+historical Std interpreter/native profile. These checks do not establish that
+the package tools or operating-system packages have no vulnerabilities; advisory
+scopes and freshness must qualify separately before promotion.

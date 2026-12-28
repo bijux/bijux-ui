@@ -61,6 +61,7 @@ def identity() -> dict:
     return {'interface': 'bijux-ui/mkdocs-image',
             'interface_sha256': hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
             'source': json.loads((BUNDLE.parent / 'source.json').read_text()),
+            'profile_sha256': hashlib.sha256((BUNDLE.parent / 'profile.json').read_bytes()).hexdigest(),
             'platform': {'system': platform.system(), 'machine': platform.machine()},
             'python': sys.version.split()[0],
             'notice_sha256': hashlib.sha256((BUNDLE.parent / 'LICENSE').read_bytes()).hexdigest(),

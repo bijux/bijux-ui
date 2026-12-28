@@ -70,6 +70,7 @@ class ConsumerBuildTests(unittest.TestCase):
         bundle.mkdir(parents=True)
         (bundle / 'asset').write_text('bundled')
         (bundle.parent / 'source.json').write_text('{"revision":null}')
+        (bundle.parent / 'profile.json').write_text('{"schema":1}')
         (bundle.parent / 'LICENSE').write_text('notice')
         with patch.object(MODULE, 'BUNDLE', bundle), patch.object(MODULE.importlib.metadata, 'version', return_value='1.0'):
             receipt = {'schema': 1, 'line': 'mkdocs', **MODULE.identity(),

@@ -20,7 +20,7 @@ def profile() -> tuple[dict, str]:
     value = json.loads(data)
     require(isinstance(value, dict) and set(value) == {'schema', 'line', 'qualification', 'repository',
             'interface', 'runtime', 'base_image', 'release_platforms', 'local_observed_platforms',
-            'historical_production_profile_compatibility', 'advisory_freshness_seconds', 'required_advisory_scopes'},
+            'historical_production_profile_compatibility', 'advisory_freshness_seconds', 'required_advisory_scopes', 'base_packages'},
             'runtime profile shape is not admitted')
     require(type(value['schema']) is int and value['schema'] == 1 and value['line'] == 'mkdocs'
             and value['qualification'] == 'limited-candidate'
@@ -33,7 +33,9 @@ def profile() -> tuple[dict, str]:
     require(value['runtime'] == {'implementation': 'CPython', 'version': '3.11.18', 'material': '9.7.7',
                                 'requirements_sha256': hashlib.sha256(lock).hexdigest()}, 'runtime lock identity changed')
     require(value['base_image'] == BASE and value['release_platforms'] == ['linux/amd64']
-            and value['local_observed_platforms'] == ['linux/arm64'], 'candidate base or platform is not admitted')
+            and value['local_observed_platforms'] == ['linux/arm64']
+            and value['base_packages'] == {'pip': '24.0', 'setuptools': '79.0.1', 'wheel': '0.46.3'},
+            'candidate base, package inventory or platform is not admitted')
     require(type(value['advisory_freshness_seconds']) is int and 0 < value['advisory_freshness_seconds'] <= 86400
             and value['required_advisory_scopes'] == SCOPES, 'advisory scope or freshness is incomplete')
     return value, hashlib.sha256(data).hexdigest()
