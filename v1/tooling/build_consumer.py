@@ -1,0 +1,170 @@
+#!/usr/bin/env python3
+"""Build read-only authored inputs with the image's bundled MkDocs shell."""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import importlib.metadata
+import json
+from pathlib import Path
+import platform
+import shutil
+import subprocess
+import sys
+import tempfile
+
+
+BUNDLE = Path('/opt/bijux-ui/mkdocs')
+EXCLUDED = {'.git', 'artifacts', 'node_modules', '__pycache__'}
+
+
+def inventory(root: Path, *, authored: bool = False) -> dict[str, str]:
+    if not root.is_dir() or any(path.is_symlink() for path in [root, *root.parents]):
+        raise ValueError('inventory requires an existing physical directory')
+    result = {}
+    for path in sorted(root.rglob('*')):
+        relative = path.relative_to(root)
+        if authored and relative.parts[0] in EXCLUDED:
+            continue
+        if path.is_symlink() or not (path.is_file() or path.is_dir()):
+            raise ValueError('only physical regular input files and directories are supported: ' + str(relative))
+        if path.is_file():
+            result[relative.as_posix()] = hashlib.sha256(path.read_bytes()).hexdigest()
+    return result
+
+
+def directories(source: Path, output: Path, scratch: Path) -> tuple[Path, Path, Path]:
+    paths = [source, output, scratch]
+    for path in paths:
+        for ancestor in [path, *path.parents]:
+            if ancestor.is_symlink():
+                raise ValueError('input, output and scratch aliases are unsupported')
+    source, output, scratch = [path.resolve() for path in paths]
+    if not source.is_dir() or not scratch.is_dir():
+        raise ValueError('input and scratch must be existing physical directories')
+    if any(left == right or left in right.parents for i, left in enumerate([source, output, scratch])
+           for j, right in enumerate([source, output, scratch]) if i != j):
+        raise ValueError('input, output and scratch must be disjoint')
+    if output.exists() and (not output.is_dir() or any(output.iterdir())):
+        raise ValueError('output must be absent or an empty directory')
+    return source, output, scratch
+
+
+def install(source: Path, destination: Path) -> None:
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    if destination.exists() and destination.read_bytes() != source.read_bytes():
+        raise ValueError('authored input conflicts with a bundled asset: ' + str(destination))
+    shutil.copyfile(source, destination)
+
+
+def identity() -> dict:
+    return {'interface': 'bijux-ui/mkdocs-image',
+            'interface_sha256': hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+            'source': json.loads((BUNDLE.parent / 'source.json').read_text()),
+            'platform': {'system': platform.system(), 'machine': platform.machine()},
+            'python': sys.version.split()[0],
+            'notice_sha256': hashlib.sha256((BUNDLE.parent / 'LICENSE').read_bytes()).hexdigest(),
+            'packages': {name: importlib.metadata.version(name) for name in ['mkdocs', 'mkdocs-material', 'pymdown-extensions']}}
+
+
+def build(source: Path, output: Path, scratch: Path, config: str = 'mkdocs.yml') -> dict:
+    source, output, scratch = directories(source, output, scratch)
+    relative = Path(config)
+    if relative.is_absolute() or '..' in relative.parts or relative.as_posix() != config:
+        raise ValueError('config must be a canonical relative input path')
+    original = inventory(source, authored=True)
+    if config not in original:
+        raise ValueError('configuration is missing from the input inventory')
+    bundle = inventory(BUNDLE)
+    subprocess.run([sys.executable, '-B', str(BUNDLE / 'tooling/material/build_runtime.py'),
+                    '--shared-root', str(BUNDLE), '--check'], check=True, capture_output=True)
+    work = Path(tempfile.mkdtemp(prefix='mkdocs-consumer-', dir=scratch))
+    project = work / 'project'
+    for name in original:
+        target = project / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source / name, target)
+    from mkdocs.config import load_config
+    from mkdocs.commands.build import build as render
+    from mkdocs.theme import Theme
+    from pathspec import PathSpec
+    configuration = load_config(config_file=str(project / config), strict=True)
+    docs = Path(configuration.docs_dir).resolve()
+    if not docs.is_relative_to(project) or not docs.is_dir():
+        raise ValueError('docs_dir must name a copied input directory')
+    if configuration.theme.name != 'material':
+        raise ValueError('the bundled shell supports the Material theme only')
+    baseline = json.loads((BUNDLE / 'config/mkdocs-baseline.json').read_text())
+    overrides = work / 'overrides'
+    overrides.mkdir()
+    for path in (BUNDLE / 'partials').rglob('*.html'):
+        name = path.relative_to(BUNDLE / 'partials')
+        install(path, overrides / (name if name.as_posix() == 'main.html' else Path('partials') / name))
+    standard = {Path(path).resolve() for path in Theme(name='material').dirs}
+    custom_dirs = [Path(path).resolve() for path in configuration.theme.dirs if Path(path).resolve() not in standard]
+    if len(custom_dirs) > 1:
+        raise ValueError('only one authored template directory is supported')
+    if custom_dirs:
+        custom = custom_dirs[0]
+        if not custom.is_relative_to(project):
+            raise ValueError('custom_dir must remain in the copied input')
+        for name in inventory(custom):
+            if name != 'partials/site-head.html':
+                raise ValueError('only the declared partials/site-head.html template override is supported')
+            install(custom / name, overrides / name)
+    theme = dict(configuration.theme)
+    theme.pop('name', None)
+    theme.pop('custom_dir', None)
+    theme['font'] = False
+    theme['features'] = list(dict.fromkeys([*baseline['theme']['required_features'], *theme.get('features', [])]))
+    for name in ['logo', 'favicon']:
+        if not theme.get(name):
+            theme[name] = baseline['theme'][name]
+    configuration.theme = Theme(name='material', custom_dir=str(overrides), **theme)
+    for directory, prefix in [('assets', 'assets'), ('styles', 'assets/styles'), ('scripts', 'assets/javascripts/shell')]:
+        for name in inventory(BUNDLE / directory):
+            if name.endswith('README.md'):
+                continue
+            install(BUNDLE / directory / name, docs / prefix / name)
+    for name, destination in [('nav-sync.js', 'navigation-sync.js'), ('mermaid-init.js', 'mermaid-init.js'), ('external-links.js', 'external-links.js')]:
+        install(BUNDLE / 'scripts' / name, docs / 'assets/javascripts' / destination)
+    for field in ['extra_css', 'extra_javascript']:
+        current = getattr(configuration, field)
+        required = baseline[field]
+        setattr(configuration, field, [*required, *[entry for entry in current if str(entry) not in required]])
+    # Authored configuration and hooks are trusted code; this interface is not a sandbox.
+    configuration.site_dir = str(output)
+    configuration.exclude_docs = (configuration.exclude_docs or PathSpec([])) + PathSpec.from_lines('gitwildmatch', ['/overrides/', '/hooks/'])
+    render(configuration, dirty=False)
+    if original != inventory(source, authored=True) or bundle != inventory(BUNDLE):
+        raise ValueError('input or bundled source changed during rendering')
+    return {'schema': 1, 'line': 'mkdocs', 'input': original, 'bundle': bundle,
+            'output': inventory(output), **identity(),
+            'scratch': str(work), 'release_qualification': False}
+
+
+def check(source: Path, output: Path, receipt: dict) -> dict:
+    if (receipt.get('schema') != 1 or receipt.get('line') != 'mkdocs'
+            or any(receipt.get(key) != value for key, value in identity().items())
+            or receipt.get('input') != inventory(source, authored=True)
+            or receipt.get('bundle') != inventory(BUNDLE)
+            or receipt.get('output') != inventory(output)):
+        raise ValueError('input, bundled assets or output differ from the build receipt')
+    return {'schema': 1, 'validation': 'passed', 'scope': 'local byte equality; not provenance or release admission'}
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--input', type=Path, required=True)
+    parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--scratch', type=Path, required=True)
+    parser.add_argument('--config', default='mkdocs.yml')
+    parser.add_argument('--check', type=Path, help='verify a retained build receipt without rendering')
+    args = parser.parse_args()
+    result = (check(args.input, args.output, json.loads(args.check.read_text())) if args.check
+              else build(args.input, args.output, args.scratch, args.config))
+    print(json.dumps(result, sort_keys=True))
+
+
+if __name__ == '__main__':
+    main()

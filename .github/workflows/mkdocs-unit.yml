@@ -8,11 +8,15 @@ permissions:
 jobs:
   mkdocs-unit:
     runs-on: ubuntu-latest
+    env:
+      BIJUX_UI_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+      BIJUX_UI_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
           node-version: '24.21.0'
@@ -20,17 +24,43 @@ jobs:
           cache-dependency-path: v1/tests/bijux-docs/package-lock.json
       - run: node tooling/engine-boundary.ts --line mkdocs
       - run: node --test tests/engine-boundary.test.ts
-      - run: npm audit --prefix v1/tests/bijux-docs
-      - run: npm audit --prefix v1/shared/bijux-docs/tooling/diagrams
-      - run: npm ci --prefix v1/tests/bijux-docs
+      - id: plan
+        run: node tooling/verification-plan.ts plan artifacts/verification/mkdocs.json
+      - run: node --test tests/verification-plan.test.ts
+      - id: audit-reader
+        if: steps.plan.outputs.mkdocs == 'true'
+        run: npm audit --prefix v1/tests/bijux-docs
+      - id: audit-diagrams
+        if: steps.plan.outputs.mkdocs == 'true'
+        run: npm audit --prefix v1/shared/bijux-docs/tooling/diagrams
+      - id: install
+        if: steps.plan.outputs.mkdocs == 'true'
+        run: npm ci --prefix v1/tests/bijux-docs
       - run: node tooling/engine-boundary.ts --line mkdocs
-      - run: node --test v1/tests/bijux-docs/unit/*.test.{js,cjs}
+      - id: reader
+        if: steps.plan.outputs.mkdocs == 'true'
+        run: node --test v1/tests/bijux-docs/unit/*.test.{js,cjs}
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        if: steps.plan.outputs.mkdocs == 'true'
         with:
           python-version: '3.13.18'
-      - run: python -m unittest v1/tests/bijux-docs/generated/test_navigation_projection.py
+      - id: python-navigation
+        if: steps.plan.outputs.mkdocs == 'true'
+        run: python -m unittest v1/tests/bijux-docs/generated/test_navigation_projection.py
         env:
           PYTHONDONTWRITEBYTECODE: '1'
-      - run: python -m unittest discover -s v1/tests/source
+      - id: python-source
+        if: steps.plan.outputs.mkdocs == 'true'
+        run: python -m unittest discover -s v1/tests/source
         env:
           PYTHONDONTWRITEBYTECODE: '1'
+      - id: image
+        if: steps.plan.outputs.mkdocs == 'true'
+        run: |
+          docker build --build-arg "VCS_REF=${BIJUX_UI_HEAD_SHA}" --tag bijux-ui-mkdocs:verification v1
+          python v1/tooling/verify_image.py bijux-ui-mkdocs:verification --bundled
+      - name: Reconcile current engine execution
+        if: always()
+        env:
+          BIJUX_UI_STEPS: ${{ toJSON(steps) }}
+        run: node tooling/verification-plan.ts verify artifacts/verification/mkdocs.json mkdocs
