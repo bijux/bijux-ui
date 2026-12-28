@@ -18,6 +18,7 @@ export function sourceViolation(path: string, content: Uint8Array, mode = '10064
   if (!['100644', '100755'].includes(mode)) return `${path}: source policy requires regular tracked files`;
   const extension = extname(path).toLowerCase();
   const shebang = content[0] === 0x23 && content[1] === 0x21;
+  if (path.startsWith(importedRoot) && typescriptExtensions.has(extension)) return `${path}: store imported TypeScript bytes as inert text outside compiler and test discovery`;
   if (inert(path)) return mode === '100755' || shebang ? `${path}: inert example or fixture cannot be executable` : undefined;
   if (typescriptExtensions.has(extension)) return undefined;
   if (mode === '100755' || shebang) return `${path}: executable source outside TypeScript ownership`;

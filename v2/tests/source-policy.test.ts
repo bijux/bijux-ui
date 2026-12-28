@@ -55,6 +55,7 @@ test('inert fixtures require exact original-byte and immutable source membership
   files.set(path, bytes('changed')); assert.ok(fixtureViolations(files).length);
   files.set(path, content); files.set('v2/tests/fixtures/imported/extra.py', content); assert.ok(fixtureViolations(files).length);
   assert.ok(sourceViolation(path, content, '100755'));
+  assert.ok(sourceViolation('v2/tests/fixtures/imported/source.test.ts', bytes('export const data = 1;')), 'inert fixture cannot enter automatic test compilation/discovery');
   assert.ok(sourceViolation('v2/examples/python/example.py', bytes('#!/usr/bin/python\n')));
 });
 

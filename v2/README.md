@@ -19,8 +19,9 @@ Examples and imported fixtures must be regular, non-executable files without
 shebangs. Imported data under `v2/tests/fixtures/imported/` requires a complete
 `manifest.json` with schema `1` and a `files` array: each entry identifies `path`,
 `sha256`, an immutable GitHub `source` URL containing the full commit SHA, and
-`license`. This records original bytes and licensing; it does not authenticate
-an upstream publisher or make fixture code safe to execute. The source gate is
+`license`. Imported TypeScript bytes must use a data extension such as `.txt`,
+so they cannot enter automatic test compilation or discovery. This records
+original bytes and licensing; it does not authenticate an upstream publisher or make fixture code safe to execute. The source gate is
 an ownership inventory, not a sandbox or arbitrary-code analysis. The MkDocs
 line remains outside this renderer-specific gate.
 
