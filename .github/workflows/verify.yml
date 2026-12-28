@@ -14,11 +14,14 @@ jobs:
     env:
       PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/artifacts/browser/binaries
       BIJUX_EXPECTED_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+      BIJUX_UI_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+      BIJUX_UI_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
           node-version: '24'
@@ -26,17 +29,47 @@ jobs:
           cache-dependency-path: v2/package-lock.json
       - run: node ../tooling/engine-boundary.ts --line node
       - run: node --test ../tests/engine-boundary.test.ts
-      - run: npm ci
+      - id: plan
+        run: node ../tooling/verification-plan.ts plan ../artifacts/verification/node.json
+      - run: node --test ../tests/verification-plan.test.ts
+      - id: install
+        if: steps.plan.outputs.node == 'true'
+        run: npm ci
       - run: node ../tooling/engine-boundary.ts --line node
-      - run: npm run build
-      - run: npm run check:source
-      - run: npm test
-      - run: npm run test:packages
-      - run: npx playwright install --with-deps chromium firefox webkit
-      - run: npm run test:browser
-      - run: npm run test:oci
-      - run: npm audit --omit=dev
+      - id: build
+        if: steps.plan.outputs.node == 'true'
+        run: npm run build
+      - id: source
+        if: steps.plan.outputs.node == 'true'
+        run: npm run check:source
+      - id: unit
+        if: steps.plan.outputs.node == 'true'
+        run: npm test
+      - id: packages
+        if: steps.plan.outputs.node == 'true'
+        run: npm run test:packages
+      - id: browser-install
+        if: steps.plan.outputs.node == 'true'
+        run: npx playwright install --with-deps chromium firefox webkit
+      - id: browser
+        if: steps.plan.outputs.node == 'true'
+        run: npm run test:browser
+      - id: oci
+        if: steps.plan.outputs.node == 'true'
+        run: npm run test:oci
+      - id: audit
+        if: steps.plan.outputs.node == 'true'
+        run: npm audit --omit=dev
+      - name: Reconcile current engine execution
+        if: always()
+        env:
+          BIJUX_UI_STEPS: ${{ toJSON(steps) }}
+        run: node ../tooling/verification-plan.ts verify ../artifacts/verification/node.json node
   integration:
+    env:
+      BIJUX_UI_CHECKOUT_SHA: ${{ github.sha }}
+      BIJUX_UI_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+      BIJUX_UI_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     defaults:
@@ -46,15 +79,34 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
           node-version: '24'
           cache: npm
           cache-dependency-path: v2/package-lock.json
       - run: node ../tooling/engine-boundary.ts --line node
-      - run: npm ci
+      - id: plan
+        run: node ../tooling/verification-plan.ts plan ../artifacts/verification/integration.json
+      - run: node --test ../tests/verification-plan.test.ts
+      - id: install
+        if: steps.plan.outputs.node == 'true'
+        run: npm ci
       - run: node ../tooling/engine-boundary.ts --line node
-      - run: npm run build
-      - run: npm run check:source
-      - run: npm test
-      - run: npm run test:packages
+      - id: build
+        if: steps.plan.outputs.node == 'true'
+        run: npm run build
+      - id: source
+        if: steps.plan.outputs.node == 'true'
+        run: npm run check:source
+      - id: unit
+        if: steps.plan.outputs.node == 'true'
+        run: npm test
+      - id: packages
+        if: steps.plan.outputs.node == 'true'
+        run: npm run test:packages
+      - name: Reconcile current engine execution
+        if: always()
+        env:
+          BIJUX_UI_STEPS: ${{ toJSON(steps) }}
+        run: node ../tooling/verification-plan.ts verify ../artifacts/verification/integration.json integration

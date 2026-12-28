@@ -34,3 +34,20 @@ Any future hard limit requires an explicit content-owner decision on scope and c
 The initial UI comparison should use the pinned public Hub sources `docs/index.md`, `docs/projects/index.md` and `docs/projects/bijux-pollenomics/index.md`, their declared local assets and the navigation and redirects necessary to reach them. This subset is a local qualification target. Record missing dependencies, unsupported features and excluded routes rather than presenting the subset as the complete Hub.
 
 Use a separately admitted Pollenomics example to evaluate scientific and technical needs. Its owner controls claims, source rights, report inclusion and interpretation. Broader Hub coverage, hosted preview, accessibility review and a production route change require their respective evidence and owner decisions.
+
+## Verification ownership
+
+Current-head boundary checks and required decisions always run. A complete
+base/head Git diff selects MkDocs work for `v1/` and Node work for `v2/`;
+shared or unknown inputs select both. Renames include both old and new paths.
+Missing baseline objects force complete execution. A mismatched or modified
+checkout refuses selection. Integration keeps its synthetic merge checkout and
+independently verifies its exact base/head parents.
+
+The final job step recomputes the plan from its event identities and reconciles
+all owned workload outcomes. Required work cannot be missing, cancelled or
+unexpectedly skipped; inapplicable work must actually be skipped. Source,
+selector, workflow or boundary changes retain conservative complete execution.
+The planner supports explicit full execution through `BIJUX_UI_FORCE_FULL=true`.
+There is no reuse of historical test success or workflow-wide path filter.
+This ownership decision does not establish release, site adoption or deployment.
