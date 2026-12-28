@@ -1,4 +1,5 @@
 import { posix } from 'node:path';
+import { encodedHeading } from './heading-fragment.js';
 
 type SearchPage = { output: string; label: string; text: string; headings: { level: number; id: string; text: string }[] };
 
@@ -10,7 +11,7 @@ export function searchIndex(pages: SearchPage[]): string {
     return [
       { title: page.label, href, text: page.text },
       ...page.headings.filter((heading) => heading.level > 1 && heading.text.trim()).map((heading) => ({
-        title: `${page.label} — ${heading.text}`, href: `${href}#${encodeURIComponent(heading.id).replace(/[!'()*]/g, (character) => `%${character.charCodeAt(0).toString(16).toUpperCase()}`)}`, text: heading.text,
+        title: `${page.label} — ${heading.text}`, href: `${href}#${encodedHeading(heading.id)}`, text: heading.text,
       })),
     ];
   });

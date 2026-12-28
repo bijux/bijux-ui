@@ -1,3 +1,5 @@
+import { documentTarget } from '../navigation/heading-fragment.js';
+
 export type ConfiguredNavigation =
   | { label: string; page: string }
   | { label: string; children: ConfiguredNavigation[] };
@@ -19,10 +21,11 @@ export function configuredNavigation(value: unknown, label: string): ConfiguredN
         throw new Error(`${label} entry requires exactly one page or children`);
       }
       if ('page' in entry) {
-        if (typeof entry.page !== 'string' || !/^[A-Za-z0-9_-]+(?:\/[A-Za-z0-9_-]+)*\.md(?:#[A-Za-z0-9_-]+)?$/.test(entry.page)) {
+        const target = typeof entry.page === 'string' ? documentTarget(entry.page) : null;
+        if (target === null) {
           throw new Error(`${label} page must be a relative Markdown path with an optional heading anchor`);
         }
-        return { label: entry.label, page: entry.page };
+        return { label: entry.label, page: target.source + (target.anchor === null ? '' : `#${target.anchor}`) };
       }
       const children = parse(entry.children, depth + 1);
       if (!children.length) throw new Error(`${label} section must contain entries`);

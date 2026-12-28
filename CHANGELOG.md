@@ -2,6 +2,15 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#115](https://github.com/bijux/bijux-ui/pull/115) — rendered navigation and heading identities
+
+- Share one admitted document-path rule across discovery, declarations and observed source inventories.
+- Match raw or once-encoded Unicode heading IDs exactly in navigation, redirects and version links, including repeated headings; retain missing-target and malformed-encoding refusal.
+- Emit consistent encoded heading destinations across generated navigation, redirects and search while preserving the explicit version-page/home fallback.
+- Require the real index document for a directory link rather than inferring it from a flat Markdown file; preserve output-route collision refusal.
+- Add source and browser controls for Unicode links, keyboard/search/history/reload, no-JavaScript redirects and unchanged hidden/unsupported input boundaries.
+- Keep real Hub content, combined publication scope, hosting and adoption decisions separate; this source contribution does not complete #74.
+
 ### [#114](https://github.com/bijux/bijux-ui/pull/114) — hashed MkDocs packaging runtime payloads
 
 - Refresh the runtime Pip, Setuptools and Wheel through exact hashed wheels while retaining the 39-distribution closure and dependency-consistency check.

@@ -1,3 +1,5 @@
+import { encodedHeading, headingFragment } from './heading-fragment.js';
+
 export interface VersionLink {
   href: string;
   matched: boolean;
@@ -16,12 +18,16 @@ function validBase(value: string): boolean {
 export function versionLink(current: string, fromBase: string, toBase: string, pages: string[], anchors: string[] = []): VersionLink {
   if (!validBase(fromBase) || !validBase(toBase) || !current.startsWith(fromBase)) throw new Error('invalid version base or current route');
   const [path, fragment, ...extra] = current.slice(fromBase.length).split('#');
-  if (path === undefined || extra.length || path.startsWith('/') || !safeSegments(path) || !path.endsWith('/') && path !== '' || fragment !== undefined && !/^[A-Za-z0-9_-]+$/.test(fragment)) {
+  const anchor = fragment === undefined ? null : headingFragment(fragment);
+  if (path === undefined || extra.length || path.startsWith('/') || !safeSegments(path) || !path.endsWith('/') && path !== '' || fragment !== undefined && anchor === null) {
     throw new Error('invalid version route');
   }
   if (pages.some((page) => page.startsWith('/') || !safeSegments(page) || (!page.endsWith('/') && page !== ''))) throw new Error('invalid target inventory');
   const matched = pages.includes(path);
   if (!matched && !pages.includes('')) throw new Error('target version home is missing');
-  const fragmentPreserved = matched && fragment !== undefined && anchors.includes(`${path}#${fragment}`);
-  return { href: `${toBase}${matched ? path : ''}${fragmentPreserved ? `#${fragment}` : ''}`, matched, fragmentPreserved };
+  const fragmentPreserved = matched && anchor !== null && anchors.some((entry) => {
+    const [page, value, ...rest] = entry.split('#');
+    return !rest.length && page === path && value !== undefined && headingFragment(value) === anchor;
+  });
+  return { href: `${toBase}${matched ? path : ''}${fragmentPreserved ? `#${encodedHeading(anchor!)}` : ''}`, matched, fragmentPreserved };
 }

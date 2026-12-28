@@ -34,6 +34,28 @@ a passing isolated result cannot stand in for the host result. Raw commands,
 versions, dependency trees, named outcomes and elapsed observations are retained
 under repository artifacts. Timing observations are not performance guarantees.
 
+## Document routes and heading identities
+
+The renderer admits relative `.md` paths with ASCII letters, digits, underscores
+and hyphens in their names and directories. Discovery and inspection use the
+same path rule; inspection still reports excluded or unsupported inputs without
+authorizing publication. A directory link such as `guide/` requires
+`guide/index.md`; a flat `guide.md` alone does not establish that destination.
+
+Navigation, redirects and version links accept raw Unicode heading IDs or one
+URL-encoded component, including repeated-heading suffixes. They decode once,
+match the exact rendered ID without Unicode normalization, and emit the same
+encoded destination as heading search. Malformed or nested encoding and path
+separators are refused; missing heading targets cannot become navigation or
+redirect destinations. Version switching preserves a heading only when the
+target-version inventory names it, otherwise it retains the documented page
+or home fallback. Source filenames and version base paths remain under their
+existing path restrictions.
+
+These are local renderer contracts. Curating real Hub routes, cross-repository
+publication, hosting, and site adoption still require their owners' decisions
+and separate output and deployment evidence.
+
 ## Continuing advisory evidence
 
 The read-only `Node continuing advisories` workflow runs daily and manually on

@@ -11,6 +11,8 @@ import { inventoryReferences, type InspectedReference } from './reference-invent
 import { inventorySiteGraph, type InspectedSiteGraph } from './site-inventory.js';
 import type { MarkdownBlock, MarkdownHeading, MarkdownReference } from '../rendering/markdown.js';
 import type { Metadata } from './front-matter.js';
+import { documentPath } from './document-path.js';
+import { documentTarget } from '../navigation/heading-fragment.js';
 
 export interface InspectionDiagnostic {
   code: string;
@@ -281,7 +283,7 @@ export async function inspectProject(project: string, source = 'docs'): Promise<
     const parts = input.path.split('/');
     if (parts.some((part) => part.startsWith('.'))) report('HIDDEN_INPUT', input.path, 'hidden content is excluded by the current builder');
     if (input.kind !== 'document') continue;
-    if (parts.slice(0, -1).some((part) => !/^[A-Za-z0-9_-]+$/.test(part)) || !/^[A-Za-z0-9_-]+\.md$/.test(parts[parts.length - 1] ?? '')) {
+    if (!documentPath(input.path)) {
       report('DOCUMENT_PATH_UNSUPPORTED', input.path, 'document path is not admitted by the current builder');
     }
     const stem = input.path.slice(0, -3);
@@ -303,9 +305,8 @@ export async function inspectProject(project: string, source = 'docs'): Promise<
   for (const destination of navDestinations) {
     let status: InspectedNavigationTarget['status'];
     if (/^https?:\/\//i.test(destination)) status = 'external';
-    else if (/^[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)*\.md(?:#[A-Za-z0-9_.-]+)?$/.test(destination)
-        && !destination.split(/[\/#]/).some((part) => part === '.' || part === '..')) {
-      const sourcePath = destination.split('#')[0];
+    else if (documentTarget(destination) !== null) {
+      const sourcePath = documentTarget(destination)!.source;
       const match = inputs.find((item) => item.path === sourcePath && item.kind === 'document');
       status = match === undefined ? 'missing' : match.scope === 'legacy-excluded' ? 'excluded' : 'found';
     } else status = 'unresolved';
@@ -316,15 +317,14 @@ export async function inspectProject(project: string, source = 'docs'): Promise<
   }
   const redirects: InspectedRedirect[] = [];
   const redirectRoutes = new Set<string>();
-  const safeMarkdown = (value: string): boolean => /^[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)*\.md$/.test(value)
-    && !value.split('/').some((part) => part === '.' || part === '..');
   for (const entry of redirectIntent?.entries ?? []) {
     let status: InspectedRedirect['status'] = 'unresolved';
-    if (safeMarkdown(entry.source) && safeMarkdown(entry.destination)) {
+    const destination = documentTarget(entry.destination);
+    if (documentPath(entry.source) && destination !== null) {
       const stem = entry.source.slice(0, -3);
       const route = (posix.basename(stem) === 'index' ? posix.dirname(stem) : stem);
       const output = (route === '.' ? 'index.html' : `${route}/index.html`).toLowerCase();
-      const target = inputs.find((input) => input.path === entry.destination && input.kind === 'document');
+      const target = inputs.find((input) => input.path === destination.source && input.kind === 'document');
       status = routes.has(output) || redirectRoutes.has(output) ? 'collision'
         : target === undefined ? 'missing' : target.scope === 'legacy-excluded' ? 'excluded' : 'found';
       redirectRoutes.add(output);

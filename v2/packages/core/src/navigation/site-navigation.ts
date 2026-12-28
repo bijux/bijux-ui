@@ -1,6 +1,7 @@
 import { posix } from 'node:path';
 import type { ConfiguredNavigation } from '../configuration/navigation.js';
 import type { MarkdownHeading } from '../rendering/markdown.js';
+import { encodedHeading } from './heading-fragment.js';
 
 export type PlannedNavigation =
   | { kind: 'page'; label: string; source: string; output: string; route: string; anchor: string | null }
@@ -18,7 +19,7 @@ export function planNavigation(entries: ConfiguredNavigation[], pages: Page[], b
     if (!page) throw new Error(`navigation page is missing: ${entry.page}`);
     if (anchor && !page.headings.some((heading) => heading.id === anchor)) throw new Error(`navigation heading is missing: ${entry.page}`);
     const directory = posix.dirname(page.output);
-    const route = `${basePath}${directory === '.' ? '' : `${directory}/`}${anchor ? `#${anchor}` : ''}`;
+    const route = `${basePath}${directory === '.' ? '' : `${directory}/`}${anchor ? `#${encodedHeading(anchor)}` : ''}`;
     return { kind: 'page', label: entry.label, source: page.source, output: page.output, route, anchor: anchor ?? null };
   });
 }
@@ -31,7 +32,7 @@ export function renderNavigation(entries: PlannedNavigation[], fromOutput: strin
   const list = (items: PlannedNavigation[]): string => `<ul>${items.map((item) => {
     if (item.kind === 'section') return `<li><span>${escape(item.label)}</span>${list(item.children)}</li>`;
     const relative = posix.relative(posix.dirname(fromOutput), posix.dirname(item.output)) || '.';
-    return `<li><a href="${escape(`${relative}/${item.anchor ? `#${item.anchor}` : ''}`)}">${escape(item.label)}</a></li>`;
+    return `<li><a href="${escape(`${relative}/${item.anchor ? `#${encodedHeading(item.anchor)}` : ''}`)}">${escape(item.label)}</a></li>`;
   }).join('')}</ul>`;
   return `<nav class="site-tree" aria-label="Documentation">${list(entries)}</nav>`;
 }

@@ -435,8 +435,8 @@ test('inspection classifies source references without claiming publication admis
   assert.equal(ambiguous?.status, 'unresolved');
   await rm(resolve(project, 'docs/guide/index.md'));
   const flat = (await inspectProject(project)).references.find((reference) => reference.destination === 'guide/');
-  assert.equal(flat?.target, 'guide.md');
-  assert.equal(flat?.status, 'present');
+  assert.equal(flat?.target, 'guide/index.md');
+  assert.equal(flat?.status, 'missing');
 });
 
 test('inspection graph records candidate routes, collisions and observed resource use', async () => {

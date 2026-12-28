@@ -1,6 +1,7 @@
 import { documentOutput } from '../navigation/routes.js';
 import type { InspectionDiagnostic, InspectedDocument, InspectedInput } from './inspection.js';
 import type { InspectedReference } from './reference-inventory.js';
+import { documentPath } from './document-path.js';
 
 export interface InspectedRoute {
   source: string;
@@ -41,7 +42,7 @@ export function inventorySiteGraph(inputs: InspectedInput[], documents: Inspecte
     const parts = input.path.split('/');
     const excluded = input.scope === 'legacy-excluded';
     const hidden = parts.some((part) => part.startsWith('.'));
-    const supported = parts.slice(0, -1).every((part) => /^[A-Za-z0-9_-]+$/.test(part)) && /^[A-Za-z0-9_-]+\.md$/.test(parts.at(-1) ?? '');
+    const supported = documentPath(input.path);
     const output = !excluded && !hidden && supported ? documentOutput(input.path) : null;
     const status = excluded ? 'excluded' : hidden ? 'hidden' : !supported ? 'unsupported-path' : 'candidate';
     return { source: input.path, output, relativeRoute: output === null ? null : output.slice(0, -'index.html'.length), status, parsed: parsed.has(input.path), diagnosticCodes: [...(codes.get(input.path) ?? [])].sort() };
