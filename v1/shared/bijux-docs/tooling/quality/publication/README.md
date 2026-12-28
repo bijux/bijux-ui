@@ -24,7 +24,9 @@ those facts. Resource parsing does not grant remote or neighboring-site authorit
 Sitemap admission uses eligible canonical routes after redirect and noindex
 interpretation. The supported sitemap is a namespaced `urlset` of direct `url`
 entries, each with one plain `loc`; foreign extension locations never supply or
-expand canonical membership. Keep diagnostics in their original deterministic order, including
+expand canonical membership. Robots exclusions require an exact case-insensitive
+`noindex` token separated by commas or whitespace; missing attribute values do
+not abort document parsing or silently exclude a route. Keep diagnostics in their original deterministic order, including
 source positions and recorded exception observations. The `search_entries` counter
 includes only structurally valid rows with owned HTML destinations and existing
 anchors. Incomplete corpus diagnostics retain observed row counts. Per-document
