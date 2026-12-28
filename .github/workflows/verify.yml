@@ -43,7 +43,8 @@ jobs:
         if: steps.plan.outputs.node == 'true'
         run: npm run check:source
       - if: steps.plan.outputs.node == 'true'
-        run: node --test ../tests/advisory-*.test.ts
+        run: node --test tests/advisory-*.test.ts
+        working-directory: .
       - id: unit
         if: steps.plan.outputs.node == 'true'
         run: npm test
@@ -102,7 +103,8 @@ jobs:
         if: steps.plan.outputs.node == 'true'
         run: npm run check:source
       - if: steps.plan.outputs.node == 'true'
-        run: node --test ../tests/advisory-*.test.ts
+        run: node --test tests/advisory-*.test.ts
+        working-directory: .
       - id: unit
         if: steps.plan.outputs.node == 'true'
         run: npm test

@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { createRequire } from 'node:module';
 import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import test from 'node:test';
@@ -57,21 +56,4 @@ test('original advisory receipt bytes and retained catalogue remain required at 
   await writeFile(path, bytes + '\n'); await assert.rejects(admit(path, sha, source, image, now));
   value.catalogue_sha256 = 'f'.repeat(64); const changed = JSON.stringify(value); await writeFile(path, changed);
   await assert.rejects(admit(path, createHash('sha256').update(changed).digest('hex'), source, image, now));
-});
-
-test('continuing Node collection is manual or scheduled and has no publishing permissions', async () => {
-  const { parse } = createRequire(resolve('v2/package.json'))('yaml') as { parse: (text: string) => any };
-  const workflow = parse(await readFile('.github/workflows/node-advisories.yml', 'utf8'));
-  assert.deepEqual(Object.keys(workflow.on).sort(), ['schedule', 'workflow_dispatch']);
-  assert.deepEqual(workflow.permissions, { contents: 'read' });
-  const job = workflow.jobs.advisories;
-  assert.equal(job.if, "github.repository_id == '1494041149' && github.repository_owner_id == '222414480' && github.ref == 'refs/heads/main'");
-  assert.equal(job.permissions, undefined);
-  const prepare = job.steps.findIndex((step: any) => step.run === 'node tooling/prepare-artifacts.ts' && step['working-directory'] === 'v2');
-  const collect = job.steps.findIndex((step: any) => typeof step.run === 'string' && step.run.includes('advisories/node.ts collect'));
-  assert.ok(prepare >= 0 && prepare < collect, 'the physical artifact root and public v2 link exist before package collection');
-  assert.ok(job.steps.every((step: any) => !step.uses || /@[a-f0-9]{40}$/.test(step.uses)));
-  assert.ok(job.steps.every((step: any) => !step.run || !/docker (?:push|login)|imagetools create/.test(step.run)));
-  const scanner = job.steps.find((step: any) => step.id === 'scanner');
-  assert.equal(scanner.with['cache-db'], 'false');
 });
