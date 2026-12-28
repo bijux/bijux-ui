@@ -15,7 +15,9 @@ the installed tree has been independently validated against the pin.
 | [bijux-core](https://github.com/bijux/bijux-core) | `2f0d96ccaf8d00dc3683f02c7f36c25b5a37a2b6` |
 | [bijux-atlas](https://github.com/bijux/bijux-atlas), [bijux-canon](https://github.com/bijux/bijux-canon), [bijux-genomics](https://github.com/bijux/bijux-genomics), [bijux-gnss](https://github.com/bijux/bijux-gnss), [bijux-phylogenetics](https://github.com/bijux/bijux-phylogenetics), [bijux-proteomics](https://github.com/bijux/bijux-proteomics) | `4e179df9b665edcb00f68bdfb5907b4ff2021e2d` |
 
-`bijux-std` and `bijux-publication-sandbox` also expose a direct
+A historical private qualification fixture used a direct shared tree. Its exact
+source and recovery mapping remains with the private fixture owner; it is not a
+public UI adoption or release qualification.
 `shared/bijux-docs` tree. `bijux-ui-github-pilot` has an MkDocs configuration
 without either inspected shared-tree path. Their roles and any other source
 or deployment paths require separate verification. This inventory does not

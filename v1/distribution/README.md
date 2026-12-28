@@ -13,7 +13,10 @@ installer versions; all 39 installed distributions remain explicit, and the
 separate `pip check` control is retained. The shared historical application
 and wheel-builder locks are unchanged.
 This limited candidate does not claim parity with the historical Python 3.11.17
-production profile. Local ARM observations do not qualify a published ARM image.
+production profile. The current published-platform contract is Linux AMD64 only. Local observations
+retain their source and emulation/native-host distinction; historical ARM
+observations from the original profile do not qualify this profile or a published
+ARM image.
 The actual package closure, Python identity, notices, bundle and interface must
 match the source-owned profile before consumer execution.
 
@@ -28,7 +31,8 @@ The recorded Pip vendor inventory still names its Setuptools-derived component;
 this refresh makes no blanket advisory exemption or vulnerability-absence claim.
 
 The `ensurepip` bootstrap module and its older bundled installer wheels are
-excluded. This is a fixed renderer runtime, not an environment-bootstrap image;
+excluded from the effective runtime filesystem. The pinned base retains its own
+immutable layers and separate advisory assessment. This is a fixed renderer runtime, not an environment-bootstrap image;
 general `venv`/`ensurepip` package installation is outside the supported interface.
 Historical schema-1 runtime expectations remain confined to the original reviewed
 profile hash and retain their original checks. They do not inherit schema-2

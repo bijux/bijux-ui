@@ -28,9 +28,6 @@
   "release_platforms": [
     "linux/amd64"
   ],
-  "local_observed_platforms": [
-    "linux/arm64"
-  ],
   "historical_production_profile_compatibility": false,
   "advisory_freshness_seconds": 86400,
   "required_advisory_scopes": [

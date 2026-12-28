@@ -43,7 +43,7 @@ def document(path: Path) -> tuple[dict, bytes]:
 def profile() -> tuple[dict, str]:
     value, data = document(ROOT / 'distribution/runtime-profile.json')
     require(isinstance(value, dict) and set(value) == {'schema', 'line', 'qualification', 'repository',
-            'interface', 'runtime', 'base_image', 'release_platforms', 'local_observed_platforms',
+            'interface', 'runtime', 'base_image', 'release_platforms',
             'historical_production_profile_compatibility', 'advisory_freshness_seconds', 'required_advisory_scopes', 'packaging_tools'},
             'runtime profile shape is not admitted')
     require(type(value['schema']) is int and value['schema'] == 2 and value['line'] == 'mkdocs'
@@ -71,7 +71,6 @@ def profile() -> tuple[dict, str]:
                                 'packaging_payloads_sha256': hashlib.sha256(payload_bytes).hexdigest(), 'ensurepip': False},
             'runtime lock or packaging payload identity changed')
     require(value['base_image'] == BASE and value['release_platforms'] == ['linux/amd64']
-            and value['local_observed_platforms'] == ['linux/arm64']
             and value['packaging_tools'] == PACKAGING_TOOLS,
             'candidate base, package inventory or platform is not admitted')
     require(type(value['advisory_freshness_seconds']) is int and 0 < value['advisory_freshness_seconds'] <= 86400
