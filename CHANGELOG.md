@@ -2,6 +2,14 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#113](https://github.com/bijux/bijux-ui/pull/113) — complete Node packages and continuing qualification
+
+- Require every emitted runtime, declaration and browser output; share bundle names and execution formats while preserving synchronous redirects.
+- Qualify both tarball consumers with one typed API, root/nested build, check, preview, resource and stale-output protocol, fresh locks and complete audits.
+- Distinguish owned TypeScript implementation from inert examples and exact-byte, licensed imported fixtures; keep imported TypeScript outside automatic test discovery.
+- Retain separate build/runtime, browser-input, workspace/packed dependency, Actions and earlier-candidate advisory evidence with exact-source/image freshness guards at promotion.
+- Keep current published candidate, advisory, representative-workload and recovery limits explicit; this source delivery does not complete #85 or publish a new image.
+
 ### [#112](https://github.com/bijux/bijux-ui/pull/112) — private scratch and retained consumer evidence
 
 - Keep image-owned private working directories outside the durable verification evidence tree so transport preserves inputs, output bytes, receipts and all case logs without traversing private intermediates.
