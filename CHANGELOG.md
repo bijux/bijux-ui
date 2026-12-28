@@ -2,6 +2,13 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#102](https://github.com/bijux/bijux-ui/pull/102) — independent renderer qualification
+
+- Retain MIT notices in the Node packages and both renderer images.
+- Build read-only MkDocs inputs with bundled UI assets in per-build scratch, retaining the legacy entrypoint and existing Std pins.
+- Select affected renderer verification from complete Git inputs and reconcile current workload outcomes, including the MkDocs image.
+- Keep local candidate, supported override, runtime and pending published-release qualification limits explicit.
+
 ### [#101](https://github.com/bijux/bijux-ui/pull/101) — MkDocs runtime candidate
 
 - Prepare a non-root local v1 image with hash-pinned Python requirements.
