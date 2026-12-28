@@ -1,6 +1,6 @@
 """Keep publication unavailable without complete current source-bound evidence."""
 import copy
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import json
 import subprocess
 import unittest
@@ -73,7 +73,8 @@ class DistributionReleaseTests(unittest.TestCase):
              patch.object(release.attestation, 'verify') as signed, patch.object(release.admission, 'current') as current, \
              patch.object(release.subprocess, 'run', side_effect=execute):
             self.assertEqual(release.promote(IMAGE, SOURCE, verified, recovery, advice())['image'], IMAGE)
-            admitted.assert_called_once();signed.assert_called_once_with(IMAGE, SOURCE, 10, 1);current.assert_called_once_with(SOURCE)
+            self.assertEqual(admitted.call_count, 2);signed.assert_called_once_with(IMAGE, SOURCE, 10, 1)
+            self.assertEqual(current.call_args_list, [unittest.mock.call(SOURCE), unittest.mock.call(SOURCE)])
         self.assertEqual(len(calls), 3)
         self.assertIn('--prefer-index=false', calls[1])
         self.assertTrue(all(command[:3] == ['docker', 'buildx', 'imagetools'] for command in calls))
@@ -82,6 +83,28 @@ class DistributionReleaseTests(unittest.TestCase):
         with patch.object(release, 'native_attempt', return_value=(10, 1)), patch.object(release.subprocess, 'run') as execute:
             with self.assertRaises(ValueError): release.promote(IMAGE, SOURCE, {'validation': 'passed', 'image': IMAGE, 'source': SOURCE, 'run': 10, 'attempt': 2}, {}, {})
             execute.assert_not_called()
+
+    def test_missing_tag_inspection_cannot_outlive_current_source_or_fresh_advisories(self):
+        for boundary in ['main', 'clock']:
+            state = {'inspected': False};calls = []
+            row = {'image': contracts.IMAGE + '@sha256:' + 'd' * 64, 'source': 'e' * 40, 'run': 9, 'attempt': 1}
+            verified = {'validation': 'passed', 'image': IMAGE, 'source': SOURCE, 'run': 10, 'attempt': 1, 'runtime': {'image_id': IMAGE_ID}}
+            def execute(command, **kwargs):
+                calls.append(command)
+                if command[3] == 'create': return subprocess.CompletedProcess(command, 0)
+                if not state['inspected']:
+                    state['inspected'] = True
+                    return subprocess.CompletedProcess(command, 1, b'', b'manifest unknown')
+                return subprocess.CompletedProcess(command, 0, json.dumps({'digest': 'sha256:' + 'b' * 64}).encode(), b'')
+            def current(source):
+                if boundary == 'main' and state['inspected']: raise ValueError('main changed during inspection')
+            with self.subTest(boundary=boundary), patch.object(release, 'native_attempt', return_value=(10, 1)), \
+                 patch.object(release.catalogue, 'recovery', return_value=row), patch.object(release.contracts, 'not_revoked'), \
+                 patch.object(release.attestation, 'verify'), patch.object(release.admission, 'current', side_effect=current), \
+                 patch.object(release.subprocess, 'run', side_effect=execute), patch.object(release, 'datetime', wraps=datetime) as clock:
+                clock.now.side_effect = lambda zone: NOW + timedelta(days=2) if boundary == 'clock' and state['inspected'] else NOW
+                with self.assertRaises(ValueError): release.promote(IMAGE, SOURCE, verified, {'validation': 'passed', **row}, advice())
+                self.assertFalse(any(command[3] == 'create' for command in calls), 'no tag mutation may follow a stale inspection boundary')
 
     def test_native_attempt_rejects_missing_zero_and_noncanonical_values(self):
         for value in ['', '0', '01', '-1', 'true']:

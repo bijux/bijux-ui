@@ -97,6 +97,9 @@ def promote(reference: str, source: str, verified: dict, recovery: dict, advice:
         return subprocess.run(['docker', 'buildx', 'imagetools', 'inspect', tag, '--format', '{{json .Manifest}}'],
                               capture_output=True, timeout=30, check=False)
     if tag_state(inspect(), tag, digest) == 'missing':
+        # Registry observation can outlive both source and advisory freshness.
+        admission.current(source)
+        advisory(advice, source, verified['runtime']['image_id'])
         subprocess.run(['docker', 'buildx', 'imagetools', 'create', '--prefer-index=false', '--tag', tag, reference],
                        check=True, timeout=180)
     require(tag_state(inspect(), tag, digest) == 'existing', 'promoted candidate digest changed')
