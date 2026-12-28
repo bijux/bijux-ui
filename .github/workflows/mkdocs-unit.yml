@@ -27,6 +27,7 @@ jobs:
       - id: plan
         run: node tooling/verification-plan.ts plan artifacts/verification/mkdocs.json
       - run: node --test tests/verification-plan.test.ts
+      - run: node --test tests/advisory-*.test.ts
       - id: audit-reader
         if: steps.plan.outputs.mkdocs == 'true'
         run: npm audit --prefix v1/tests/bijux-docs
