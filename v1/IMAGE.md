@@ -14,6 +14,59 @@ docker build --platform linux/arm64 -t bijux-ui-mkdocs:local v1
 python3 v1/tooling/verify_image.py bijux-ui-mkdocs:local
 ```
 
+## Bundled-shell build interface
+
+The image also provides an explicit `bijux-ui/mkdocs-image` schema 1 build
+interface. It keeps the existing MkDocs entrypoint for compatibility; select
+the bundled shell with the following command. Mount authored input read-only
+and provide separate empty output and writable scratch directories, all
+writable mounts owned for UID/GID 65532. Use an externally verified immutable
+image digest for a release consumer.
+
+```sh
+docker run --rm --network none --read-only \
+  --tmpfs /tmp:rw,noexec,nosuid,nodev \
+  -v "$PWD/input:/workspace:ro" -v "$PWD/output:/output" \
+  -v "$PWD/scratch:/scratch" --entrypoint python IMAGE_BY_DIGEST \
+  /opt/bijux-ui/build_consumer.py --input /workspace \
+  --output /output/site --scratch /scratch > output/receipt.json
+```
+
+The input is a physical project directory with `mkdocs.yml` (or an explicit
+relative `--config`), its inherited configuration, content and declared local
+dependencies. Top-level `.git`, `artifacts`, `node_modules` and `__pycache__`
+are excluded. Other input symlinks and nonregular files refuse. The complete
+input inventory is copied into newly allocated per-build scratch; the consumer
+tree and any Std source pin remain unchanged. The output must be absent or
+empty. A failed build is not a transactional replacement of an existing site.
+
+The interface supports Material with the bundled UI partials, local styles,
+scripts, diagram vendor and generated Material runtime. It checks that the
+runtime matches the installed admitted Material bytes. Bundled asset collisions
+refuse. Authored extra CSS and scripts remain after required UI assets. The
+only supported template override is `partials/site-head.html` under the
+configuration's `theme.custom_dir`; other templates require separate review.
+Remote font loading is disabled. Authored configuration and hooks
+remain trusted executable inputs; this interface does not sandbox them.
+
+Standard output is a JSON receipt with complete input, bundle and output
+SHA-256 maps, interface version and hash, source revision supplied at image
+build, notices, observed runtime, platform and packages. Pair it with external
+immutable-image inspection and release provenance; the receipt cannot establish
+those facts itself. A local build without `VCS_REF` reports an unavailable
+source revision. `--check /output/receipt.json`, with the same input/output/
+scratch arguments, checks byte equality without rendering and refuses stale
+input, a changed bundle/interface/source or output drift. It does not attest
+authorship or continuing advisory status.
+
+`python3 v1/tooling/verify_image.py IMAGE --bundled` exercises the image interface
+at root and nested canonical URLs with a permitted template override, authored
+CSS and diagram source. It verifies the UI shell and asset inventory, accepts
+the fresh receipt and rejects changed input. These checks do not establish
+browser diagram execution or consumer compatibility beyond the represented
+inputs. The MkDocs-owned CI group builds and checks this distributable; a v2
+change does not run that group.
+
 The verifier creates isolated examples under `artifacts/`, builds at root and
 nested canonical URLs with read-only inputs, a read-only container filesystem
 and no container network, and records logs. The output mount must be writable

@@ -6,6 +6,9 @@ LABEL org.opencontainers.image.source="https://github.com/bijux/bijux-ui" \
 COPY shared/bijux-docs/security/runtime/requirements.lock /tmp/bijux-docs-requirements.lock
 RUN python -m pip install --no-cache-dir --require-hashes -r /tmp/bijux-docs-requirements.lock
 COPY shared/bijux-docs /opt/bijux-ui/mkdocs
+COPY tooling/build_consumer.py /opt/bijux-ui/build_consumer.py
+COPY LICENSE /opt/bijux-ui/LICENSE
+RUN python -c 'import json,re,sys; revision=sys.argv[1]; assert not revision or re.fullmatch("[a-f0-9]{40}",revision); open("/opt/bijux-ui/source.json","w").write(json.dumps({"repository":"https://github.com/bijux/bijux-ui","revision":revision or None}))' "${VCS_REF}"
 
 ENV PYTHONDONTWRITEBYTECODE=1
 WORKDIR /workspace

@@ -54,6 +54,11 @@ jobs:
         run: python -m unittest discover -s v1/tests/source
         env:
           PYTHONDONTWRITEBYTECODE: '1'
+      - id: image
+        if: steps.plan.outputs.mkdocs == 'true'
+        run: |
+          docker build --build-arg "VCS_REF=${BIJUX_UI_HEAD_SHA}" --tag bijux-ui-mkdocs:verification v1
+          python v1/tooling/verify_image.py bijux-ui-mkdocs:verification --bundled
       - name: Reconcile current engine execution
         if: always()
         env:
