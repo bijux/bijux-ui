@@ -10,6 +10,7 @@ LABEL org.opencontainers.image.source="https://github.com/bijux/bijux-ui" \
       io.bijux.ui.runtime-profile.sha256="${RUNTIME_PROFILE_SHA}"
 COPY shared/bijux-docs/security/runtime/requirements.lock /tmp/bijux-docs-requirements.lock
 COPY distribution/packaging-tools.lock /tmp/bijux-ui-packaging-tools.lock
+RUN apt-get update && apt-get install -y --no-install-recommends git && rm -rf /var/lib/apt/lists/*
 RUN ["python", "-m", "pip", "--isolated", "--disable-pip-version-check", "install", "--no-input", "--no-cache-dir", "--no-compile", "--require-hashes", "--only-binary=:all:", "-r", "/tmp/bijux-docs-requirements.lock"]
 RUN ["python", "-m", "pip", "--isolated", "--disable-pip-version-check", "install", "--no-input", "--no-cache-dir", "--no-compile", "--require-hashes", "--only-binary=:all:", "-r", "/tmp/bijux-ui-packaging-tools.lock"]
 RUN ["python", "-c", "import shutil,sysconfig;from pathlib import Path;p=Path(sysconfig.get_path('stdlib'))/'ensurepip';assert p.is_dir() and not p.is_symlink();shutil.rmtree(p)"]
