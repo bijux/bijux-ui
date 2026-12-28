@@ -4,6 +4,7 @@ import { excludedByScope, type PublicationScope } from '../configuration/scope.j
 import type { MarkdownHeading } from '../rendering/markdown.js';
 import { documentOutput } from './routes.js';
 import { browserBundles, browserScript } from '../browser/assets.js';
+import { encodedHeading } from './heading-fragment.js';
 
 export interface PlannedRedirect { from: string; to: string; output: string; target: string; route: string; href: string; canonicalUrl: string | null }
 type Page = { source: string; output: string; headings: MarkdownHeading[] };
@@ -22,9 +23,9 @@ export function planRedirects(entries: ConfiguredRedirect[], pages: Page[], base
     if (!target) throw new Error(`redirect target is missing: ${entry.to}`);
     if (anchor && !target.headings.some((heading) => heading.id === anchor)) throw new Error(`redirect heading is missing: ${entry.to}`);
     const directory = posix.dirname(target.output);
-    const route = `${basePath}${directory === '.' ? '' : `${directory}/`}${anchor ? `#${anchor}` : ''}`;
+    const route = `${basePath}${directory === '.' ? '' : `${directory}/`}${anchor ? `#${encodedHeading(anchor)}` : ''}`;
     const relative = posix.relative(posix.dirname(output), directory) || '.';
-    const href = `${relative}/${anchor ? `#${anchor}` : ''}`;
+    const href = `${relative}/${anchor ? `#${encodedHeading(anchor)}` : ''}`;
     const canonicalUrl = siteUrl === undefined ? null : new URL(directory === '.' ? './' : `${directory}/`, siteUrl).href;
     return { ...entry, output, target: target.source, route, href, canonicalUrl };
   });

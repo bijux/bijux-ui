@@ -29,9 +29,8 @@ export function inventoryReferences(documents: InspectedDocument[], inputs: Insp
     if (target === '..' || target.startsWith('../') || target.startsWith('/')) return { ...base, status: 'unresolved' };
     if (path.endsWith('/')) {
       const directory = target.replace(/\/$/, '');
-      const candidates = [`${directory}.md`, posix.join(directory, 'index.md')].filter((candidate) => known.has(candidate));
-      if (candidates.length !== 1) return { ...base, target, status: 'unresolved' };
-      target = candidates[0]!;
+      target = posix.join(directory, 'index.md');
+      if (known.has(`${directory}.md`) && known.has(target)) return { ...base, target, status: 'unresolved' };
     }
     if (target.endsWith('/index.html') || target === 'index.html') target = `${target.slice(0, -5)}.md`;
     const input = known.get(target);

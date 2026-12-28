@@ -3,6 +3,7 @@ import { isAbsolute, relative, resolve, sep } from 'node:path';
 import { posix } from 'node:path';
 import { containsReincludedFile, excludedByScope, type PublicationScope } from '../configuration/scope.js';
 import { documentOutput } from '../navigation/routes.js';
+import { documentDirectory, documentPath } from './document-path.js';
 
 export interface DocumentSource {
   path: string;
@@ -78,10 +79,10 @@ export async function discoverContent(project: string, directory: string, scope:
       }
       if (entry.isSymbolicLink()) throw new Error(`symlink in documentation source: ${path}`);
       if (entry.isDirectory()) {
-        if (!/^[A-Za-z0-9_-]+$/.test(entry.name)) throw new Error(`unsupported documentation directory: ${path}`);
+        if (!documentDirectory(path)) throw new Error(`unsupported documentation directory: ${path}`);
         await walk(file, path, depth + 1);
       } else if (entry.isFile() && entry.name.endsWith('.md')) {
-        if (!/^[A-Za-z0-9_-]+\.md$/.test(entry.name)) throw new Error(`unsupported documentation filename: ${path}`);
+        if (!documentPath(path)) throw new Error(`unsupported documentation filename: ${path}`);
         const info = await lstat(file);
         total += info.size;
         if (info.size > 1_048_576 || total > 20_971_520 || documents.length >= 1000) throw new Error('documentation source exceeds size or page limit');
