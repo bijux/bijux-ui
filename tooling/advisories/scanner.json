@@ -1,0 +1,40 @@
+{
+  "repository": "anchore/grype",
+  "release_id": 486448941,
+  "version": "0.124.0",
+  "immutable_release": true,
+  "checksums_sha256": "42cbbc26798703a3281e72cf008336b01cbcd6c1f1f3884595e1ebe8f6ab6c38",
+  "platforms": {
+    "linux_amd64": {
+      "archive": "grype_0.124.0_linux_amd64.tar.gz",
+      "archive_sha256": "eac3d7bfde660dcf286c32da3e470e1dd957fe5fe31bf4b32967587b35fb28fe",
+      "executable_sha256": "57c793f2f08a564bee4d7f89744a799e94018e66eb1d9c4d140b39419ddddcc0",
+      "members": [
+        "CHANGELOG.md",
+        "LICENSE",
+        "README.md",
+        "grype"
+      ],
+      "executable_bytes": 96448672,
+      "archive_bytes": 33110825
+    },
+    "darwin_arm64": {
+      "archive": "grype_0.124.0_darwin_arm64.tar.gz",
+      "archive_sha256": "0b7a3ebc5060c8b5d45c3f888c8d51c7d07b722326618c4bd3b1cfcffc5ed2e8",
+      "executable_sha256": "f2fb53edfb29b781027b92db2d2b9299926d39c04b3dda6f683047dc0f34e388",
+      "members": [
+        "CHANGELOG.md",
+        "LICENSE",
+        "README.md",
+        "grype"
+      ],
+      "executable_bytes": 88613180,
+      "archive_bytes": 29789326
+    }
+  },
+  "schema": 1,
+  "source_commit": "f28c64817b91de352e6ecc6e90303b644c627b70",
+  "tag_object": "38378acaa26c87c614be53598075072e6e2589f4",
+  "installer_sha256": "4bc8e844d1ca0b74082cb51e1587d58c35150756954660db3d3078e57c81cbfd",
+  "download_action": "anchore/scan-action/download-grype@11983a512817154c80a9db660c1a184be7513ed6"
+}
