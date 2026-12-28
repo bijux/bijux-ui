@@ -34,6 +34,11 @@ a passing isolated result cannot stand in for the host result. Raw commands,
 versions, dependency trees, named outcomes and elapsed observations are retained
 under repository artifacts. Timing observations are not performance guarantees.
 
+## Document language
+
+[Document language](docs/language.md) defines native language declarations, article
+and inline overrides, English interface scopes and diagnostic metadata.
+
 ## Document routes and heading identities
 
 The renderer admits relative `.md` paths with ASCII letters, digits, underscores

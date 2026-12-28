@@ -1,3 +1,4 @@
+import { interfaceLanguage } from '../configuration/language.js';
 const blocks = document.querySelectorAll<HTMLElement>('main pre > code:not(.language-mermaid)');
 
 blocks.forEach((code, index) => {
@@ -5,11 +6,13 @@ blocks.forEach((code, index) => {
   if (!pre) return;
   const button = document.createElement('button');
   button.type = 'button';
+  button.lang = interfaceLanguage;
   button.className = 'code-copy';
   button.textContent = 'Copy code';
   button.setAttribute('aria-label', `Copy code block ${index + 1}`);
   const status = document.createElement('span');
   status.className = 'code-copy-status';
+  status.lang = interfaceLanguage;
   status.setAttribute('role', 'status');
   pre.before(button, status);
   let copying = false;

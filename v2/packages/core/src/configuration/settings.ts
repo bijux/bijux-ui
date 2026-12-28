@@ -5,6 +5,7 @@ import { parseTree, type Node, type ParseError } from 'jsonc-parser';
 import { configuredNavigation, type ConfiguredNavigation } from './navigation.js';
 import { admitLegacyConfiguration, type LegacySource } from './legacy-admission.js';
 import { siteIdentity, type SiteIdentity } from './identity.js';
+import { documentLanguage, interfaceLanguage } from './language.js';
 import { publicationScope, type PublicationScope } from './scope.js';
 import { configuredRedirects, type ConfiguredRedirect } from './redirects.js';
 import { readSourceFile } from '../io/source-file.js';
@@ -63,6 +64,8 @@ function lookup(root: unknown, path: string[], label: string): unknown | undefin
 
 export interface SiteSettings {
   title: string;
+  language: string;
+  titleLanguage: string;
   source: string;
   basePath: string;
   navigation: ConfiguredNavigation[];
@@ -104,11 +107,13 @@ export async function siteSettings(project: string): Promise<SiteSettings> {
   const authority = found[0];
   if (authority === undefined) {
     if (legacyFiles.length) throw new Error(`MkDocs configuration ${legacyFiles[0]} is not supported; an explicit migration mapping is required`);
-    return { title: 'Documentation', source: 'docs', basePath: '/', navigation: [], identity: {}, scope: { exclude: [] }, redirects: [], legacySources: [] };
+    return { title: 'Documentation', language: interfaceLanguage, titleLanguage: interfaceLanguage, source: 'docs', basePath: '/', navigation: [], identity: {}, scope: { exclude: [] }, redirects: [], legacySources: [] };
   }
   if (!isRecord(authority.value)) throw new Error(`${authority.label} must be an object`);
-  const unsupported = Object.keys(authority.value).filter((key) => key !== 'title' && key !== 'source' && key !== 'base_path' && key !== 'navigation' && key !== 'identity' && key !== 'scope' && key !== 'redirects' && key !== 'legacy');
+  const unsupported = Object.keys(authority.value).filter((key) => key !== 'title' && key !== 'language' && key !== 'source' && key !== 'base_path' && key !== 'navigation' && key !== 'identity' && key !== 'scope' && key !== 'redirects' && key !== 'legacy');
   if (unsupported.length) throw new Error(`unsupported ${authority.label} fields: ${unsupported.join(', ')}`);
+  const language = authority.value.language === undefined ? interfaceLanguage : documentLanguage(authority.value.language, `${authority.label}.language`);
+  const titleLanguage = authority.value.title === undefined ? interfaceLanguage : language;
   const title = authority.value.title === undefined ? 'Documentation' : authority.value.title;
   if (typeof title !== 'string' || title.trim() === '' || title.length > 200) {
     throw new Error(`${authority.label}.title must be a nonempty string of at most 200 characters`);
@@ -130,5 +135,5 @@ export async function siteSettings(project: string): Promise<SiteSettings> {
   if (legacyFiles.length && authority.value.legacy === undefined) throw new Error(`MkDocs configuration ${legacyFiles[0]} is not supported; an explicit migration mapping is required`);
   if (authority.value.legacy !== undefined && (legacyFiles.length !== 1 || legacyFiles[0] !== 'mkdocs.yml')) throw new Error('legacy mapping requires exactly mkdocs.yml');
   const legacySources = authority.value.legacy === undefined ? [] : await admitLegacyConfiguration(project, authority.value.legacy, { title, source, basePath, navigation, identity, scope, redirects });
-  return { title, source, basePath, navigation, identity, scope, redirects, legacySources };
+  return { title, language, titleLanguage, source, basePath, navigation, identity, scope, redirects, legacySources };
 }

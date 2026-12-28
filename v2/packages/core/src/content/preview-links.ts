@@ -1,3 +1,4 @@
+import { interfaceLanguage } from '../configuration/language.js';
 import { parseFragment, serialize, type DefaultTreeAdapterTypes } from 'parse5';
 import type { InspectedReference } from './reference-inventory.js';
 
@@ -15,8 +16,23 @@ export function previewAnchors(html: string): Set<string> {
   return ids;
 }
 
+/** Separate generated fallback wording from the authored label or image alternative. */
+function fallbackTitle(node: DefaultTreeAdapterTypes.Element, language: string): void {
+  const title = 'Not included in this diagnostic preview';
+  if (language === interfaceLanguage) { node.attrs.push({ name: 'title', value: title }); return; }
+  const parent = node.parentNode;
+  if (!parent || !parent.childNodes.includes(node)) throw new Error('diagnostic fallback has no owned parent');
+  const wrapper = parseFragment('<span></span>').childNodes[0] as DefaultTreeAdapterTypes.Element;
+  wrapper.attrs = [{ name: 'lang', value: interfaceLanguage }, { name: 'title', value: title }];
+  wrapper.parentNode = parent;
+  parent.childNodes[parent.childNodes.indexOf(node)] = wrapper;
+  wrapper.childNodes = [node];
+  node.parentNode = wrapper;
+  if (!node.attrs.some((item) => item.name === 'lang')) node.attrs.push({ name: 'lang', value: language });
+}
+
 /** Restrict local preview links to the pages and passive assets in this snapshot. */
-export function rewritePreviewLinks(html: string, references: InspectedReference[], pages: Map<string, string>, assets: Map<string, string>, anchors: Map<string, Set<string>>): string {
+export function rewritePreviewLinks(html: string, references: InspectedReference[], pages: Map<string, string>, assets: Map<string, string>, anchors: Map<string, Set<string>>, contentLanguage = interfaceLanguage): string {
   const lookup = new Map<string, InspectedReference | null>();
   for (const reference of references) {
     const key = `${reference.kind}\0${reference.destination}`;
@@ -26,7 +42,8 @@ export function rewritePreviewLinks(html: string, references: InspectedReference
   }
   const fragment = parseFragment(html);
   const ids = previewAnchors(html);
-  const visit = (node: DefaultTreeAdapterTypes.Node): void => {
+  const visit = (node: DefaultTreeAdapterTypes.Node, inheritedLanguage: string): void => {
+    const language = 'attrs' in node ? node.attrs.find((item) => item.name === 'lang')?.value ?? inheritedLanguage : inheritedLanguage;
     if ('tagName' in node && 'attrs' in node) {
       const kind = node.tagName === 'a' ? 'link' : node.tagName === 'img' ? 'image' : null;
       const name = kind === 'link' ? 'href' : 'src';
@@ -52,14 +69,14 @@ export function rewritePreviewLinks(html: string, references: InspectedReference
               attribute.value = `${target}${hash < 0 ? '' : attribute.value.slice(hash)}`;
             } else {
               node.attrs = node.attrs.filter((item) => item !== attribute);
-              if (!node.attrs.some((item) => item.name === 'title')) node.attrs.push({ name: 'title', value: 'Not included in this diagnostic preview' });
+              if (!node.attrs.some((item) => item.name === 'title')) fallbackTitle(node, language);
             }
           }
         }
       }
     }
-    if ('childNodes' in node) node.childNodes.forEach(visit);
+    if ('childNodes' in node) node.childNodes.forEach((child) => visit(child, language));
   };
-  visit(fragment);
+  visit(fragment, contentLanguage);
   return serialize(fragment);
 }

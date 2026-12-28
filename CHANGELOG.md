@@ -2,6 +2,15 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#121](https://github.com/bijux/bijux-ui/pull/121) — declared document and interface language
+
+- Admit checked site and article language declarations, preserve inline language markup and bind selected language to plans and output identities.
+- Keep authored content separate from English generated pages, navigation/status, clipboard and diagram errors, redirect fallbacks and diagnostic wording.
+- Use the existing admitted settings read for diagnostic language; unresolved source configuration remains explicitly unknown while generated UI stays English.
+- Retain the English default and disabled navigation semantics, with native and browser controls for Swedish content, an English article and Chinese inline heading text.
+- Preserve historical renderer pins and document the lack of automatic translation, detection or broader accessibility certification.
+- Invoke the supported diagnostic CLI mode prefix in browser qualification while retaining all language and fallback assertions.
+
 ### [#120](https://github.com/bijux/bijux-ui/pull/120) — built-artifact publication boundaries
 
 - Bind canonical routes to direct namespaced sitemap entries while retaining actual generated XML/gzip compatibility and excluding extension locations from canonical membership.

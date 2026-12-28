@@ -52,6 +52,7 @@ export interface InspectedDocument {
 
 export interface ProjectInspection {
   schema: 1;
+  language: string | null;
   source: string;
   configuration: InspectedInput[];
   inputs: InspectedInput[];
@@ -182,7 +183,8 @@ export async function inspectProject(project: string, source = 'docs'): Promise<
     redirectIntent = null;
     report('LEGACY_SCOPE_UNAVAILABLE', '.', 'inherited configuration changed during inspection');
   }
-  try { await siteSettings(root); } catch (error) { report('CONFIG_UNSUPPORTED', '.', error); }
+  let language: string | null = null;
+  try { language = (await siteSettings(root)).language; } catch (error) { report('CONFIG_UNSUPPORTED', '.', error); }
   const walk = async (directory: string, prefix: string, depth: number): Promise<void> => {
     if (depth > 40) { report('TREE_DEPTH_LIMIT', prefix, 'directory exceeds inspection depth'); return; }
     let entries;
@@ -342,6 +344,6 @@ export async function inspectProject(project: string, source = 'docs'): Promise<
   }
   diagnostics.sort((a, b) => compare(a.path, b.path) || compare(a.code, b.code) || compare(a.message, b.message));
   const graph = inventorySiteGraph(inputs, documents, references, diagnostics);
-  const fingerprint = createHash('sha256').update(JSON.stringify({ source, configuration, inputs })).digest('hex');
-  return { schema: 1, source, configuration, inputs, documents, references, navigationTree: navigationValue ?? [], graph, navigation, redirects, diagnostics, fingerprint };
+  const fingerprint = createHash('sha256').update(JSON.stringify({ source, language, configuration, inputs })).digest('hex');
+  return { schema: 1, source, language, configuration, inputs, documents, references, navigationTree: navigationValue ?? [], graph, navigation, redirects, diagnostics, fingerprint };
 }

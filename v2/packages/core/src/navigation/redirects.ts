@@ -1,4 +1,5 @@
 import { posix } from 'node:path';
+import { documentLanguage, interfaceLanguage } from '../configuration/language.js';
 import type { ConfiguredRedirect } from '../configuration/redirects.js';
 import { excludedByScope, type PublicationScope } from '../configuration/scope.js';
 import type { MarkdownHeading } from '../rendering/markdown.js';
@@ -34,9 +35,11 @@ export function planRedirects(entries: ConfiguredRedirect[], pages: Page[], base
 const escape = (value: string): string => value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
 
 /** Keep an ordinary link as a fallback when automatic refresh is unavailable. */
-export function renderRedirect(redirect: PlannedRedirect): string {
+export function renderRedirect(redirect: PlannedRedirect, selectedLanguage = interfaceLanguage): string {
+  const language = documentLanguage(selectedLanguage, 'redirect language');
+  const uiLanguage = language === interfaceLanguage ? '' : ` lang="${interfaceLanguage}"`;
   const href = escape(redirect.href);
   const canonical = redirect.canonicalUrl === null ? '' : `<link rel="canonical" href="${escape(redirect.canonicalUrl)}">`;
   const script = browserScript('redirect', posix.relative(posix.dirname(redirect.output), browserBundles.redirect.file));
-  return `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><meta name="bijux:redirect" content="${href}">${script}<meta http-equiv="refresh" content="0; url=${href}">${canonical}<title>Page moved</title></head><body><main><h1>Page moved</h1><p><a href="${href}">Continue to the new page</a></p></main></body></html>\n`;
+  return `<!doctype html>\n<html lang="${escape(language)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><meta name="bijux:redirect" content="${href}">${script}<meta http-equiv="refresh" content="0; url=${href}">${canonical}<title${uiLanguage}>Page moved</title></head><body><main${uiLanguage}><h1>Page moved</h1><p><a href="${href}">Continue to the new page</a></p></main></body></html>\n`;
 }

@@ -41,7 +41,8 @@ test('observed navigation is usable by keyboard and leaves omitted pages disable
   const summary = navigation.getByText('Documentation navigation');
   await summary.focus();
   await page.keyboard.press('Enter');
-  await expect(navigation.getByText('Missing')).toHaveAttribute('aria-disabled', 'true');
+  await expect(navigation.getByText('Missing', { exact: true })).toHaveText('Missing');
+  expect(await navigation.getByText('Missing', { exact: true }).evaluate((element) => element.closest('[aria-disabled]')?.getAttribute('aria-disabled'))).toBe('true');
   await navigation.getByRole('link', { name: 'Guide' }).focus();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: 'Guide' })).toBeVisible();

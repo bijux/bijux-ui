@@ -341,8 +341,8 @@ test('diagnostic preview preserves observed navigation without admitting missing
   assert.match(home, /<span>Basics<\/span>/);
   assert.match(home, /href="\/pages\/" aria-current="page">Welcome/);
   assert.match(home, /href="\/pages\/guide\/#details">Guide/);
-  assert.match(home, /aria-disabled="true"[^>]*>Missing/);
-  assert.match(home, /aria-disabled="true"[^>]*>Unknown heading/);
+  assert.match(home, /aria-disabled="true"[^>]*>(?:<span lang="">)?Missing/);
+  assert.match(home, /aria-disabled="true"[^>]*>(?:<span lang="">)?Unknown heading/);
   assert.doesNotMatch(home, /href="[^"]*#absent"/);
   assert.equal(result.report.navigationTree.length, 1);
   await assert.rejects(checkSite(project, 'artifacts/site'));
