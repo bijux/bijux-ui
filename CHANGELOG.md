@@ -2,6 +2,13 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#119](https://github.com/bijux/bijux-ui/pull/119) — usable video label text
+
+- Resolve video label references to nonempty static text alternatives while retaining multi-ID names, explicit labels and directly referenced hidden text.
+- Refuse empty/blank or hidden-descendant-only labels and videos hidden from accessibility; preserve missing-ID and local-media restrictions.
+- Qualify public build/check behavior separately from three-engine browser names and native Chromium accessibility-tree controls.
+- Keep media decoding, caption quality, deployed-site behavior and broader accessibility certification outside these source/name checks.
+
 ### [#118](https://github.com/bijux/bijux-ui/pull/118) — literal navigation and page-index labels
 
 - Insert escaped navigation and all-pages labels as literal text, preserving dollar sequences, backticks, quotes and markup-sensitive characters.
