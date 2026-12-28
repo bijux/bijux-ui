@@ -16,6 +16,8 @@ const pack = (workspace: string): string => {
   const item: unknown = result[0];
   assert.ok(typeof item === 'object' && item !== null && 'filename' in item && typeof item.filename === 'string');
   assert.ok('files' in item && Array.isArray(item.files));
+  assert.ok(item.files.some((file: unknown) => typeof file === 'object' && file !== null
+    && 'path' in file && file.path === 'LICENSE'), 'each packed distribution retains its license notice');
   assert.ok(item.files.every((file: unknown) => typeof file === 'object' && file !== null && 'path' in file
     && typeof file.path === 'string' && !file.path.startsWith('src/') && file.path !== 'tsconfig.json'));
   return resolve(packs, item.filename);

@@ -2,6 +2,7 @@
   "name": "@bijux/ui-cli",
   "version": "0.0.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "files": ["dist"],
   "bin": { "bijux-ui": "./dist/index.js" },
