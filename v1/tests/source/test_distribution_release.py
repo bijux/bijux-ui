@@ -18,7 +18,7 @@ def advice():
     profile, digest = contracts.profile()
     return {'schema': 1, 'line': 'mkdocs', 'source': SOURCE, 'image_id': IMAGE_ID, 'profile_sha256': digest,
             'required_scopes': profile['required_advisory_scopes'], 'coverage': 'complete', 'disposition': 'eligible',
-            'errors': {}, 'observed_at': NOW.isoformat(),
+            'errors': {}, 'retained_releases': {}, 'observed_at': NOW.isoformat(),
             'scopes': {name: {'source': SOURCE, 'disposition': 'eligible'} for name in profile['required_advisory_scopes']}}
 
 
@@ -26,7 +26,7 @@ class DistributionReleaseTests(unittest.TestCase):
     def test_complete_source_profile_image_and_fresh_scopes_are_mandatory(self):
         value = advice()
         release.advisory(value, SOURCE, IMAGE_ID, NOW)
-        for key in ['source', 'image_id', 'profile_sha256', 'required_scopes', 'coverage', 'disposition', 'errors', 'schema']:
+        for key in ['source', 'image_id', 'profile_sha256', 'required_scopes', 'coverage', 'disposition', 'errors', 'schema', 'retained_releases']:
             changed = copy.deepcopy(value);changed[key] = None
             with self.subTest(key=key), self.assertRaises((ValueError, TypeError)):
                 release.advisory(changed, SOURCE, IMAGE_ID, NOW)
@@ -44,6 +44,18 @@ class DistributionReleaseTests(unittest.TestCase):
         self.assertEqual(release.tag_state(run(1, err=f'ERROR: {tag}: not found'.encode()), tag, 'sha256:' + 'b' * 64), 'missing')
         for result in [run(0, b'{"digest":"different"}'), run(1, err=b'network timeout'), run(1, err=b'authentication required: manifest unknown')]:
             with self.assertRaises(ValueError): release.tag_state(result, tag, 'sha256:' + 'b' * 64)
+
+    def test_retained_release_population_cannot_be_omitted_or_relabelled(self):
+        value = advice()
+        row = {'image': contracts.IMAGE + '@sha256:' + 'd' * 64, 'source': 'e' * 40}
+        with patch.object(release.catalogue, 'releases', return_value=[row]):
+            with self.assertRaises(ValueError): release.advisory(value, SOURCE, IMAGE_ID, NOW)
+            value['retained_releases'][row['image']] = {'source': SOURCE, 'disposition': 'eligible'}
+            with self.assertRaises(ValueError): release.advisory(value, SOURCE, IMAGE_ID, NOW)
+            value['retained_releases'][row['image']]['source'] = row['source']
+            release.advisory(value, SOURCE, IMAGE_ID, NOW)
+            value['retained_releases'][row['image']]['disposition'] = 'held'
+            with self.assertRaises(ValueError): release.advisory(value, SOURCE, IMAGE_ID, NOW)
 
     def test_promotion_preserves_manifest_and_executes_no_image(self):
         digest = 'sha256:' + 'b' * 64

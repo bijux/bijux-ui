@@ -31,10 +31,19 @@ export async function collect(executable: string, image: string, source: string,
   await capture('reader-lock', () => audit(resolve(root, 'v1/tests/bijux-docs'), resolve(output, 'reader-lock'), source));
   await capture('diagram-lock', () => audit(resolve(root, 'v1/shared/bijux-docs/tooling/diagrams'), resolve(output, 'diagram-lock'), source));
   await capture('actions', () => actions('mkdocs', resolve(output, 'actions'), source));
+  const retained: Record<string, any> = {};
+  try {
+    const catalogue = JSON.parse(execFileSync('python', ['-B', '-c', 'import json;from v1.tooling.distribution import catalogue;print(json.dumps(catalogue.releases()))'], { cwd: root, timeout: 30_000, maxBuffer: 1024 * 1024 }).toString());
+    for (const row of catalogue) {
+      try { retained[row.image] = await scan(executable, 'registry:' + row.image, resolve(output, 'retained-releases', row.image.split(':').at(-1)), row.source); }
+      catch (error: any) { errors['retained:' + row.image] = error.message; }
+    }
+  } catch (error: any) { errors['retained-inventory'] = error.message; }
   const report = { schema: 1, line: 'mkdocs', source, image_id: image, profile_sha256: sha256(profileBytes),
-    observed_at: new Date().toISOString(), scopes, errors, required_scopes: expected,
+    observed_at: new Date().toISOString(), scopes, retained_releases: retained, errors, required_scopes: expected,
     coverage: Object.keys(errors).length === 0 && expected.every(name => scopes[name]) ? 'complete' : 'unavailable',
-    disposition: Object.keys(errors).length === 0 && expected.every(name => scopes[name]?.disposition === 'eligible') ? 'eligible' : 'held',
+    disposition: Object.keys(errors).length === 0 && expected.every(name => scopes[name]?.disposition === 'eligible')
+      && Object.values(retained).every(item => item.disposition === 'eligible') ? 'eligible' : 'held',
     limit: 'current scanner/database snapshot; unresolved matches, warnings or unavailable scopes hold promotion' };
   await writeFile(resolve(output, 'receipt.json'), JSON.stringify(report, null, 2) + '\n');
   return report;

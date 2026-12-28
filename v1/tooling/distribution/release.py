@@ -32,6 +32,12 @@ def advisory(value: dict, source: str, image_id: str, now: datetime | None = Non
     require(isinstance(scopes, dict) and set(scopes) == set(profile['required_advisory_scopes'])
             and all(isinstance(item, dict) and item.get('source') == source and item.get('disposition') == 'eligible'
                     for item in scopes.values()), 'an advisory scope is absent, held or has another source')
+    retained = value.get('retained_releases')
+    rows = catalogue.releases()
+    require(isinstance(retained, dict) and set(retained) == {row['image'] for row in rows}
+            and all(isinstance(retained[row['image']], dict) and retained[row['image']].get('source') == row['source']
+                    and retained[row['image']].get('disposition') == 'eligible' for row in rows),
+            'retained release advisory coverage is absent, held or has another source')
     observed = datetime.fromisoformat(value['observed_at'].replace('Z', '+00:00'))
     require(observed.tzinfo is not None, 'advisory timestamp has no timezone')
     elapsed = ((now or datetime.now(timezone.utc)) - observed).total_seconds()

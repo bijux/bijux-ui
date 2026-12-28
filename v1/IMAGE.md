@@ -1,5 +1,8 @@
 # MkDocs image candidate
 
+The [distribution contract](distribution/README.md) defines the manual producer,
+runtime profile, immutable identities, advisory holds and reviewed recovery.
+
 The `v1/Dockerfile` builds a local MkDocs candidate with the v1 shared
 source and the checked-in hashed Python requirements. It is separate from the
 Node image in `v2/Dockerfile`; choosing one does not silently select the other.
