@@ -2,6 +2,12 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#126](https://github.com/bijux/bijux-ui/pull/126) — Git-backed MkDocs revision dates
+
+- Include Git and copy available checkout history into isolated consumer builds.
+- Bind the checkout history to build receipts; linked worktrees require a physical checkout.
+- Broader consumer and release qualification remain separate from this change.
+
 ### [#124](https://github.com/bijux/bijux-ui/pull/124) — compatible bundled MkDocs templates
 
 - Accept existing consumer copies of bundled templates only when their bytes match the UI-owned shell.
