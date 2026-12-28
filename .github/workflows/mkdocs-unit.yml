@@ -57,8 +57,12 @@ jobs:
       - id: image
         if: steps.plan.outputs.mkdocs == 'true'
         run: |
-          docker build --build-arg "VCS_REF=${BIJUX_UI_HEAD_SHA}" --tag bijux-ui-mkdocs:verification v1
-          python v1/tooling/verify_image.py bijux-ui-mkdocs:verification --bundled
+          set -eu
+          profile_sha=$(sha256sum v1/distribution/runtime-profile.json | cut -d ' ' -f 1)
+          image="bijux-ui-mkdocs-candidate:${BIJUX_UI_HEAD_SHA}"
+          docker build --build-arg "VCS_REF=${BIJUX_UI_HEAD_SHA}" --build-arg "RUNTIME_PROFILE_SHA=$profile_sha" --tag "$image" v1
+          python -B -c 'import json,os;from v1.tooling.distribution import runtime;s=os.environ["BIJUX_UI_HEAD_SHA"];print(json.dumps(runtime.verify("bijux-ui-mkdocs-candidate:"+s,runtime.expectation(s))))' > artifacts/mkdocs-runtime.json
+          python -B v1/tooling/verify_image.py "$image" --bundled
       - name: Reconcile current engine execution
         if: always()
         env:
