@@ -32,3 +32,30 @@ ancestor dependency tree or module-path override refuses the host qualification;
 a passing isolated result cannot stand in for the host result. Raw commands,
 versions, dependency trees, named outcomes and elapsed observations are retained
 under repository artifacts. Timing observations are not performance guarantees.
+
+## Continuing advisory evidence
+
+The read-only `Node continuing advisories` workflow runs daily and manually on
+current main, independently of pull requests. It records the complete workspace
+lock (including development, optional, peer and workspace dependencies), fresh
+packed-consumer graphs, pinned Actions, and separate Linux AMD64 build and
+runtime image scans. The `build` Docker target retains build-only tools; pruning
+occurs in a separate production-dependency target before the runtime copy.
+Actual esbuild input metadata maps bundled dependencies back to the complete
+lock audit and compares bundle hashes to runtime bytes. A runtime package scan
+alone cannot establish browser-bundle coverage.
+
+The reviewed `tooling/advisories/node-releases.json` inventory also keeps earlier
+immutable candidates under continuing image scans. These remain limited
+candidates, not supported releases. Scanner findings, warnings, missing scopes
+or unavailable consumers hold promotion; there is no automatic exemption or
+release retirement. Reports retain raw scanner failures and database identities,
+lock hashes, dependency trees, packed bytes, browser inputs and elapsed consumer
+observations. The promotion job receives the original receipt through a separate
+small artifact and verifies the build job's SHA-256, exact source and image ID,
+all scopes and the retained-image inventory. Every scope, scan and database must
+be at most 24 hours old. Current-main admission and freshness are checked again
+after candidate-tag inspection, immediately before creating a tag. Existing
+conflicting tags are never overwritten. Read-only evidence collection and an
+eligible promotion are separate outcomes; this interface grants no production
+deployment, visibility change or cross-renderer selection.

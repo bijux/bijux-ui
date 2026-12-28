@@ -84,4 +84,12 @@ test('candidate builds and tests with read-only permissions before publication',
   assert.ok(publication.some((step) => step.run === 'test "${BIJUX_OCI_IMAGE#*@}" = "$VERIFIED_DIGEST"'));
   const promotionArtifact = publication.find((step) => typeof step.uses === 'string' && step.uses.startsWith('actions/upload-artifact@'));
   assert.equal(record(promotionArtifact?.with)['retention-days'], 90);
+  const advisory = builder.findIndex(step => step.id === 'advisory');
+  assert.ok(testImage < advisory && advisory < archive, 'same tested runtime is scanned before original archive transfer');
+  assert.equal(record(builder[advisory]?.env).IMAGE_ID, '${{ steps.image.outputs.image_id }}');
+  assert.equal(record(builder[advisory]?.env).BUILD_ID, '${{ steps.image.outputs.build_id }}');
+  assert.equal(record(promote.env).BIJUX_NODE_ADVISORY_SHA256, '${{ needs.build.outputs.advisory_sha }}');
+  assert.ok(publication.some(step => typeof step.uses === 'string' && step.uses.startsWith('actions/download-artifact@')
+    && record(step.with).name === 'node-advisory-admission-${{ github.run_id }}-${{ github.run_attempt }}'));
+
 });
