@@ -2,6 +2,13 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#117](https://github.com/bijux/bijux-ui/pull/117) — read-only identity-bound build-state verification
+
+- Keep absent, malformed and refused verification read-only across the complete consumer project; initialize artifact/state directories only during explicit builds.
+- Emit and require canonical schema-1 state bound to the absolute target and a generated UUIDv4 attempt, with distinct invalid, failed and interrupted refusals.
+- Preserve uncertain locks and prior output while qualifying actual second attempts and documented fresh-destination recovery through the public CLI.
+- Retain existing renderer pins and limits; changed renderers require fresh output rather than promoting an old receipt.
+
 ### [#116](https://github.com/bijux/bijux-ui/pull/116) — bounded content admission before rendering
 
 - Count admitted diagram operators and chains against shared build/browser limits without counting labels as edges.
