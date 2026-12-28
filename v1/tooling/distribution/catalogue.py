@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import re
 
-from . import contracts
+from . import contracts, runtime
 from .admission import REVISION, require
 
 EXPECTED = {'schema', 'source', 'profile_sha256', 'python', 'implementation', 'system', 'machine',
@@ -11,7 +11,9 @@ EXPECTED = {'schema', 'source', 'profile_sha256', 'python', 'implementation', 's
 
 
 def expectation(value: dict, source: str) -> None:
-    require(isinstance(value, dict) and set(value) == EXPECTED and type(value['schema']) is int and value['schema'] == 1
+    runtime.probe_contract(value)
+    keys = EXPECTED if value['schema'] == 1 else EXPECTED | {'packaging_payloads', 'bootstrap'}
+    require(isinstance(value, dict) and set(value) == keys
             and value['source'] == source and value['implementation'] == 'CPython'
             and value['system'] == 'Linux' and value['machine'] == 'x86_64', 'reviewed recovery expectation is incomplete')
     require(isinstance(value['python'], str) and bool(re.fullmatch(r'3\.11\.[0-9]+', value['python']))

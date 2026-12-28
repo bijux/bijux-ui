@@ -2,6 +2,15 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#114](https://github.com/bijux/bijux-ui/pull/114) — hashed MkDocs packaging runtime payloads
+
+- Refresh the runtime Pip, Setuptools and Wheel through exact hashed wheels while retaining the 39-distribution closure and dependency-consistency check.
+- Fingerprint complete installed packaging-library roots and embedded vendors; refuse changed bytes, stale library roots and aliases even when version metadata matches.
+- Exclude older `ensurepip` bootstrap wheels from the effective runtime filesystem and retain separate base-image/advisory assessment.
+- Bind the current runtime profile to the tool lock and payload inventory, preserve the original reviewed profile's checks, and keep qualification targets separate from historical observations.
+- Refer generically to historical private qualification fixtures; preserve existing image digests, frozen verifiers and downstream source pins.
+- Keep advisory, publication, recovery and production holds explicit; this source delivery does not complete #85 or assert zero vulnerabilities.
+
 ### [#113](https://github.com/bijux/bijux-ui/pull/113) — complete Node packages and continuing qualification
 
 - Require every emitted runtime, declaration and browser output; share bundle names and execution formats while preserving synchronous redirects.

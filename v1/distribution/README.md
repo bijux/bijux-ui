@@ -6,12 +6,38 @@ namespace is `ghcr.io/bijux/bijux-ui`, with `mkdocs-staging-RUN-ATTEMPT` and
 retain authored configuration without materializing an editable renderer tree.
 These identities select the MkDocs line; Node candidates are a separate line.
 
-`runtime-profile.json` defines CPython 3.11.18, Material 9.7.7, the complete hashed
-Python lock, inherited base packages, immutable base image and Linux AMD64.
+`runtime-profile.json` schema 2 defines CPython 3.11.18, Material 9.7.7, the complete
+hashed application lock, separately hashed packaging tools, immutable base image
+and Linux AMD64. Pip 26.3, Setuptools 84.1.0 and Wheel 0.47.0 replace inherited
+installer versions; all 39 installed distributions remain explicit, and the
+separate `pip check` control is retained. The shared historical application
+and wheel-builder locks are unchanged.
 This limited candidate does not claim parity with the historical Python 3.11.17
-production profile. Local ARM observations do not qualify a published ARM image.
+production profile. The current published-platform contract is Linux AMD64 only. Local observations
+retain their source and emulation/native-host distinction; historical ARM
+observations from the original profile do not qualify this profile or a published
+ARM image.
 The actual package closure, Python identity, notices, bundle and interface must
 match the source-owned profile before consumer execution.
+
+`packaging-payloads.json` records complete library-root fingerprints from the
+exact hashed wheels, including embedded vendor code and the retired
+`pkg_resources` root. The runtime verifier hashes actual regular files rather
+than trusting version metadata or RECORD membership alone. Unknown, changed,
+missing or linked library bytes refuse qualification. Inspect a selected wheel
+with `v1.tooling.distribution.packaging_payloads.archive` and retain its observation
+for source review; observations cannot approve their own hashes or policy.
+The recorded Pip vendor inventory still names its Setuptools-derived component;
+this refresh makes no blanket advisory exemption or vulnerability-absence claim.
+
+The `ensurepip` bootstrap module and its older bundled installer wheels are
+excluded from the effective runtime filesystem. The pinned base retains its own
+immutable layers and separate advisory assessment. This is a fixed renderer runtime, not an environment-bootstrap image;
+general `venv`/`ensurepip` package installation is outside the supported interface.
+Historical schema-1 runtime expectations remain confined to the original reviewed
+profile hash and retain their original checks. They do not inherit schema-2
+payload claims. Existing immutable candidates and their frozen verifiers are
+preserved; a source/profile change never rewrites an earlier digest or Std pin.
 
 ## Consumer invocation
 

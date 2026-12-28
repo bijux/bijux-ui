@@ -105,17 +105,30 @@ class DistributionAdmissionTests(unittest.TestCase):
         parent = contracts.ROOT.parent / 'artifacts/v1/profile-controls'
         parent.mkdir(parents=True, exist_ok=True)
         lock = contracts.ROOT / 'shared/bijux-docs/security/runtime/requirements.lock'
+        packaging = {name: (contracts.ROOT / 'distribution' / name).read_bytes()
+                     for name in ['packaging-tools.lock', 'packaging-payloads.json']}
         with tempfile.TemporaryDirectory(dir=parent) as directory:
             root = Path(directory)
             (root / 'distribution').mkdir()
             target = root / 'shared/bijux-docs/security/runtime/requirements.lock'
             target.parent.mkdir(parents=True);target.write_bytes(lock.read_bytes())
+            for name, data in packaging.items(): (root / 'distribution' / name).write_bytes(data)
+            (root / 'distribution/runtime-profile.json').write_text(json.dumps(original))
             with patch.object(contracts, 'ROOT', root):
+                contracts.profile()
                 for key, value in [('schema', True), ('unknown', 'input'), ('advisory_freshness_seconds', 86401),
                                    ('required_advisory_scopes', []), ('historical_production_profile_compatibility', True),
-                                   ('release_platforms', ['linux/arm64']), ('runtime', {**original['runtime'], 'version': '3.11.17'})]:
+                                   ('release_platforms', ['linux/arm64']), ('runtime', {**original['runtime'], 'version': '3.11.17'}),
+                                   ('runtime', {**original['runtime'], 'ensurepip': 0}),
+                                   ('packaging_tools', {**original['packaging_tools'], 'setuptools': '79.0.1'})]:
                     (root / 'distribution/runtime-profile.json').write_text(json.dumps({**original, key: value}))
                     with self.subTest(key=key), self.assertRaises(ValueError): contracts.profile()
+                (root / 'distribution/runtime-profile.json').write_text(json.dumps(original))
+                for name, data in packaging.items():
+                    path = root / 'distribution' / name
+                    path.write_bytes(data + b'\n')
+                    with self.subTest(changed_policy=name), self.assertRaises(ValueError): contracts.profile()
+                    path.write_bytes(data)
 
     def test_checkout_uses_ordinary_clean_git_despite_redirecting_environment(self):
         parent = contracts.ROOT.parent / 'artifacts/v1/checkout-controls'

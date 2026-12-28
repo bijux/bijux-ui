@@ -15,8 +15,14 @@ the installed tree has been independently validated against the pin.
 | [bijux-core](https://github.com/bijux/bijux-core) | `2f0d96ccaf8d00dc3683f02c7f36c25b5a37a2b6` |
 | [bijux-atlas](https://github.com/bijux/bijux-atlas), [bijux-canon](https://github.com/bijux/bijux-canon), [bijux-genomics](https://github.com/bijux/bijux-genomics), [bijux-gnss](https://github.com/bijux/bijux-gnss), [bijux-phylogenetics](https://github.com/bijux/bijux-phylogenetics), [bijux-proteomics](https://github.com/bijux/bijux-proteomics) | `4e179df9b665edcb00f68bdfb5907b4ff2021e2d` |
 
-`bijux-std` and `bijux-publication-sandbox` also expose a direct
-`shared/bijux-docs` tree. `bijux-ui-github-pilot` has an MkDocs configuration
-without either inspected shared-tree path. Their roles and any other source
-or deployment paths require separate verification. This inventory does not
-authorize changes to those repositories or removal of historical Std pins.
+The dated inventory also recorded a direct `shared/bijux-docs` tree in
+[bijux-std](https://github.com/bijux/bijux-std). `bijux-ui-github-pilot` had an
+MkDocs configuration without either inspected shared-tree path.
+
+A historical private qualification fixture also used a direct shared tree. Its
+exact source and recovery mapping remains with the private fixture owner; it is
+not a public UI adoption or release qualification.
+
+These roles and any other source or deployment paths require separate
+verification. This inventory does not authorize changes to those repositories
+or removal of historical Std pins.
