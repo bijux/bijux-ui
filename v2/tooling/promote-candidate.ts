@@ -15,7 +15,7 @@ if (classifyCandidateTag(existing.status, existing.stdout, existing.stderr, tag,
   process.stdout.write(`Candidate already exists: ${tag} @ ${digest}\n`);
   process.exit(0);
 }
-execFileSync('docker', ['buildx', 'imagetools', 'create', '--tag', tag, image], { stdio: 'inherit' });
+execFileSync('docker', ['buildx', 'imagetools', 'create', '--prefer-index=false', '--tag', tag, image], { stdio: 'inherit' });
 const promoted = inspect();
 if (promoted.error || promoted.status !== 0) throw new Error('cannot inspect promoted candidate tag');
 const manifest: unknown = JSON.parse(promoted.stdout);

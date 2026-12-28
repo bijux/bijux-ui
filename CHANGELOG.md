@@ -2,6 +2,11 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#103](https://github.com/bijux/bijux-ui/pull/103) — candidate manifest identity
+
+- Copy a verified single image manifest during promotion instead of wrapping it in a new index.
+- Exercise the actual promotion command against the index-conversion regression while retaining strict digest and conflicting-tag checks.
+
 ### [#102](https://github.com/bijux/bijux-ui/pull/102) — independent renderer qualification
 
 - Retain MIT notices in the Node packages and both renderer images.
