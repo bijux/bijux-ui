@@ -36,6 +36,8 @@ test('poisoned cached executable refuses before version command or owned output 
 
 test('fresh complete snapshot distinguishes eligible from unresolved findings and warnings', () => {
   assert.equal(report(available(), source, '', now).disposition, 'eligible');
+  const vendor = available(); vendor.descriptor.configuration.ignore = structuredClone(profile.builtin_ignores);
+  assert.equal(report(vendor, source, '', now).disposition, 'eligible');
   for (const severity of ['Critical', 'High', 'Unknown']) {
     const value = available(); value.matches.push({ vulnerability: { id: 'CVE-fixture', severity }, artifact: { name: 'package', version: '1' } });
     assert.equal(report(value, source, '', now).disposition, 'held');
@@ -51,6 +53,7 @@ test('missing, future, stale, filtered and malformed reports never become clean 
     (value: any) => { value.descriptor.db.status.built = '2026-12-29T00:00:00Z'; },
     (value: any) => { value.descriptor.configuration['only-fixed'] = true; },
     (value: any) => { value.descriptor.configuration['vex-documents'] = ['waiver']; },
+    (value: any) => { value.descriptor.configuration.ignore = [{ package: { name: 'vulnerable' } }]; },
     (value: any) => { value.descriptor.version = 'latest'; },
     (value: any) => { value.matches = null; },
     (value: any) => { value.matches.push({}); },

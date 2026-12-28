@@ -4,6 +4,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { chmod, copyFile, lstat, mkdir, readFile, realpath, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { isDeepStrictEqual } from 'node:util';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
 export const sha256 = (value: Uint8Array | string): string => createHash('sha256').update(value).digest('hex');
@@ -94,7 +95,9 @@ export function report(value: any, source: string, warnings: string, now = Date.
     && typeof database.from === 'string' && decodeURIComponent(database.from).includes('checksum=sha256:'), 'advisory database is missing, unverified or stale');
   const configuration = value.descriptor.configuration;
   requireValue(configuration && configuration['only-fixed'] === false && configuration['only-notfixed'] === false
-    && Array.isArray(configuration['vex-documents']) && configuration['vex-documents'].length === 0, 'advisory matching configuration is unavailable or filtered');
+    && Array.isArray(configuration['vex-documents']) && configuration['vex-documents'].length === 0
+    && Array.isArray(configuration.ignore) && (configuration.ignore.length === 0 || isDeepStrictEqual(configuration.ignore, profile.builtin_ignores)),
+  'advisory matching configuration is unavailable or filtered');
   const counts: Record<string, number> = {};
   for (const item of value.matches) {
     requireValue(typeof item?.vulnerability?.id === 'string' && typeof item?.artifact?.name === 'string'

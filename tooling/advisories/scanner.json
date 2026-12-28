@@ -36,5 +36,79 @@
   "source_commit": "f28c64817b91de352e6ecc6e90303b644c627b70",
   "tag_object": "38378acaa26c87c614be53598075072e6e2589f4",
   "installer_sha256": "4bc8e844d1ca0b74082cb51e1587d58c35150756954660db3d3078e57c81cbfd",
-  "download_action": "anchore/scan-action/download-grype@11983a512817154c80a9db660c1a184be7513ed6"
+  "download_action": "anchore/scan-action/download-grype@11983a512817154c80a9db660c1a184be7513ed6",
+  "builtin_ignores": [
+    {
+      "vulnerability": "",
+      "include-aliases": false,
+      "reason": "",
+      "namespace": "",
+      "fix-state": "",
+      "package": {
+        "name": "kernel-headers",
+        "version": "",
+        "language": "",
+        "type": "rpm",
+        "location": "",
+        "upstream-name": "kernel"
+      },
+      "vex-status": "",
+      "vex-justification": "",
+      "match-type": "exact-indirect-match"
+    },
+    {
+      "vulnerability": "",
+      "include-aliases": false,
+      "reason": "",
+      "namespace": "",
+      "fix-state": "",
+      "package": {
+        "name": "linux(-.*)?-headers-.*",
+        "version": "",
+        "language": "",
+        "type": "deb",
+        "location": "",
+        "upstream-name": "linux.*"
+      },
+      "vex-status": "",
+      "vex-justification": "",
+      "match-type": "exact-indirect-match"
+    },
+    {
+      "vulnerability": "",
+      "include-aliases": false,
+      "reason": "",
+      "namespace": "",
+      "fix-state": "",
+      "package": {
+        "name": "linux-libc-dev",
+        "version": "",
+        "language": "",
+        "type": "deb",
+        "location": "",
+        "upstream-name": "linux"
+      },
+      "vex-status": "",
+      "vex-justification": "",
+      "match-type": "exact-indirect-match"
+    },
+    {
+      "vulnerability": "",
+      "include-aliases": false,
+      "reason": "",
+      "namespace": "",
+      "fix-state": "",
+      "package": {
+        "name": "linux-kbuild-.*",
+        "version": "",
+        "language": "",
+        "type": "deb",
+        "location": "",
+        "upstream-name": "linux.*"
+      },
+      "vex-status": "",
+      "vex-justification": "",
+      "match-type": "exact-indirect-match"
+    }
+  ]
 }
