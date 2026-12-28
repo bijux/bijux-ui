@@ -139,13 +139,14 @@ def build(source: Path, output: Path, scratch: Path, config: str = 'mkdocs.yml')
     render(configuration, dirty=False)
     if original != inventory(source, authored=True) or bundle != inventory(BUNDLE):
         raise ValueError('input or bundled source changed during rendering')
-    return {'schema': 1, 'line': 'mkdocs', 'input': original, 'bundle': bundle,
+    return {'schema': 1, 'line': 'mkdocs', 'configuration': config, 'input': original, 'bundle': bundle,
             'output': inventory(output), **identity(),
             'scratch': str(work), 'release_qualification': False}
 
 
-def check(source: Path, output: Path, receipt: dict) -> dict:
+def check(source: Path, output: Path, receipt: dict, config: str = 'mkdocs.yml') -> dict:
     if (receipt.get('schema') != 1 or receipt.get('line') != 'mkdocs'
+            or receipt.get('configuration') != config
             or any(receipt.get(key) != value for key, value in identity().items())
             or receipt.get('input') != inventory(source, authored=True)
             or receipt.get('bundle') != inventory(BUNDLE)
@@ -162,7 +163,7 @@ def main() -> None:
     parser.add_argument('--config', default='mkdocs.yml')
     parser.add_argument('--check', type=Path, help='verify a retained build receipt without rendering')
     args = parser.parse_args()
-    result = (check(args.input, args.output, json.loads(args.check.read_text())) if args.check
+    result = (check(args.input, args.output, json.loads(args.check.read_text()), args.config) if args.check
               else build(args.input, args.output, args.scratch, args.config))
     print(json.dumps(result, sort_keys=True))
 
