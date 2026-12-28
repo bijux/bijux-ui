@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { lstat, mkdir, mkdtemp, readFile, realpath, symlink, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -134,4 +135,56 @@ test('captured media bytes retain exact admitted per-file size limits', async ()
   }
   await buildSite(project, 'artifacts/site');
   await checkSite(project, 'artifacts/site');
+});
+
+test('native manifests and CLI rendering refuse malformed UTF-8 without replacement text', async () => {
+  for (const [name, before, after] of [
+    ['package.json', '{"bijux":{"docs":{"title":"', '"}}}'],
+    ['pyproject.toml', '[tool.bijux.docs]\ntitle="', '"\n'],
+    ['Cargo.toml', '[package.metadata.bijux.docs]\ntitle="', '"\n'],
+    ['bijux.toml', '[docs]\ntitle="', '"\n'],
+  ]) {
+    const project = await fixture();
+    await writeFile(resolve(project, 'docs/index.md'), '# Valid\n');
+    await writeFile(resolve(project, name!), Buffer.concat([Buffer.from(before!), Buffer.from([0xc3, 0x28]), Buffer.from(after!)]));
+    await assert.rejects(buildSite(project, 'artifacts/site'), /UTF-8|UTF8/i);
+  }
+  const project = await fixture();
+  const source = resolve(project, 'docs/index.md');
+  await writeFile(source, Buffer.concat([Buffer.from('# Invalid\n'), Buffer.from([0xc3, 0x28])]));
+  const invalid = spawnSync(process.execPath, ['packages/cli/dist/index.js', 'render', source], { encoding: 'utf8' });
+  assert.notEqual(invalid.status, 0);
+  assert.equal(invalid.stdout, '');
+  assert.match(invalid.stderr, /UTF-8|UTF8/i);
+  await writeFile(source, '# Bökesjön 中文\n');
+  const valid = spawnSync(process.execPath, ['packages/cli/dist/index.js', 'render', source], { encoding: 'utf8' });
+  assert.equal(valid.status, 0, valid.stderr);
+  assert.match(valid.stdout, /Bökesjön 中文/);
+  await writeFile(resolve(project, 'bijux.toml'), '[docs]\ntitle="Bökesjön 中文"\n');
+  await buildSite(project, 'artifacts/site');
+  await checkSite(project, 'artifacts/site');
+});
+
+test('public URL identities require explicit HTTPS authorities and unaltered paths', async () => {
+  for (const [key, value] of [
+    ['site_url', 'https:example.invalid/preview/'],
+    ['site_url', 'https:/example.invalid/preview/'],
+    ['site_url', 'https://example.invalid/other/../preview/'],
+    ['site_url', 'https://example.invalid/other/%2e%2e/preview/'],
+    ['repository_url', 'https:github.com/bijux/example'],
+    ['repository_url', 'https://github.com/other/../bijux/example'],
+  ]) {
+    const project = await fixture();
+    await writeFile(resolve(project, 'docs/index.md'), '# Identity\n');
+    await writeFile(resolve(project, 'bijux.toml'), `[docs]\nbase_path="/preview/"\n[docs.identity]\n${key}="${value}"\n`);
+    await assert.rejects(buildSite(project, 'artifacts/site'), /URL|HTTPS|path|authority/);
+  }
+  const project = await fixture();
+  await writeFile(resolve(project, 'docs/index.md'), '# Identity\n');
+  await writeFile(resolve(project, 'bijux.toml'), '[docs]\nbase_path="/preview/"\n[docs.identity]\nsite_url="https://example.invalid:443/preview/"\nrepository_url="https://github.com/bijux/example"\nrepository_name="Source"\nedit_path="edit/main/docs/"\n');
+  await buildSite(project, 'artifacts/site');
+  await checkSite(project, 'artifacts/site');
+  const html = await readFile(resolve(project, 'artifacts/site/index.html'), 'utf8');
+  assert.match(html, /rel="canonical" href="https:\/\/example\.invalid\/preview\/"/);
+  assert.match(html, /href="https:\/\/github\.com\/bijux\/example\/edit\/main\/docs\/index\.md"/);
 });

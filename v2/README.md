@@ -56,6 +56,29 @@ These are local renderer contracts. Curating real Hub routes, cross-repository
 publication, hosting, and site adoption still require their owners' decisions
 and separate output and deployment evidence.
 
+## Content admission
+
+Strict builds admit at most 1,000 Markdown pages and 20,000 visited source
+entries, counting directory, hidden and excluded roots as well as published
+files. Excluded or hidden subtrees are not followed. Each component of the
+configured source directory must be a physical directory inside the project;
+an intermediate alias is refused just like a final symlink.
+
+Media byte counts must match the captured files rather than only a previous
+filesystem census. Reads are bounded by the admitted file size, including a
+byte that detects growth. GIF, WebP and MP4 markers use exact byte comparisons;
+these checks are not complete decoders or content-safety certificates.
+Diagrams share the 500-edge budget with the browser renderer, counting every
+admitted operator and chain edge while excluding node labels and groups.
+The separate 500-statement and 50,000-character limits remain in force.
+
+Native JSON/TOML manifests and the single-file render command require valid
+UTF-8; invalid bytes are refused rather than replaced in titles or content.
+Public site and repository URLs require an explicit `https://` authority and
+a path unchanged by URL parsing. Host case and default ports retain ordinary
+URL canonicalization. These admission checks do not establish deployment
+isolation, decoder security or safety under a malicious concurrent writer.
+
 ## Continuing advisory evidence
 
 The read-only `Node continuing advisories` workflow runs daily and manually on

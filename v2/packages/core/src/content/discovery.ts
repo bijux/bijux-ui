@@ -54,7 +54,7 @@ export async function discoverContent(project: string, directory: string, scope:
   for (const name of relative(root, source).split(sep)) {
     component = resolve(component, name);
     const info = await lstat(component);
-    if (info.isSymbolicLink() || !info.isDirectory()) throw new Error('source directory must contain only real directories without symlinks');
+    if (info.isSymbolicLink() || !info.isDirectory()) throw new Error('source directory must contain only real directories inside the project without symlinks');
   }
   const actual = await realpath(source);
   if (actual !== source) throw new Error('source directory must be a real directory inside the project');

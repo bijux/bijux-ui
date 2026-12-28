@@ -17,9 +17,12 @@ function httpsUrl(value: unknown, name: string): string | undefined {
   const raw = text(value, name, 2048);
   if (raw === undefined) return undefined;
   if (raw.trim() !== raw || /[\\?#]/.test(raw)) throw new Error(`${name} must be an HTTPS URL without credentials, query or fragment`);
+  const parts = /^https:\/\/([^/?#\\]+)(\/[^?#\\]*)?$/i.exec(raw);
+  if (!parts) throw new Error(`${name} must have an explicit HTTPS authority`);
   let url: URL;
   try { url = new URL(raw); } catch { throw new Error(`${name} must be an absolute HTTPS URL`); }
   if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash) throw new Error(`${name} must be an HTTPS URL without credentials, query or fragment`);
+  if (url.pathname !== (parts[2] ?? '/')) throw new Error(`${name} path must not change during URL normalization`);
   return url.href;
 }
 

@@ -13,7 +13,10 @@ async function main(args: string[]): Promise<void> {
     return;
   }
   if (args.length === 2 && args[0] === 'render' && args[1]) {
-    const source = await readFile(args[1], 'utf8');
+    const bytes = await readFile(args[1]);
+    let source: string;
+    try { source = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes); }
+    catch { throw new Error(`invalid Markdown UTF-8: ${args[1]}`); }
     process.stdout.write(renderMarkdown(source));
     return;
   }
