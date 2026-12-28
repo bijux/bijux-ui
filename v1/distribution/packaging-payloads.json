@@ -1,0 +1,74 @@
+{
+  "absent_roots": [
+    "pkg_resources"
+  ],
+  "schema": 1,
+  "tools": {
+    "pip": {
+      "reported_vendors": {
+        "vendor.txt": "CacheControl==0.14.4\ndistlib==0.4.4\ndistro==1.9.0\nmsgpack==1.2.4\npackaging==26.3\nplatformdirs==4.12.4\npyproject-hooks==1.3.3\nrequests==2.34.2\n    certifi==2026.10.23\n    idna==3.20\n    urllib3==2.8.0\nrich==15.0.0\n    pygments==2.21.0\nresolvelib==1.2.1\nsetuptools==70.3.0\ntomli==2.3.2\ntomli-w==1.2.0\ntruststore==0.10.5\n"
+      },
+      "roots": [
+        {
+          "files": 487,
+          "kind": "directory",
+          "path": "pip",
+          "sha256": "7152b301554fa93156ce7a6e79c1e5e5c02307993c67e3d5d8481f3ff4bc832f"
+        }
+      ],
+      "version": "26.3",
+      "wheel_sha256": "f3b60b20ffaadd4415ed7957212a38ac63fa4c5fa375bd0f4a797777940fad13"
+    },
+    "setuptools": {
+      "reported_vendors": {
+        "autocommand": "2.2.2",
+        "backports.tarfile": "1.2.0",
+        "importlib_metadata": "8.7.1",
+        "jaraco.context": "6.1.0",
+        "jaraco.functools": "4.4.0",
+        "jaraco.text": "4.0.0",
+        "more-itertools": "10.8.0",
+        "packaging": "26.0",
+        "platformdirs": "4.4.0",
+        "tomli": "2.4.0",
+        "wheel": "0.46.3",
+        "zipp": "3.23.0"
+      },
+      "roots": [
+        {
+          "files": 2,
+          "kind": "directory",
+          "path": "_distutils_hack",
+          "sha256": "24fc96e23c07470c875e3a190f0ec3d5092282c19bffc7d8fac36ac0df89d631"
+        },
+        {
+          "files": 1,
+          "kind": "file",
+          "path": "distutils-precedence.pth",
+          "sha256": "2638ce9e2500e572a5e0de7faed6661eb569d1b696fcba07b0dd223da5f5d224"
+        },
+        {
+          "files": 334,
+          "kind": "directory",
+          "path": "setuptools",
+          "sha256": "8bb80784deb242538107d430a7036625edae73071bbf481d6178fb53886196e0"
+        }
+      ],
+      "version": "84.1.0",
+      "wheel_sha256": "5231689c6ac8156cd155cfb98c3fd6fb252c3e7e9bd3d78b64d3c55f132624c9"
+    },
+    "wheel": {
+      "reported_vendors": {},
+      "roots": [
+        {
+          "files": 15,
+          "kind": "directory",
+          "path": "wheel",
+          "sha256": "626d2a5494ecf5e216fdd3f800a51f97f5123ab8bd98ed88dcffdf04b3e6a08b"
+        }
+      ],
+      "version": "0.47.0",
+      "wheel_sha256": "212281cab4dff978f6cedd499cd893e1f620791ca6ff7107cf270781e587eced"
+    }
+  }
+}

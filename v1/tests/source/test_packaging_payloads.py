@@ -44,6 +44,9 @@ class PackagingPayloadTests(unittest.TestCase):
     def test_exact_library_bytes_match_while_metadata_alone_does_not_authorize_vendor_code(self):
         expected, locations = self.installed()
         self.assertEqual(payloads.installed(expected, locations), payloads.expected(expected))
+        measured = payloads.expected(expected); measured['pip'][0]['files'] = True
+        with self.assertRaises(ValueError): payloads.compare(expected, measured)
+        self.assertIs(type(expected['tools']['pip']['roots'][0]['files']), int)
         target = self.root / 'site/setuptools/_vendor/library.py'
         target.write_text('patched = False\n')
         self.assertNotEqual(payloads.installed(expected, locations), payloads.expected(expected))

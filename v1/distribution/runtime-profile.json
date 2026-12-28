@@ -1,5 +1,5 @@
 {
-  "schema": 1,
+  "schema": 2,
   "line": "mkdocs",
   "qualification": "limited-candidate",
   "repository": {
@@ -19,7 +19,10 @@
     "implementation": "CPython",
     "version": "3.11.18",
     "material": "9.7.7",
-    "requirements_sha256": "070c733797eaac469b1f06a7b36845c99ea27b1287f0aad9814069238d75e680"
+    "requirements_sha256": "070c733797eaac469b1f06a7b36845c99ea27b1287f0aad9814069238d75e680",
+    "packaging_requirements_sha256": "39696afd43b512f62759e6a272e84d499b02ce906f6405263d65b6e1a203f6c5",
+    "packaging_payloads_sha256": "1a32ea49148389264830ceaf9cbe85f24bb10f9d20554398608187024cc2c6bd",
+    "ensurepip": false
   },
   "base_image": "python:3.11-slim@sha256:460ebf263e489b10d56154d7e3f4380623a3dbbb28c1c71d49a0a9766864801d",
   "release_platforms": [
@@ -38,9 +41,9 @@
     "runtime-image",
     "actions"
   ],
-  "base_packages": {
-    "pip": "24.0",
-    "setuptools": "79.0.1",
-    "wheel": "0.46.3"
+  "packaging_tools": {
+    "pip": "26.3",
+    "setuptools": "84.1.0",
+    "wheel": "0.47.0"
   }
 }

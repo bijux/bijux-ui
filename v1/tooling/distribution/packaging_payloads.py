@@ -153,4 +153,12 @@ def installed(value: dict, locations: dict[str, Path] | None = None) -> dict:
 
 def expected(value: dict) -> dict:
     validate(value)
-    return {name: tool['roots'] for name, tool in value['tools'].items()}
+    return {name: [dict(root) for root in tool['roots']] for name, tool in value['tools'].items()}
+
+
+def compare(value: dict, observed: dict) -> None:
+    validate(value)
+    require(isinstance(observed, dict) and set(observed) == TOOLS, 'packaging observation population differs')
+    measured = {**value, 'tools': {name: {**tool, 'roots': observed[name]} for name, tool in value['tools'].items()}}
+    validate(measured)
+    require(observed == expected(value), 'installed packaging library bytes differ from reviewed wheels')

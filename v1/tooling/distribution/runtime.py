@@ -7,11 +7,11 @@ from pathlib import Path
 import re
 import subprocess
 
-from . import contracts
+from . import contracts, packaging_payloads
 from .admission import REVISION, require
 
-PROBE = r'''
-import hashlib,importlib.metadata,json,platform,re,sys
+PROBE = Path(packaging_payloads.__file__).read_text() + r'''
+import hashlib,importlib.metadata,importlib.util,json,platform,re,sys,sysconfig
 from pathlib import Path
 root=Path('/opt/bijux-ui')
 def sha(path): return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -24,13 +24,40 @@ for distribution in importlib.metadata.distributions():
     name=re.sub(r'[-_.]+','-',distribution.metadata['Name']).lower()
     if name in packages: raise ValueError('duplicate installed package')
     packages[name]=distribution.version
-print(json.dumps({'schema':1,'python':platform.python_version(),'implementation':platform.python_implementation(),
+contract=json.loads(sys.argv[1])
+result={'schema':contract['schema'],'python':platform.python_version(),'implementation':platform.python_implementation(),
  'system':platform.system(),'machine':platform.machine(),'python_executable_sha256':sha(Path(sys.executable).resolve()),
  'source':json.loads((root/'source.json').read_text()),'profile_sha256':sha(root/'profile.json'),
  'interface_sha256':sha(root/'build_consumer.py'),'notice_sha256':sha(root/'LICENSE'),
  'bundle_sha256':hashlib.sha256(json.dumps(bundle,sort_keys=True,separators=(',',':')).encode()).hexdigest(),
- 'bundle_files':len(bundle),'packages':packages},sort_keys=True))
+ 'bundle_files':len(bundle),'packages':packages}
+if contract['schema']==2:
+    result['packaging_payloads']=installed(contract['packaging_payloads'])
+    bootstrap=Path(sysconfig.get_path('stdlib'))/'ensurepip'
+    result['bootstrap']={'ensurepip':bool(bootstrap.exists() or bootstrap.is_symlink() or importlib.util.find_spec('ensurepip') is not None)}
+print(json.dumps(result,sort_keys=True))
 '''
+
+EXPECTED = {'schema', 'source', 'profile_sha256', 'python', 'implementation', 'system', 'machine',
+            'packages', 'interface_sha256', 'notice_sha256', 'bundle_sha256', 'bundle_files'}
+
+
+def probe_contract(value: dict) -> dict:
+    require(isinstance(value, dict) and type(value.get('schema')) is int and value['schema'] in {1, 2},
+            'runtime expectation schema is unavailable')
+    if value['schema'] == 1:
+        require(set(value) == EXPECTED and value.get('profile_sha256') == contracts.HISTORICAL_PROFILE_SHA256,
+                'historical runtime expectation does not name the reviewed original profile')
+        return {'schema': 1}
+    require(set(value) == EXPECTED | {'packaging_payloads', 'bootstrap'}
+            and isinstance(value['bootstrap'], dict) and set(value['bootstrap']) == {'ensurepip'}
+            and value['bootstrap']['ensurepip'] is False, 'packaging runtime expectation is incomplete')
+    packaging_payloads.validate(value['packaging_payloads'])
+    require(isinstance(value.get('packages'), dict)
+            and all(value['packages'].get(name) == tool['version']
+                    for name, tool in value['packaging_payloads']['tools'].items()),
+            'packaging library versions differ from the runtime closure')
+    return {'schema': 2, 'packaging_payloads': value['packaging_payloads']}
 
 
 def aggregate(root: Path) -> tuple[str, int]:
@@ -48,7 +75,9 @@ def expectation(source: str) -> dict:
     require(bool(REVISION.fullmatch(source)), 'runtime source revision is invalid')
     profile, profile_sha256 = contracts.profile()
     packages = {}
-    for line in (contracts.ROOT / 'shared/bijux-docs/security/runtime/requirements.lock').read_text().splitlines():
+    lock = contracts.policy_bytes(contracts.ROOT / 'shared/bijux-docs/security/runtime/requirements.lock')
+    require(hashlib.sha256(lock).hexdigest() == profile['runtime']['requirements_sha256'], 'runtime lock changed during observation')
+    for line in lock.decode().splitlines():
         value = line.strip()
         if not value or value.startswith('#') or re.fullmatch(r'--hash=sha256:[a-f0-9]{64}(?: \\)?', value):
             continue
@@ -57,23 +86,27 @@ def expectation(source: str) -> dict:
         name = re.sub(r'[-_.]+', '-', match[1]).lower()
         require(name not in packages, 'duplicate runtime dependency')
         packages[name] = match[2]
-    require(not (set(packages) & set(profile['base_packages'])), 'base package duplicates a runtime dependency')
-    packages.update(profile['base_packages'])
+    require(not (set(packages) & set(profile['packaging_tools'])), 'packaging tool duplicates a runtime dependency')
+    packages.update(profile['packaging_tools'])
+    payloads, payload_bytes = contracts.document(contracts.ROOT / 'distribution/packaging-payloads.json')
+    require(hashlib.sha256(payload_bytes).hexdigest() == profile['runtime']['packaging_payloads_sha256'],
+            'packaging payload policy changed during observation')
     bundle_sha256, bundle_files = aggregate(contracts.ROOT / 'shared/bijux-docs')
     def sha(path: Path) -> str:
         return hashlib.sha256(path.read_bytes()).hexdigest()
-    return {'schema': 1, 'source': source, 'profile_sha256': profile_sha256,
+    return {'schema': 2, 'source': source, 'profile_sha256': profile_sha256,
             'python': profile['runtime']['version'], 'implementation': profile['runtime']['implementation'],
             'system': 'Linux', 'machine': 'x86_64', 'packages': packages,
             'interface_sha256': sha(contracts.ROOT / 'tooling/build_consumer.py'),
             'notice_sha256': sha(contracts.ROOT / 'LICENSE'),
-            'bundle_sha256': bundle_sha256, 'bundle_files': bundle_files}
+            'bundle_sha256': bundle_sha256, 'bundle_files': bundle_files,
+            'packaging_payloads': payloads, 'bootstrap': {'ensurepip': False}}
 
 
 def compare(observed: dict, expected: dict) -> None:
+    probe_contract(expected)
     require(isinstance(observed, dict) and isinstance(expected, dict)
-            and type(expected.get('schema')) is int and expected['schema'] == 1
-            and type(observed.get('schema')) is int and observed['schema'] == 1,
+            and type(observed.get('schema')) is int and observed['schema'] == expected['schema'],
             'runtime observations are unavailable')
     require(isinstance(expected.get('source'), str) and bool(REVISION.fullmatch(expected['source'])),
             'reviewed runtime source is unavailable')
@@ -86,6 +119,10 @@ def compare(observed: dict, expected: dict) -> None:
             and bool(re.fullmatch(r'[a-f0-9]{64}', observed['python_executable_sha256'])), 'physical Python identity is unavailable')
     packages = observed.get('packages')
     require(packages == expected['packages'], 'installed runtime dependency closure changed')
+    if expected['schema'] == 2:
+        packaging_payloads.compare(expected['packaging_payloads'], observed.get('packaging_payloads'))
+        require(isinstance(observed.get('bootstrap'), dict) and set(observed['bootstrap']) == {'ensurepip'}
+                and observed['bootstrap']['ensurepip'] is False, 'obsolete installer bootstrap remains available')
 
 
 def docker(arguments: list[str], *, env: dict | None = None) -> bytes:
@@ -95,6 +132,7 @@ def docker(arguments: list[str], *, env: dict | None = None) -> bytes:
 
 
 def verify(reference: str, expected: dict, image_id: str | None = None) -> dict:
+    contract = probe_contract(expected)
     source = expected['source']
     require(reference == 'bijux-ui-mkdocs-candidate:' + source
             or reference.startswith(contracts.IMAGE + '@') and bool(contracts.DIGEST.fullmatch(reference.removeprefix(contracts.IMAGE + '@'))),
@@ -104,9 +142,11 @@ def verify(reference: str, expected: dict, image_id: str | None = None) -> dict:
     actual = contracts.image(values[0], source, expected['profile_sha256'])
     require(image_id is None or actual == image_id, 'image differs from the tested build')
     observed = json.loads(docker(['run', '--rm', '--network', 'none', '--read-only', '--tmpfs', '/tmp:rw,noexec,nosuid,nodev',
-                                  '--entrypoint', 'python', actual, '-c', PROBE]))
+                                  '--entrypoint', 'python', actual, '-c', PROBE, json.dumps(contract)]))
     compare(observed, expected)
     docker(['run', '--rm', '--network', 'none', '--read-only', '--tmpfs', '/tmp:rw,noexec,nosuid,nodev',
             '--entrypoint', 'python', actual, '-m', 'pip', 'check'])
     return {'schema': 1, 'line': 'mkdocs', 'image': reference, 'image_id': actual, 'expectation': expected,
-            'observation': observed, 'scope': 'runtime and bundled-byte equality; provenance admission is separate'}
+            'observation': observed, 'scope': ('runtime, packaging-library/bootstrap and bundled-byte equality'
+                if expected['schema'] == 2 else 'historical runtime and bundled-byte equality')
+                + '; provenance admission is separate'}

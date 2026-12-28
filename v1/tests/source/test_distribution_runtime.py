@@ -4,24 +4,56 @@ import json
 import unittest
 from unittest.mock import patch
 
-from v1.tooling.distribution import runtime
+from v1.tooling.distribution import packaging_payloads, runtime
 
 SOURCE = 'a' * 40
 IMAGE_ID = 'sha256:' + 'b' * 64
 
 
 def observation(expected):
-    return {**copy.deepcopy(expected), 'source': {'repository': 'https://github.com/bijux/bijux-ui', 'revision': SOURCE},
-            'python_executable_sha256': 'c' * 64}
+    value = {**copy.deepcopy(expected), 'source': {'repository': 'https://github.com/bijux/bijux-ui', 'revision': SOURCE},
+             'python_executable_sha256': 'c' * 64}
+    if 'packaging_payloads' in expected:
+        value['packaging_payloads'] = packaging_payloads.expected(expected['packaging_payloads'])
+    return value
 
 
 class DistributionRuntimeTests(unittest.TestCase):
+    def test_equal_package_versions_cannot_hide_changed_vendor_bytes_or_bootstrap(self):
+        expected = runtime.expectation(SOURCE)
+        expected['packaging_payloads'] = packaging_payloads.manifest({name: {
+            'version': expected['packages'][name], 'wheel_sha256': 'd' * 64, 'reported_vendors': {},
+            'roots': [{'path': name, 'kind': 'directory', 'files': 1, 'sha256': 'e' * 64}],
+        } for name in packaging_payloads.TOOLS})
+        expected['bootstrap'] = {'ensurepip': False}
+        runtime.compare(observation(expected), expected)
+        changed = observation(expected)
+        changed['packaging_payloads']['setuptools'][0]['sha256'] = 'f' * 64
+        self.assertEqual(changed['packages'], expected['packages'])
+        with self.assertRaises(ValueError): runtime.compare(changed, expected)
+        changed = observation(expected); changed['bootstrap'] = {'ensurepip': True}
+        with self.assertRaises(ValueError): runtime.compare(changed, expected)
+
     def test_exact_reviewed_lock_and_bundle_form_the_expected_subject(self):
         expected = runtime.expectation(SOURCE)
         self.assertEqual(len(expected['packages']), 39)
         self.assertEqual(expected['packages']['mkdocs-material'], '9.7.7')
+        self.assertEqual({name: expected['packages'][name] for name in packaging_payloads.TOOLS},
+                         {'pip': '26.3', 'setuptools': '84.1.0', 'wheel': '0.47.0'})
         self.assertEqual(expected['bundle_files'], 158)
         runtime.compare(observation(expected), expected)
+
+    def test_historical_profile_remains_explicit_without_downgrading_current_payload_checks(self):
+        current = runtime.expectation(SOURCE)
+        historical = {name: value for name, value in current.items() if name in runtime.EXPECTED}
+        historical.update(schema=1, profile_sha256=runtime.contracts.HISTORICAL_PROFILE_SHA256)
+        historical['packages'] = {**historical['packages'], 'pip': '24.0', 'setuptools': '79.0.1', 'wheel': '0.46.3'}
+        runtime.compare(observation(historical), historical)
+        self.assertEqual(runtime.probe_contract(historical), {'schema': 1})
+        with self.assertRaises(ValueError): runtime.probe_contract({**historical, 'profile_sha256': current['profile_sha256']})
+        with self.assertRaises(ValueError): runtime.probe_contract({**current, 'schema': 1})
+        changed = observation(current); changed['bootstrap'] = {'ensurepip': 0}
+        with self.assertRaises(ValueError): runtime.compare(changed, current)
 
     def test_changed_profile_source_runtime_bundle_and_package_closure_refuse(self):
         expected = runtime.expectation(SOURCE)
@@ -47,7 +79,7 @@ class DistributionRuntimeTests(unittest.TestCase):
         def docker(arguments, **kwargs):
             calls.append(arguments)
             if arguments[:2] == ['image', 'inspect']: return json.dumps([image]).encode()
-            return json.dumps(observation(expected)).encode() if arguments[-2] == '-c' else b'No broken requirements found.'
+            return json.dumps(observation(expected)).encode() if '-c' in arguments else b'No broken requirements found.'
         reference = 'bijux-ui-mkdocs-candidate:' + SOURCE
         with patch.object(runtime, 'docker', side_effect=docker):
             self.assertEqual(runtime.verify(reference, expected, IMAGE_ID)['image_id'], IMAGE_ID)
