@@ -1,0 +1,9 @@
+{
+  "schema": 1,
+  "bundles": {
+    "diagram": { "entry": "browser/diagrams.ts", "file": "diagram-runtime.js", "format": "esm" },
+    "search": { "entry": "browser/search.ts", "file": "search-runtime.js", "format": "esm" },
+    "redirect": { "entry": "browser/redirect.ts", "file": "redirect-runtime.js", "format": "iife" },
+    "codeCopy": { "entry": "browser/code-copy.ts", "file": "code-copy-runtime.js", "format": "esm" }
+  }
+}

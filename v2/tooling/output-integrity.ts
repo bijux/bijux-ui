@@ -1,11 +1,20 @@
-import { lstat, readdir } from 'node:fs/promises';
+import { lstat, readFile, readdir } from 'node:fs/promises';
 import { relative, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const bundles = new Set(['browser/diagram-runtime.js', 'browser/search-runtime.js', 'browser/redirect-runtime.js', 'browser/code-copy-runtime.js']);
+async function declaredBundles(): Promise<string[]> {
+  const value = JSON.parse(await readFile(resolve('packages/core/browser-bundles.json'), 'utf8')) as { schema?: unknown; bundles?: Record<string, { file?: unknown }> };
+  if (value.schema !== 1 || !value.bundles || typeof value.bundles !== 'object') throw new Error('browser bundle output inventory is unavailable');
+  return Object.values(value.bundles).map(entry => {
+    if (!entry || typeof entry.file !== 'string' || !/^[a-z][a-z0-9-]*\.js$/.test(entry.file)) throw new Error('browser bundle output is not a canonical filename');
+    return 'browser/' + entry.file;
+  });
+}
 
 /** Require complete compiler and browser outputs without deleting existing data. */
-export async function checkCoreOutput(source: string, output: string): Promise<void> {
+export async function checkCoreOutput(source: string, output: string, bundleFiles?: readonly string[]): Promise<void> {
+  const bundles = new Set(bundleFiles ?? await declaredBundles());
+  if (bundles.size !== 4 || [...bundles].some(name => !/^browser\/[a-z][a-z0-9-]*\.js$/.test(name))) throw new Error('browser bundle output inventory is incomplete');
   source = resolve(source); output = resolve(output);
   for (const directory of [source, output]) {
     if (!(await lstat(directory)).isDirectory()) throw new Error(`core source and output require a physical directory: ${directory}`);
@@ -18,6 +27,7 @@ export async function checkCoreOutput(source: string, output: string): Promise<v
       if (entry.isDirectory()) { await inventory(path); continue; }
       if (!entry.name.endsWith('.ts') || entry.name.endsWith('.d.ts')) continue;
       const name = relative(source, path).split(sep).join('/').slice(0, -3);
+      if (bundles.has(name + '.js')) throw new Error('browser bundle collides with compiler output: ' + name);
       expected.add(name + '.js'); expected.add(name + '.d.ts'); modules++;
     }
   };

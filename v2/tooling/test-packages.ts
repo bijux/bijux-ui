@@ -18,6 +18,8 @@ const pack = (workspace: string): string => {
   assert.ok('files' in item && Array.isArray(item.files));
   assert.ok(item.files.some((file: unknown) => typeof file === 'object' && file !== null
     && 'path' in file && file.path === 'LICENSE'), 'each packed distribution retains its license notice');
+  if (workspace === './packages/core') assert.ok(item.files.some((file: unknown) => typeof file === 'object'
+    && file !== null && 'path' in file && file.path === 'browser-bundles.json'), 'core package retains its runtime browser bundle contract');
   assert.ok(item.files.every((file: unknown) => typeof file === 'object' && file !== null && 'path' in file
     && typeof file.path === 'string' && !file.path.startsWith('src/') && file.path !== 'tsconfig.json'));
   return resolve(packs, item.filename);

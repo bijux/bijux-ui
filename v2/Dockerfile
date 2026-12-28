@@ -14,7 +14,7 @@ ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=build /app/package.json /app/package-lock.json ./
 COPY --from=build /app/node_modules ./node_modules
-COPY --from=build /app/packages/core/package.json /app/packages/core/LICENSE ./packages/core/
+COPY --from=build /app/packages/core/package.json /app/packages/core/LICENSE /app/packages/core/browser-bundles.json ./packages/core/
 COPY --from=build /app/packages/core/dist ./packages/core/dist
 COPY --from=build /app/packages/core/styles ./packages/core/styles
 COPY --from=build /app/packages/cli/package.json /app/packages/cli/LICENSE ./packages/cli/

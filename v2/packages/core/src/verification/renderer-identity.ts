@@ -23,5 +23,6 @@ export async function rendererIdentity(): Promise<string> {
   };
   await walk(root);
   const manifest = await readFile(new URL('../../package.json', import.meta.url));
-  return digest(JSON.stringify({ schema: 1, node: process.version, platform: process.platform, arch: process.arch, manifest: digest(manifest), files }));
+  const bundles = await readFile(new URL('../../browser-bundles.json', import.meta.url));
+  return digest(JSON.stringify({ schema: 1, node: process.version, platform: process.platform, arch: process.arch, manifest: digest(manifest), browserBundles: digest(bundles), files }));
 }

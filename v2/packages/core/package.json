@@ -4,7 +4,7 @@
   "private": true,
   "license": "MIT",
   "type": "module",
-  "files": ["dist", "styles"],
+  "files": ["dist", "styles", "browser-bundles.json"],
   "exports": {
     ".": "./dist/index.js"
   },

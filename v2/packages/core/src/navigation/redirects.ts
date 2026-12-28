@@ -3,6 +3,7 @@ import type { ConfiguredRedirect } from '../configuration/redirects.js';
 import { excludedByScope, type PublicationScope } from '../configuration/scope.js';
 import type { MarkdownHeading } from '../rendering/markdown.js';
 import { documentOutput } from './routes.js';
+import { browserBundles, browserScript } from '../browser/assets.js';
 
 export interface PlannedRedirect { from: string; to: string; output: string; target: string; route: string; href: string; canonicalUrl: string | null }
 type Page = { source: string; output: string; headings: MarkdownHeading[] };
@@ -35,6 +36,6 @@ const escape = (value: string): string => value.replaceAll('&', '&amp;').replace
 export function renderRedirect(redirect: PlannedRedirect): string {
   const href = escape(redirect.href);
   const canonical = redirect.canonicalUrl === null ? '' : `<link rel="canonical" href="${escape(redirect.canonicalUrl)}">`;
-  const script = escape(posix.relative(posix.dirname(redirect.output), 'redirect-runtime.js'));
-  return `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><meta name="bijux:redirect" content="${href}"><script src="${script}"></script><meta http-equiv="refresh" content="0; url=${href}">${canonical}<title>Page moved</title></head><body><main><h1>Page moved</h1><p><a href="${href}">Continue to the new page</a></p></main></body></html>\n`;
+  const script = browserScript('redirect', posix.relative(posix.dirname(redirect.output), browserBundles.redirect.file));
+  return `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><meta name="bijux:redirect" content="${href}">${script}<meta http-equiv="refresh" content="0; url=${href}">${canonical}<title>Page moved</title></head><body><main><h1>Page moved</h1><p><a href="${href}">Continue to the new page</a></p></main></body></html>\n`;
 }
