@@ -31,13 +31,13 @@ class ArtifactCase(unittest.TestCase):
         self.sitemap([self.site_url])
         self.search([{'location': '', 'title': 'Home', 'text': 'Visible content'}])
 
-    def page(self, name, *, config=None, extra='', canonical=None):
+    def page(self, name, *, config=None, extra='', canonical=None, content=''):
         canonical = canonical or self.site_url + ('' if name == 'index.html' else name.removesuffix('index.html'))
         config = json.dumps({'search': self.site_url+'assets/worker.js'}) if config is None else config
         path = self.site/name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(f'<html><head><link rel="canonical" href="{escape(canonical, quote=True)}">{extra}</head>'
-                        f'<body><h1 id="heading">Visible content</h1><script id="__config" type="application/json">{config}</script></body></html>')
+                        f'<body><h1 id="heading">Visible content</h1>{content}<script id="__config" type="application/json">{config}</script></body></html>')
         return path
 
     def sitemap(self, urls, *, compressed=False):

@@ -18,7 +18,8 @@ remain stable.
 | `search.py` | Validate the emitted index and worker against route and anchor ownership. |
 
 The route coordinator owns qualification order. Parsing modules collect evidence;
-URL resolution owns production and artifact boundaries; graph validators consume
+URL resolution compares scheme, hostname and effective port without granting
+credential-bearing URLs, then enforces production and artifact boundaries; graph validators consume
 those facts. Resource parsing does not grant remote or neighboring-site authority.
 Sitemap admission uses eligible canonical routes after redirect and noindex
 interpretation. The supported sitemap is a namespaced `urlset` of direct `url`
