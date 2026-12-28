@@ -2,8 +2,8 @@
 
 `validate_site_routes.py` is the public command for checking an already built
 artifact. It selects the site root and production URL, then combines route and
-search qualification. Its command arguments, reports and refusal behavior
-remain stable.
+search qualification. Its command arguments and report schema remain stable; invalid inputs retain
+explicit refusal diagnostics.
 
 | Module | Responsibility |
 | --- | --- |
@@ -38,8 +38,13 @@ run a browser, publish a site or certify live delivery. Missing, malformed and
 private destinations remain refusals. An authored development-link exception
 cannot authorize an automatic redirect or active resource.
 
-The existing `tests/test_public_site_routes.py` suite exercises deliberately
-broken artifacts through the public qualification entrypoint. The owning
-`tests/test_docs_site_verification.py` suite exercises command and generated
-output behavior. Use those checks for changes to these boundaries; rendering and
-browser qualification belong to the affected website candidate.
+Redirect cycles retain actual edge order and the closing hop. Their start is
+normalized to the smallest route for reproducible diagnostics; cycle membership
+is never alphabetically reordered into nonexistent edges. Shared tails do not
+repeat a cycle.
+
+The owning `v1/tests/source/artifact_validation` suite exercises deliberately
+broken artifacts through this public qualification entrypoint. It is included
+in the repository's source-unit discovery. Image and consumer-build checks live
+alongside it under `v1/tests/source`; rendering and browser qualification belong
+to the affected website candidate.
