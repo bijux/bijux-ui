@@ -80,6 +80,10 @@ It has contents read access and no package, attestation, OIDC or source write
 permission. It collects Python runtime/image, Python base image, complete reader
 and diagram npm locks including development tools, pinned Actions, and every
 retained release. Current-main and older release source identities stay distinct.
+Lock audits force production, development, optional, peer and complete workspace
+inclusion against the public npm registry. Ambient npm/node filters and user/global
+configuration are excluded; project `.npmrc` and alternate shrinkwrap locks refuse
+complete-coverage admission.
 
 Grype 0.124.0 is bound to an immutable publisher release, published checksums,
 installer source and reviewed executable hashes. The pinned download action does
