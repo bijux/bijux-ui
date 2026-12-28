@@ -1,12 +1,18 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { test } from 'node:test';
 import { mkdir, mkdtemp, readFile, readlink, symlink, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { sourceViolation } from '../tooling/source-policy.js';
-import { checkCoreOutput } from '../tooling/output-integrity.js';
+import { fixtureViolations, sourceViolation } from '../tooling/source-policy.js';
 
 const bytes = (value: string): Uint8Array => new TextEncoder().encode(value);
+
+test('source ownership permits inert examples and refuses unlisted implementation languages', () => {
+  assert.equal(sourceViolation('v2/examples/python/example.py', bytes('print("documentation example")\n')), undefined);
+  assert.ok(sourceViolation('v2/packages/core/src/native.zig', bytes('pub fn native() void {}\n')));
+  assert.equal(sourceViolation('v2/packages/core/src/new-module.ts', bytes('export const value = 1;\n')), undefined);
+});
 
 test('rejects first-party executable source in other languages, including hidden paths', () => {
   for (const path of ['scripts/legacy.py', '.github/hidden.js', 'test.cjs', 'run.sh', 'view.vue']) {
@@ -36,7 +42,38 @@ test('the compiled policy command rejects tracked forbidden source', async () =>
   assert.equal(spawnSync('git', ['-C', repository, 'add', 'forbidden.py']).status, 0);
   const command = spawnSync(process.execPath, [resolve('artifacts/build/tooling/source-policy.js')], { cwd: repository, encoding: 'utf8' });
   assert.notEqual(command.status, 0);
-  assert.match(command.stderr, /forbidden first-party source extension/);
+  assert.match(command.stderr, /unclassified first-party implementation/);
+});
+
+test('inert fixtures require exact original-byte and immutable source membership', () => {
+  const path = 'v2/tests/fixtures/imported/example.py'; const content = bytes('print("fixture")\n');
+  const entry = { path, sha256: createHash('sha256').update(content).digest('hex'), license: 'MIT', source: 'https://github.com/example/project/blob/' + 'a'.repeat(40) + '/example.py' };
+  const files = new Map([[path, content]]);
+  assert.ok(fixtureViolations(files).length);
+  files.set('v2/tests/fixtures/imported/manifest.json', bytes(JSON.stringify({ schema: 1, files: [entry] })));
+  assert.deepEqual(fixtureViolations(files), []);
+  files.set(path, bytes('changed')); assert.ok(fixtureViolations(files).length);
+  files.set(path, content); files.set('v2/tests/fixtures/imported/extra.py', content); assert.ok(fixtureViolations(files).length);
+  assert.ok(sourceViolation(path, content, '100755'));
+  assert.ok(sourceViolation('v2/tests/fixtures/imported/source.test.ts', bytes('export const data = 1;')), 'inert fixture cannot enter automatic test compilation/discovery');
+  assert.ok(sourceViolation('v2/examples/python/example.py', bytes('#!/usr/bin/python\n')));
+});
+
+test('the source command refuses executable inert examples and linked source before reading it', async () => {
+  await mkdir('artifacts/source-policy-tests', { recursive: true });
+  const repository = await mkdtemp(resolve('artifacts/source-policy-tests/modes-'));
+  assert.equal(spawnSync('git', ['init', '--quiet', repository]).status, 0);
+  await mkdir(resolve(repository, 'v2/examples'), { recursive: true });
+  await writeFile(resolve(repository, 'v2/examples/inert.py'), 'print("example")\n');
+  assert.equal(spawnSync('git', ['-C', repository, 'add', '.']).status, 0);
+  const run = () => spawnSync(process.execPath, [resolve('artifacts/build/tooling/source-policy.js')], { cwd: repository, encoding: 'utf8' });
+  assert.equal(run().status, 0);
+  assert.equal(spawnSync('git', ['-C', repository, 'update-index', '--chmod=+x', 'v2/examples/inert.py']).status, 0);
+  assert.match(run().stderr, /inert example or fixture cannot be executable/);
+  assert.equal(spawnSync('git', ['-C', repository, 'update-index', '--chmod=-x', 'v2/examples/inert.py']).status, 0);
+  await symlink('/unavailable/source', resolve(repository, 'v2/examples/linked.py'));
+  assert.equal(spawnSync('git', ['-C', repository, 'add', '.']).status, 0);
+  assert.match(run().stderr, /regular tracked files/);
 });
 
 test('prepares repository artifacts without replacing an existing path', async () => {
@@ -78,22 +115,6 @@ test('rejects a linked repository artifact destination', async () => {
   const blocked = spawnSync(process.execPath, [resolve('tooling/prepare-artifacts.ts')], { cwd: resolve(another, 'v2'), encoding: 'utf8' });
   assert.notEqual(blocked.status, 0);
   assert.equal(await readFile(resolve(external, 'preserve'), 'utf8'), 'original');
-});
-
-test('detects stale core output without removing it', async () => {
-  await mkdir('artifacts/output-integrity-tests', { recursive: true });
-  const root = await mkdtemp(resolve('artifacts/output-integrity-tests/check-'));
-  const source = resolve(root, 'src');
-  const output = resolve(root, 'dist');
-  await mkdir(resolve(source, 'domain'), { recursive: true });
-  await mkdir(resolve(output, 'domain'), { recursive: true });
-  await writeFile(resolve(source, 'domain/current.ts'), 'export const value = 1;\n');
-  await writeFile(resolve(output, 'domain/current.js'), 'export const value = 1;\n');
-  await checkCoreOutput(source, output);
-  const stale = resolve(output, 'old.js');
-  await writeFile(stale, 'preserve this file\n');
-  await assert.rejects(checkCoreOutput(source, output), /stale or unexpected core output: old\.js/);
-  assert.equal(await readFile(stale, 'utf8'), 'preserve this file\n');
 });
 
 test('discovers new unit tests and fails when their compiled output is missing or failing', async () => {

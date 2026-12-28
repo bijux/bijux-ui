@@ -33,7 +33,7 @@ const run = (args: string[]) => spawnSync('docker', [
   'run', '--rm', '--network', 'none', '--read-only', '--user', `${uid}:${gid}`,
   '--mount', `type=bind,src=${project},dst=/project,readonly`,
   '--mount', `type=bind,src=${resolve(project, 'artifacts')},dst=/project/artifacts`,
-  image, ...args,
+  testedId, ...args,
 ], { encoding: 'utf8' });
 const version = run(['--version']);
 assert.equal(version.status, 0, version.stderr);

@@ -13,6 +13,7 @@ import { planRedirects, renderRedirect, type PlannedRedirect } from './navigatio
 import type { MarkdownHeading, MarkdownReference } from './rendering/markdown.js';
 import type { SiteIdentity } from './configuration/identity.js';
 import { excludedByScope } from './configuration/scope.js';
+import { browserBundles, browserScript } from './browser/assets.js';
 
 export interface SitePlan {
   schema: 1;
@@ -53,7 +54,7 @@ function page(document: CompiledDocument, title: string, stylesheet: string, bas
   const canonical = canonicalUrl === undefined ? '' : `<link rel="canonical" href="${escapeHtml(canonicalUrl)}">`;
   const repository = identity.repositoryUrl === undefined ? '' : ` <a class="site-source" href="${escapeHtml(identity.repositoryUrl)}">${escapeHtml(identity.repositoryName ?? 'Source')}</a>`;
   const edit = editUrl === undefined ? '' : ` <a class="site-source" href="${escapeHtml(editUrl)}">Edit this page</a>`;
-  const runtime = scripts.map((script) => `<script type="module" src="${escapeHtml(script)}"></script>`).join('');
+  const runtime = scripts.join('');
   return `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="bijux:base-path" content="${escapeHtml(basePath)}"><title>${pageTitle}</title>${description}${author}${canonical}${fields}<link rel="stylesheet" href="${stylesheet}">${runtime}</head><body><a class="skip-link" href="#bijux-main-content">Skip to content</a><header class="site-header">${safeTitle}${repository}${edit}</header><main id="bijux-main-content" tabindex="-1">\n${document.html}</main></body></html>\n`;
 }
 
@@ -95,8 +96,8 @@ async function prepare(project: string): Promise<{ files: Map<string, string | B
       const diagram = document.diagram;
       const hasCode = document.blocks.some((block) => block.kind === 'code');
       const scripts = [
-        ...(diagram ? [posix.relative(posix.dirname(source.output), 'diagram-runtime.js')] : []),
-        ...(hasCode ? [posix.relative(posix.dirname(source.output), 'code-copy-runtime.js')] : []),
+        ...(diagram ? [browserScript('diagram', posix.relative(posix.dirname(source.output), browserBundles.diagram.file))] : []),
+        ...(hasCode ? [browserScript('codeCopy', posix.relative(posix.dirname(source.output), browserBundles.codeCopy.file))] : []),
       ];
       const directory = posix.dirname(source.output);
       const canonicalUrl = settings.identity.siteUrl === undefined ? undefined : new URL(directory === '.' ? './' : `${directory}/`, settings.identity.siteUrl).href;
@@ -123,7 +124,7 @@ async function prepare(project: string): Promise<{ files: Map<string, string | B
   }).join('');
   const index = page(compileSiteDocument('---\ntitle: All pages\n---\n# All pages\n'), settings.title, 'theme.css', settings.basePath, [], settings.identity)
     .replace('</main>', `<ul>${entries}</ul></main>`);
-  const search = page(compileSiteDocument('---\ntitle: Search\n---\n# Search\n'), settings.title, 'theme.css', settings.basePath, ['search-runtime.js'], settings.identity)
+  const search = page(compileSiteDocument('---\ntitle: Search\n---\n# Search\n'), settings.title, 'theme.css', settings.basePath, [browserScript('search', browserBundles.search.file)], settings.identity)
     .replace('</main>', '<p>Search requires JavaScript. Use the all-pages index instead if scripts are unavailable.</p><form id="site-search-form" role="search"><label for="site-search-query">Search the site</label> <input id="site-search-query" type="search" maxlength="100"></form><p id="site-search-status" role="status">Enter words to search the site.</p><ol id="site-search-results"></ol></main>');
   const labels = new Map(pages.map((item) => [item.source, item.label]));
   const texts = new Map(pages.map((item) => [item.source, item.text]));
@@ -136,7 +137,7 @@ async function prepare(project: string): Promise<{ files: Map<string, string | B
   const files = new Map<string, string | Buffer>([
     ['theme.css', css], ['site-index.html', withNavigation(index, 'site-index.html', tree)],
     ['search.html', withNavigation(search, 'search.html', tree)], ['search-index.json', searchData],
-    ['search-runtime.js', await readFile(new URL('./browser/search-runtime.js', import.meta.url))],
+    [browserBundles.search.file, await readFile(new URL('./browser/' + browserBundles.search.file, import.meta.url))],
     ...resolved.map((item): [string, string] => [item.output, withNavigation(item.html, item.output, tree)]),
     ...redirects.map((item): [string, string] => [item.output, renderRedirect(item)]),
     ...images.map((image): [string, Buffer] => [image.path, image.content]),
@@ -144,10 +145,10 @@ async function prepare(project: string): Promise<{ files: Map<string, string | B
     ...captions.map((caption): [string, Buffer] => [caption.path, caption.content]),
   ]);
   if (pages.some((item) => item.diagram)) {
-    files.set('diagram-runtime.js', await readFile(new URL('./browser/diagram-runtime.js', import.meta.url)));
+    files.set(browserBundles.diagram.file, await readFile(new URL('./browser/' + browserBundles.diagram.file, import.meta.url)));
   }
-  if (pages.some((item) => item.hasCode)) files.set('code-copy-runtime.js', await readFile(new URL('./browser/code-copy-runtime.js', import.meta.url)));
-  if (redirects.length) files.set('redirect-runtime.js', await readFile(new URL('./browser/redirect-runtime.js', import.meta.url)));
+  if (pages.some((item) => item.hasCode)) files.set(browserBundles.codeCopy.file, await readFile(new URL('./browser/' + browserBundles.codeCopy.file, import.meta.url)));
+  if (redirects.length) files.set(browserBundles.redirect.file, await readFile(new URL('./browser/' + browserBundles.redirect.file, import.meta.url)));
   const plan: SitePlan = {
     schema: 1,
     basePath: settings.basePath,

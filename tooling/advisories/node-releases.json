@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "releases": [
+    {
+      "image": "ghcr.io/bijux/bijux-ui@sha256:7af83c0c3081473fb57d87600e378eed2d8f480a12d91cddc745dba4c3727302",
+      "source": "7b828f85e342fe2c1ba7cdbeaafd1c97beee4e04",
+      "run": 52216824205,
+      "attempt": 1,
+      "scope": "limited Linux AMD64 candidate; retained for independent recovery"
+    },
+    {
+      "image": "ghcr.io/bijux/bijux-ui@sha256:b60e0475ca5002ed0213c8bbf7b04f0d0359798ffbf03c62a8b3f55cae620d15",
+      "source": "e26763520f8e8fc1fd3892bb0525b6ee14e58697",
+      "run": 49021080275,
+      "attempt": 1,
+      "scope": "historical limited Linux AMD64 recovery candidate"
+    }
+  ]
+}

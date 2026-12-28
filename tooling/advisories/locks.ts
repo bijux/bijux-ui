@@ -4,18 +4,10 @@ import { lstat, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { regular, requireValue, sha256 } from './grype.ts';
+import { auditResult, dependencyOptions, npmEnvironment } from './npm.ts';
 const root = resolve(fileURLToPath(new URL('../..', import.meta.url)));
 
-export function auditResult(value: any, status: number | null): any {
-  requireValue((status === 0 || status === 1) && value && !value.error && value.auditReportVersion === 2
-    && typeof value.vulnerabilities === 'object' && value.vulnerabilities !== null
-    && typeof value.metadata?.dependencies?.total === 'number', 'npm advisory census is unavailable');
-  const counts = value.metadata.vulnerabilities;
-  requireValue(counts && ['info', 'low', 'moderate', 'high', 'critical', 'total'].every(key => Number.isSafeInteger(counts[key]) && counts[key] >= 0)
-    && counts.total === counts.info + counts.low + counts.moderate + counts.high + counts.critical
-    && (counts.total === 0 ? status === 0 : status === 1), 'npm advisory totals or exit status disagree');
-  return { severity: counts, dependencies: value.metadata.dependencies, disposition: counts.total === 0 ? 'eligible' : 'held' };
-}
+export { auditResult } from './npm.ts';
 
 export async function audit(directory: string, output: string, source: string): Promise<any> {
   requireValue(/^[a-f0-9]{40}$/.test(source), 'lock source is invalid');
@@ -38,10 +30,8 @@ export async function audit(directory: string, output: string, source: string): 
   await mkdir(output, { recursive: true });
   const user = resolve(output, 'user.npmrc'); const global = resolve(output, 'global.npmrc');
   await writeFile(user, '', { flag: 'wx' }); await writeFile(global, '', { flag: 'wx' });
-  const arguments_ = ['audit', '--package-lock-only', '--json', '--ignore-scripts', '--include=prod', '--include=dev',
-    '--include=optional', '--include=peer', '--registry=https://registry.npmjs.org', '--strict-ssl=true', '--audit-level=info',
-    '--userconfig=' + user, '--globalconfig=' + global, '--workspaces=' + Boolean(workspaces), ...(workspaces ? ['--include-workspace-root'] : [])];
-  const environment = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^npm_config_/i.test(key) && !['NODE_ENV', 'NODE_OPTIONS'].includes(key)));
+  const arguments_ = ['audit', '--package-lock-only', '--json', ...dependencyOptions(user, global, resolve(output, 'cache'), Boolean(workspaces))];
+  const environment = npmEnvironment(process.env);
   const result = spawnSync('npm', arguments_, { cwd: directory, env: environment, timeout: 180_000, maxBuffer: 16 * 1024 * 1024 });
   await writeFile(resolve(output, 'report.json'), result.stdout ?? ''); await writeFile(resolve(output, 'stderr.log'), result.stderr ?? '');
   await writeFile(resolve(output, 'invocation.json'), JSON.stringify({ source, lock_sha256: before, arguments: arguments_, status: result.status, signal: result.signal, observed_at: new Date().toISOString(), scope: 'all production, development, optional, peer and workspace lock dependencies; empty user/global config; ambient npm/node filters removed' }, null, 2) + '\n');

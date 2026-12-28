@@ -37,6 +37,7 @@ jobs:
     outputs:
       image_id: ${{ steps.image.outputs.image_id }}
       archive_sha: ${{ steps.archive.outputs.archive_sha }}
+      advisory_sha: ${{ steps.advisory.outputs.sha256 }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -58,8 +59,28 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
+      - run: node ../tooling/advisories/grype.ts preflight
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - id: scanner
+        uses: anchore/scan-action/download-grype@11983a512817154c80a9db660c1a184be7513ed6
+        with:
+          grype-version: v0.124.0
+          cache-db: 'false'
+      - id: qualified
+        env:
+          SCANNER: ${{ steps.scanner.outputs.cmd }}
+        run: |
+          set -eu
+          mkdir -p ../artifacts/advisories/qualified
+          scanner=$(node ../tooling/advisories/grype.ts qualify "$SCANNER" "$PWD/../artifacts/advisories/qualified/native")
+          echo "path=$scanner" >> "$GITHUB_OUTPUT"
       - id: image
         run: |
+          set -eu
+          build="bijux-ui-build:${GITHUB_SHA}"
+          docker buildx build --load --platform linux/amd64 --target build --build-arg "VCS_REF=${GITHUB_SHA}" --tag "$build" .
+          echo "build_id=$(docker image inspect --format '{{.Id}}' "$build")" >> "$GITHUB_OUTPUT"
           image="bijux-ui-candidate:${GITHUB_SHA}"
           docker buildx build --load --platform linux/amd64 --build-arg "VCS_REF=${GITHUB_SHA}" --tag "$image" .
           image_id=$(docker image inspect --format '{{.Id}}' "$image")
@@ -68,6 +89,43 @@ jobs:
         env:
           BIJUX_LOCAL_OCI_IMAGE: bijux-ui-candidate:${{ github.sha }}
           BIJUX_EXPECTED_IMAGE_ID: ${{ steps.image.outputs.image_id }}
+      - id: advisory
+        env:
+          SCANNER: ${{ steps.qualified.outputs.path }}
+          BUILD_ID: ${{ steps.image.outputs.build_id }}
+          IMAGE_ID: ${{ steps.image.outputs.image_id }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          node ../tooling/advisories/node.ts collect "$SCANNER" "$BUILD_ID" "$IMAGE_ID" "$GITHUB_SHA" ../artifacts/v2/node-advisories
+          echo "sha256=$(sha256sum artifacts/node-advisories/receipt.json | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: node-advisories-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            artifacts/v2/node-advisories/receipt.json
+            artifacts/v2/node-advisories/browser-inputs.json
+            artifacts/v2/node-advisories/workspace-lock
+            artifacts/v2/node-advisories/build-image
+            artifacts/v2/node-advisories/runtime-image
+            artifacts/v2/node-advisories/actions
+            artifacts/v2/node-advisories/retained
+            artifacts/v2/node-advisories/packed-consumers/receipt.json
+            artifacts/v2/node-advisories/packed-consumers/packs
+            artifacts/v2/node-advisories/packed-consumers/consumer.mjs
+            artifacts/v2/node-advisories/packed-consumers/*/*.json
+            artifacts/v2/node-advisories/packed-consumers/*/*.log
+            artifacts/v2/node-advisories/packed-consumers/*/artifacts
+            artifacts/advisories/qualified/native/identity.json
+          if-no-files-found: error
+          retention-days: 90
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: node-advisory-admission-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifacts/v2/node-advisories/receipt.json
+          if-no-files-found: error
+          retention-days: 90
       - run: node tooling/admit-candidate.ts
         env:
           GH_TOKEN: ${{ github.token }}
@@ -249,6 +307,8 @@ jobs:
       BIJUX_EXPECTED_IMAGE_ID: ${{ needs.build.outputs.image_id }}
       BIJUX_OCI_IMAGE: ghcr.io/bijux/bijux-ui@${{ needs.stage.outputs.digest }}
       VERIFIED_DIGEST: ${{ needs.verify.outputs.digest }}
+      BIJUX_NODE_ADVISORY_SHA256: ${{ needs.build.outputs.advisory_sha }}
+      BIJUX_NODE_ADVISORY_RECEIPT: ../artifacts/v2/node-advisories/receipt.json
       RECOVERY_IMAGE: ${{ needs.recovery.outputs.image }}
       RECOVERY_SOURCE: ${{ needs.recovery.outputs.source }}
       RECOVERY_RUN: ${{ needs.recovery.outputs.run }}
@@ -266,6 +326,10 @@ jobs:
         with:
           name: candidate-sbom-${{ github.run_id }}-${{ github.run_attempt }}
           path: artifacts/v2
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: node-advisory-admission-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifacts/v2/node-advisories
       - run: test "${BIJUX_OCI_IMAGE#*@}" = "$VERIFIED_DIGEST"
       - run: node tooling/verify-candidate.ts
         env:

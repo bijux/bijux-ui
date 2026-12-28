@@ -84,4 +84,28 @@ test('candidate builds and tests with read-only permissions before publication',
   assert.ok(publication.some((step) => step.run === 'test "${BIJUX_OCI_IMAGE#*@}" = "$VERIFIED_DIGEST"'));
   const promotionArtifact = publication.find((step) => typeof step.uses === 'string' && step.uses.startsWith('actions/upload-artifact@'));
   assert.equal(record(promotionArtifact?.with)['retention-days'], 90);
+  const advisory = builder.findIndex(step => step.id === 'advisory');
+  assert.ok(testImage < advisory && advisory < archive, 'same tested runtime is scanned before original archive transfer');
+  assert.equal(record(builder[advisory]?.env).IMAGE_ID, '${{ steps.image.outputs.image_id }}');
+  assert.equal(record(builder[advisory]?.env).BUILD_ID, '${{ steps.image.outputs.build_id }}');
+  assert.equal(record(promote.env).BIJUX_NODE_ADVISORY_SHA256, '${{ needs.build.outputs.advisory_sha }}');
+  assert.ok(publication.some(step => typeof step.uses === 'string' && step.uses.startsWith('actions/download-artifact@')
+    && record(step.with).name === 'node-advisory-admission-${{ github.run_id }}-${{ github.run_attempt }}'));
+
+});
+
+test('continuing Node collection is manual or scheduled and has no publishing permissions', async () => {
+  const workflow = parse(await readFile('../.github/workflows/node-advisories.yml', 'utf8'));
+  assert.deepEqual(Object.keys(workflow.on).sort(), ['schedule', 'workflow_dispatch']);
+  assert.deepEqual(workflow.permissions, { contents: 'read' });
+  const job = workflow.jobs.advisories;
+  assert.equal(job.if, "github.repository_id == '1494041149' && github.repository_owner_id == '222414480' && github.ref == 'refs/heads/main'");
+  assert.equal(job.permissions, undefined);
+  const prepare = job.steps.findIndex((step: any) => step.run === 'node tooling/prepare-artifacts.ts' && step['working-directory'] === 'v2');
+  const collect = job.steps.findIndex((step: any) => typeof step.run === 'string' && step.run.includes('advisories/node.ts collect'));
+  assert.ok(prepare >= 0 && prepare < collect, 'the physical artifact root and public v2 link exist before package collection');
+  assert.ok(job.steps.every((step: any) => !step.uses || /@[a-f0-9]{40}$/.test(step.uses)));
+  assert.ok(job.steps.every((step: any) => !step.run || !/docker (?:push|login)|imagetools create/.test(step.run)));
+  const scanner = job.steps.find((step: any) => step.id === 'scanner');
+  assert.equal(scanner.with['cache-db'], 'false');
 });
