@@ -70,15 +70,18 @@ class ConsumerBuildTests(unittest.TestCase):
         bundle.mkdir(parents=True)
         (bundle / 'asset').write_text('bundled')
         (bundle.parent / 'source.json').write_text('{"revision":null}')
+        (bundle.parent / 'profile.json').write_text('{"schema":1}')
         (bundle.parent / 'LICENSE').write_text('notice')
         with patch.object(MODULE, 'BUNDLE', bundle), patch.object(MODULE.importlib.metadata, 'version', return_value='1.0'):
-            receipt = {'schema': 1, 'line': 'mkdocs', **MODULE.identity(),
+            receipt = {'schema': 1, 'line': 'mkdocs', 'configuration': 'mkdocs.yml', **MODULE.identity(),
                        'input': MODULE.inventory(self.source, authored=True),
                        'output': MODULE.inventory(output), 'bundle': MODULE.inventory(bundle)}
             self.assertEqual(MODULE.check(self.source, output, receipt)['validation'], 'passed')
-            for key in ['input', 'output', 'bundle', 'interface_sha256', 'source', 'platform', 'packages', 'python']:
+            for key in ['configuration', 'input', 'output', 'bundle', 'interface_sha256', 'source', 'platform', 'packages', 'python']:
                 with self.subTest(key=key), self.assertRaises(ValueError):
                     MODULE.check(self.source, output, {**receipt, key: None})
+            with self.assertRaises(ValueError):
+                MODULE.check(self.source, output, receipt, 'another.yml')
             (output / 'index.html').write_text('changed')
             with self.assertRaises(ValueError):
                 MODULE.check(self.source, output, receipt)
