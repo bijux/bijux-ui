@@ -2,6 +2,12 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#124](https://github.com/bijux/bijux-ui/pull/124) — compatible bundled MkDocs templates
+
+- Accept existing consumer copies of bundled templates only when their bytes match the UI-owned shell.
+- Preserve the declared site-head extension and reject changed, unknown or aliased templates.
+- Retain the separate Git-history requirement before claiming full GNSS consumer compatibility.
+
 ### [#122](https://github.com/bijux/bijux-ui/pull/122) — reachable canonical documentation search
 
 - Prepare NFC-normalized matching text once while preserving original spelling, language, source order and distinct letters.
