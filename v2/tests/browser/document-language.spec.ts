@@ -6,8 +6,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { languageConsumer } from '../fixtures/document-language.js';
 
 async function preview(project: string, diagnostic: boolean, use: (address: string) => Promise<void>): Promise<void> {
-  const args = diagnostic ? ['--diagnostic', '--source', 'docs'] : ['--site', 'artifacts/site'];
-  const child = spawn(process.execPath, ['packages/cli/dist/index.js', 'preview', '--project', project, ...args]);
+  const args = diagnostic ? ['--diagnostic', '--project', project, '--source', 'docs'] : ['--project', project, '--site', 'artifacts/site'];
+  const child = spawn(process.execPath, ['packages/cli/dist/index.js', 'preview', ...args]);
   try {
     const address = await new Promise<string>((done, fail) => {
       const timer = setTimeout(() => fail(new Error('preview did not start')), 15_000);
