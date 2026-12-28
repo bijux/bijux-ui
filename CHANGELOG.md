@@ -2,6 +2,13 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#122](https://github.com/bijux/bijux-ui/pull/122) — reachable canonical documentation search
+
+- Prepare NFC-normalized matching text once while preserving original spelling, language, source order and distinct letters.
+- Make every result reachable in twenty-result batches, focus the next unread link and reset old batches when the query changes.
+- Retain path validation, text-only result insertion, query/index limits and the script-disabled all-pages fallback.
+- Verify 21/41-match keyboard navigation and canonical Unicode equivalence; document measured repeated-query latency and increased peak memory as local controlled observations, without a deployed performance guarantee.
+
 ### [#121](https://github.com/bijux/bijux-ui/pull/121) — declared document and interface language
 
 - Admit checked site and article language declarations, preserve inline language markup and bind selected language to plans and output identities.
