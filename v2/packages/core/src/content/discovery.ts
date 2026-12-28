@@ -1,4 +1,5 @@
-import { lstat, readdir, realpath } from 'node:fs/promises';
+import type { Dirent } from 'node:fs';
+import { lstat, opendir, realpath } from 'node:fs/promises';
 import { isAbsolute, relative, resolve, sep } from 'node:path';
 import { posix } from 'node:path';
 import { containsReincludedFile, excludedByScope, type PublicationScope } from '../configuration/scope.js';
@@ -73,11 +74,14 @@ export async function discoverContent(project: string, directory: string, scope:
   let entriesSeen = 0;
   const walk = async (parent: string, prefix: string, depth: number): Promise<void> => {
     if (depth > 20) throw new Error('documentation tree exceeds maximum depth');
-    const entries = await readdir(parent, { withFileTypes: true });
-    entries.sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
-    for (const entry of entries) {
+    const entries: Dirent[] = [];
+    for await (const entry of await opendir(parent)) {
       entriesSeen += 1;
       if (entriesSeen > 20_000) throw new Error('documentation entry census exceeds the 20000-entry limit');
+      entries.push(entry);
+    }
+    entries.sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
+    for (const entry of entries) {
       const path = prefix ? `${prefix}/${entry.name}` : entry.name;
       const file = resolve(parent, entry.name);
       if (excludedByScope(scope.exclude, path, entry.isDirectory()) && !(entry.isDirectory() && containsReincludedFile(scope.exclude, path))) {
