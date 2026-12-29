@@ -2,6 +2,15 @@ name: MkDocs unit checks
 on:
   pull_request:
   workflow_dispatch:
+    inputs:
+      consumer:
+        description: Consumer documentation to qualify
+        type: choice
+        options:
+          - core
+          - gnss
+        default: core
+        required: true
   push:
     branches: [main]
 permissions:
@@ -82,7 +91,7 @@ jobs:
         env:
           BIJUX_UI_STEPS: ${{ toJSON(steps) }}
         run: node tooling/verification-plan.ts verify artifacts/verification/mkdocs.json mkdocs
-  core-publication-proof:
+  consumer-publication-proof:
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -99,10 +108,12 @@ jobs:
         with:
           version: '0.11.17'
       - name: Install Core documentation search tool
+        if: inputs.consumer == 'core'
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq ripgrep
-      - name: Qualify real Core publication without deployment
+      - name: Qualify real consumer publication without deployment
         env:
           GH_TOKEN: ${{ github.token }}
-        run: bash v1/tests/source/core_publication_qualification.sh
+          CONSUMER: ${{ inputs.consumer }}
+        run: bash v1/tests/source/consumer_publication_qualification.sh "$CONSUMER"

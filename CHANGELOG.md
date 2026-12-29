@@ -2,6 +2,12 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#135](https://github.com/bijux/bijux-ui/pull/135) — GNSS publication qualification
+
+- Extend the isolated native documentation proof to GNSS with an exact accepted UI source.
+- Select Core or GNSS independently without repeating the other consumer's workload.
+- The qualification never deploys or changes either live consumer.
+
 ### [#134](https://github.com/bijux/bijux-ui/pull/134) — Core publication qualification
 
 - Provide an isolated native workflow for Core documentation with an exact accepted UI source.

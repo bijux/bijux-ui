@@ -56,15 +56,16 @@ existing capture, build, admission and verification commands remain separate
 from projection. A checkout, pin or successful projection alone does not deploy
 a site.
 
-## Real Core publication qualification
+## Real consumer publication qualification
 
 The manually dispatched `MkDocs unit checks` workflow includes a native Linux
-Core publication proof. It checks out Core `7654eb3fe2530fbb9392b0a11d7f9d642a812b23`,
+Core or GNSS publication proof. It checks out Core `7654eb3fe2530fbb9392b0a11d7f9d642a812b23`
+or GNSS `3b1d4c108b181b48b9d587abf3ab1ec6ec920d0d`,
 selects UI `ac4bd3bafb9c4695004968477110dd32cf0525df`, and uses the historical
 Std source `85c95e0f936d10bfec6962a1cc756dfcbcf99388` only to verify earlier
 projection ownership. A local fixture commit records the UI pin and generated
 ownership. The workflow installs the frozen renderer and builds, admits and
-verifies Core documentation without publishing or changing Core. Results apply
+verifies the selected documentation without publishing or changing the consumer. Results apply
 to these exact pins; a later source requires its own qualification.
 
 ## Local Hub comparison
