@@ -27,12 +27,14 @@ def authored_link(path: Path, root: Path) -> tuple[str, Path]:
     if not raw or target.is_absolute():
         raise ValueError('authored links must be relative and remain in the input')
     parts = list(path.parent.relative_to(root).parts)
+    descended = False
     for index, part in enumerate(target.parts):
         if part == '..':
-            if not parts:
-                raise ValueError('authored link escapes the input')
+            if not parts or descended:
+                raise ValueError('authored link must use a canonical in-input target')
             parts.pop()
         elif part != '.':
+            descended = True
             parts.append(part)
             candidate = root.joinpath(*parts)
             try:

@@ -39,8 +39,9 @@ The input is a physical project directory with `mkdocs.yml` (or an explicit
 relative `--config`), its inherited configuration, content and declared local
 dependencies. Top-level `.git`, `artifacts`, `node_modules` and `__pycache__`
 are excluded. Relative links to physical files or directories within the
-inventoried input are supported; links to excluded paths, outside paths, broken
-targets, other links, and directories containing links are refused. Link text
+inventoried input are supported when their relative target uses parent segments
+only before descending into directories. Links to excluded paths, outside paths,
+broken targets, other links, and directories containing links are refused. Link text
 is bound into the input receipt with a domain-separated SHA-256 digest, and
 target files are inventoried separately. The complete input inventory is copied
 into newly allocated per-build scratch; the consumer

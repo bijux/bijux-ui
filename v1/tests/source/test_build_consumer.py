@@ -121,6 +121,14 @@ class ConsumerBuildTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'cannot contain other links'):
             MODULE.inventory(self.source, authored=True)
 
+    def test_refuses_noncanonical_link_that_depends_on_an_empty_intermediate_directory(self):
+        (self.source / 'via').mkdir()
+        (self.source / 'docs').mkdir()
+        (self.source / 'docs/index.md').write_text('content')
+        (self.source / 'alias.md').symlink_to('via/../docs/index.md')
+        with self.assertRaisesRegex(ValueError, 'canonical'):
+            MODULE.inventory(self.source, authored=True)
+
     def test_existing_bundled_templates_are_accepted_only_when_byte_identical(self):
         custom = self.source / 'overrides'
         custom.mkdir()
