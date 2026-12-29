@@ -2,6 +2,12 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#136](https://github.com/bijux/bijux-ui/pull/136) — retained offline MkDocs source
+
+- Verify a committed UI pin and retained Git history without a network callback.
+- Refuse missing prior projection objects rather than fetching in offline mode.
+- Offline trust depends on prior authenticated materialization; production capture remains online.
+
 ### [#135](https://github.com/bijux/bijux-ui/pull/135) — GNSS publication qualification
 
 - Extend the isolated native documentation proof to GNSS with an exact accepted UI source.

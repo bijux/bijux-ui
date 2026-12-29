@@ -129,6 +129,14 @@ class UiCheckpointTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'pin differs'):
                 builder.arguments('capture', options, self.consumer_sha)
 
+    def test_offline_projection_cannot_authorize_publication(self):
+        record = self.checkpoint()
+        with patch.dict(os.environ, {'BIJUX_UI_OFFLINE': '1'}):
+            with self.assertRaisesRegex(ValueError, 'requires online source verification'):
+                self.checkpoint()
+            with self.assertRaisesRegex(ValueError, 'requires online source verification'):
+                self.identity.verify_source(self.root, record)
+
     def test_dirty_ui_source_is_refused(self):
         record = self.checkpoint()
         (self.ui / 'v1/shared/bijux-docs/config/hub-links.json').write_text('[]\n')

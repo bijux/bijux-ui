@@ -191,6 +191,8 @@ def source_checkpoint(root: Path, source_sha: str, standard_root: str,
                       site_url: str, site_dir: str, build_command: str, verify_command: str, config: str = "mkdocs.yml", source_recipe: str | None = None, standard_pin: str = "runtime") -> dict:
     for key in ("BIJUX_STD_LOCAL_VERIFY", "BIJUX_STD_ALLOW_LOCAL_SOURCE"):
         require(os.environ.get(key, "0") != "1", "Publication identity: local verification bypass forbidden")
+    require(standard_pin != "ui" or os.environ.get("BIJUX_UI_OFFLINE") != "1",
+            "UI publication identity requires online source verification")
     boundary = publication()
     boundary.validate_url(site_url)
     boundary.site_directory(root, site_dir)
@@ -254,6 +256,8 @@ def verify_source(root: Path, checkpoint: dict) -> None:
     boundary.validate_url(checkpoint["site_url"])
     boundary.site_directory(root, checkpoint["site_dir"])
     selector = checkpoint.get("standard_pin", {}).get("selector", "runtime")
+    require(selector != "ui" or os.environ.get("BIJUX_UI_OFFLINE") != "1",
+            "UI publication identity requires online source verification")
     expected_shared = (standard_root / "v1/shared/bijux-docs").relative_to(root).as_posix() if selector == "ui" else None
     require(checkpoint["shared_root"] == expected_shared if selector == "ui" else
             checkpoint["shared_root"] in {"shared/bijux-docs", ".bijux/shared/bijux-docs"},

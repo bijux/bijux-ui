@@ -97,6 +97,17 @@ class ProjectionAuthorityTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, 'origin differs'):
                 PROJECT.published_bytes(self.context, self.ui_sha, 'bijux-docs/styles/extra.css')
 
+    def test_offline_missing_prior_source_never_fetches(self):
+        original_run = subprocess.run
+        with patch.dict(os.environ, {**self.env, 'BIJUX_UI_OFFLINE': '1'}), \
+                patch.object(PROJECT.subprocess, 'run', wraps=original_run) as run:
+            with self.assertRaisesRegex(RuntimeError, 'offline fetch refused'):
+                PROJECT.published_bytes(self.context, '0' * 40, 'bijux-docs/styles/extra.css')
+            self.assertFalse(any('fetch' in call.args[0] for call in run.call_args_list))
+            show = next(call for call in run.call_args_list if 'show' in call.args[0])
+            self.assertEqual(show.kwargs['env']['GIT_NO_LAZY_FETCH'], '1')
+            self.assertEqual(show.kwargs['env']['GIT_ALLOW_PROTOCOL'], '')
+
     def test_changed_ui_source_is_refused(self):
         asset = self.consumer / 'docs/assets/styles/extra.css'
         self.ui_doc.write_bytes(b'uncommitted change')
