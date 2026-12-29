@@ -1,12 +1,14 @@
 name: MkDocs unit checks
 on:
   pull_request:
+  workflow_dispatch:
   push:
     branches: [main]
 permissions:
   contents: read
 jobs:
   mkdocs-unit:
+    if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-24.04
     env:
       BIJUX_UI_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
@@ -80,3 +82,27 @@ jobs:
         env:
           BIJUX_UI_STEPS: ${{ toJSON(steps) }}
         run: node tooling/verification-plan.ts verify artifacts/verification/mkdocs.json mkdocs
+  core-publication-proof:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.11.17'
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+        with:
+          version: '0.11.17'
+      - name: Install Core documentation search tool
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ripgrep
+      - name: Qualify real Core publication without deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash v1/tests/source/core_publication_qualification.sh
