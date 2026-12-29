@@ -14,6 +14,7 @@ import { planRedirects, renderRedirect, type PlannedRedirect } from './navigatio
 import type { MarkdownHeading, MarkdownReference } from './rendering/markdown.js';
 import { excludedByScope } from './configuration/scope.js';
 import { browserBundles, browserScript } from './browser/assets.js';
+import { verifiedResources, type VerifiedResource } from './verification/served-resources.js';
 
 export interface SitePlan {
   schema: 1;
@@ -235,7 +236,7 @@ export async function buildSite(project: string, output: string): Promise<void> 
 }
 
 /** Verify one source snapshot and return exactly its serving root and plan. */
-export async function verifiedSite(project: string, output: string): Promise<{ root: string; plan: SitePlan }> {
+export async function verifiedSite(project: string, output: string): Promise<{ root: string; plan: SitePlan; resource: (path: string) => VerifiedResource | undefined }> {
   const target = await destination(project, output);
   const artifacts = resolve(await realpath(project), 'artifacts');
   const attempt = await successfulBuild(artifacts, target);
@@ -244,12 +245,9 @@ export async function verifiedSite(project: string, output: string): Promise<{ r
   const expected = [...prepared.files.keys(), 'build.json'].sort();
   if (JSON.stringify(await inventory(target)) !== JSON.stringify(expected)) throw new Error('site is incomplete or contains unexpected files');
   if (await readFile(resolve(target, 'build.json'), 'utf8') !== prepared.receipt) throw new Error('site is incomplete, stale or modified');
-  for (const [path, content] of prepared.files) {
-    const expectedContent = typeof content === 'string' ? Buffer.from(content) : content;
-    if (!(await readFile(resolve(target, path))).equals(expectedContent)) throw new Error(`site is stale or modified: ${path}`);
-  }
+  const resources = await verifiedResources(target, prepared.files);
   if (await successfulBuild(artifacts, target) !== attempt) throw new Error('site is stale or its build changed during verification');
-  return { root: target, plan: prepared.plan };
+  return { root: target, plan: prepared.plan, resource: resources.get.bind(resources) };
 }
 
 /** Verify complete output against the current source, configuration and renderer. */
