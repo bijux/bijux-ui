@@ -9,7 +9,7 @@ const types: Record<string, string> = {
   '.webp': 'image/webp', '.mp4': 'video/mp4', '.vtt': 'text/vtt; charset=utf-8',
 };
 
-async function respond(request: IncomingMessage, response: ServerResponse, basePath: string, resourceFor: Awaited<ReturnType<typeof verifiedSite>>['resource']): Promise<void> {
+export async function respond(request: IncomingMessage, response: ServerResponse, basePath: string, resourceFor: Awaited<ReturnType<typeof verifiedSite>>['resource']): Promise<void> {
   try {
     if (request.method !== 'GET' && request.method !== 'HEAD') { response.writeHead(405, { Allow: 'GET, HEAD' }).end(); return; }
     const rawPath = (request.url ?? '').split('?')[0] ?? '';
