@@ -75,7 +75,7 @@ class RetainedSourceTests(unittest.TestCase):
     def test_git_transport_deny_blocks_network_before_contact(self):
         environment = {**os.environ, 'GIT_ALLOW_PROTOCOL': '', 'GIT_TERMINAL_PROMPT': '0'}
         probe = subprocess.run(['git', 'ls-remote', 'https://example.invalid/unavailable.git'],
-                               cwd=self.root, env=environment, capture_output=True, text=True, timeout=5)
+                               cwd=self.ui, env=environment, capture_output=True, text=True, timeout=5)
         self.assertNotEqual(probe.returncode, 0)
         self.assertIn("transport 'https' not allowed", probe.stderr)
 
