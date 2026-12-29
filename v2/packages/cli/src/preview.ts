@@ -2,7 +2,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { createHash } from 'node:crypto';
 import { lstat, readFile, realpath } from 'node:fs/promises';
 import { extname, isAbsolute, relative, resolve, sep } from 'node:path';
-import { checkSite, diagnosticPreview, planSite, siteSettings } from '@bijux/ui-core';
+import { diagnosticPreview, verifiedSite } from '@bijux/ui-core';
 
 const types: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8',
@@ -67,10 +67,8 @@ async function respond(request: IncomingMessage, response: ServerResponse, root:
 /** Serve a verified local build on loopback; this is not a production server. */
 export async function previewSite(project: string, site: string, port: number): Promise<{ server: Server; url: string }> {
   if (!Number.isSafeInteger(port) || port < 0 || port > 65535) throw new Error('preview port must be between 0 and 65535');
-  const plan = await planSite(project);
-  await checkSite(project, site);
-  const { basePath } = await siteSettings(project);
-  const root = await realpath(resolve(project, site));
+  const { root, plan } = await verifiedSite(project, site);
+  const basePath = plan.basePath;
   const expected = new Map(plan.outputs.map(({ path, sha256 }) => [path, sha256]));
   const server = createServer((request, response) => { void respond(request, response, root, basePath, expected); });
   await new Promise<void>((done, fail) => {

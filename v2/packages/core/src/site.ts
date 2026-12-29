@@ -234,8 +234,8 @@ export async function buildSite(project: string, output: string): Promise<void> 
   }
 }
 
-/** Verify complete output against the current source, configuration and renderer. */
-export async function checkSite(project: string, output: string): Promise<void> {
+/** Verify one source snapshot and return exactly its serving root and plan. */
+export async function verifiedSite(project: string, output: string): Promise<{ root: string; plan: SitePlan }> {
   const target = await destination(project, output);
   const artifacts = resolve(await realpath(project), 'artifacts');
   const attempt = await successfulBuild(artifacts, target);
@@ -249,4 +249,10 @@ export async function checkSite(project: string, output: string): Promise<void> 
     if (!(await readFile(resolve(target, path))).equals(expectedContent)) throw new Error(`site is stale or modified: ${path}`);
   }
   if (await successfulBuild(artifacts, target) !== attempt) throw new Error('site is stale or its build changed during verification');
+  return { root: target, plan: prepared.plan };
+}
+
+/** Verify complete output against the current source, configuration and renderer. */
+export async function checkSite(project: string, output: string): Promise<void> {
+  await verifiedSite(project, output);
 }
