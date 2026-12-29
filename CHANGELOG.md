@@ -2,6 +2,12 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#130](https://github.com/bijux/bijux-ui/pull/130) — curated Hub route qualification
+
+- Emit canonical sitemaps for admitted pages when a site URL is configured.
+- Verify the selected local Hub routes and exclusion from output, search and sitemaps.
+- Preserve links to omitted public material; production changes remain separate.
+
 ### [#129](https://github.com/bijux/bijux-ui/pull/129) — isolated interactive previews
 
 - Serve verified site snapshots and bounded media ranges.
