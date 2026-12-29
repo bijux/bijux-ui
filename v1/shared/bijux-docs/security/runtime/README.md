@@ -62,9 +62,11 @@ traversal, symlink parents, floating interpreter patches, another installer,
 unknown profiles and changed installed bytes fail closed.
 
 Use `tooling/security/publication_builder.py` with that actual interpreter to
-`capture`, `render`, `admit` and `verify`. Capture needs the independently fetched
-accepted `BIJUX_STD_ROOT`, the tracked `.github/standards/bijux-docs.sha` publication
-pointer, the actual tracked configuration, production site identity
+`capture`, `render`, `admit` and `verify`. Capture needs either the independently fetched accepted `BIJUX_STD_ROOT` and
+tracked `.github/standards/bijux-docs.sha` pointer, or an independently fetched
+`BIJUX_UI_ROOT`, matching `BIJUX_UI_REF` and tracked
+`.github/standards/bijux-ui.sha` pointer. The selected checkout must be within
+the consumer `artifacts/` directory. Capture also needs the tracked configuration, production site identity
 and reviewed build/verification command strings. Rendering independently reconstructs
 the producer and applies CSP. A consumer's own useful verifier runs before admission.
 After capture, `build` combines rendering and admission in one invocation. It keeps

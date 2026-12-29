@@ -2,6 +2,12 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#132](https://github.com/bijux/bijux-ui/pull/132) — UI-owned publication source identity
+
+- Bind publication checkpoints to a tracked UI source pin and exact fetched renderer tree.
+- Verify UI-sourced projection, routes and site receipts while retaining legacy Std selection.
+- Consumer deployment and full production admission qualification remain separate.
+
 ### [#131](https://github.com/bijux/bijux-ui/pull/131) — verified MkDocs source projection
 
 - Project MkDocs assets and configuration from an exact UI v1 GitHub commit.

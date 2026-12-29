@@ -8,8 +8,8 @@ The qualification targets in `makes/bijux-docs.mk` come from the same revision.
 Bijux UI v1 owns new maintenance of the MkDocs implementation. Existing Std
 snapshots and their pins remain supported while consumers adopt UI separately;
 a UI commit never changes the meaning of an existing Std pin. The current
-consumer admission guard still verifies Std sources. UI source verification
-and the local pilot do not change that guard or claim a production migration.
+consumers may select UI source for publication using an explicit UI pin.
+That option does not by itself migrate a consumer or deploy a site.
 The legacy projection instructions in the imported shell describe the existing
 Std-based consumer path until that path is migrated.
 The imported test tree still requires its documented locked tools and generated
@@ -48,8 +48,13 @@ GitHub before projecting. Public GitHub API access is required for source
 verification; `GH_TOKEN` may be supplied to increase the API rate limit. `BIJUX_STD_ROOT` provides the original Std Git objects needed to
 verify previously projected files; its origin must match their recorded origin.
 The UI projection does not replace or delete Std-owned Python Make profiles.
-Keep the original Std pin and deployable site for recovery. This source interface
-does not by itself migrate the publication admission guard or deploy a site.
+Keep the original Std pin and deployable site for recovery. To opt into the
+UI publication source, commit `.github/standards/bijux-ui.sha` containing the
+same full SHA and fetch the checkout under the consumer's `artifacts/`. The UI
+publication builder uses that pin with `BIJUX_UI_ROOT` and `BIJUX_UI_REF`; its
+existing capture, build, admission and verification commands remain separate
+from projection. A checkout, pin or successful projection alone does not deploy
+a site.
 
 ## Local Hub comparison
 

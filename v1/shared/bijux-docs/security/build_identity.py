@@ -19,6 +19,7 @@ sys.dont_write_bytecode = True
 
 SHA = re.compile(r"[0-9a-f]{40}")
 STANDARD_ORIGINS = {"https://github.com/bijux/bijux-std.git", "git@github.com:bijux/bijux-std.git"}
+UI_ORIGINS = {"https://github.com/bijux/bijux-ui.git", "git@github.com:bijux/bijux-ui.git"}
 
 
 class IdentityError(ValueError):
@@ -137,19 +138,21 @@ def tree_identity(root: Path) -> str:
     return json_digest({"files": files})
 
 
-def fetched_standard(root: Path, expected: str, *, fetch: bool) -> dict:
+def fetched_standard(root: Path, expected: str, *, fetch: bool, selector: str = "runtime") -> dict:
     clean_source(root, expected)
     origin = git(root, "remote", "get-url", "origin")
-    require(origin in STANDARD_ORIGINS, "Standard identity: official bijux-std GitHub origin required")
+    origins = UI_ORIGINS if selector == "ui" else STANDARD_ORIGINS
+    shared_path = "v1/shared/bijux-docs" if selector == "ui" else "shared/bijux-docs"
+    require(origin in origins, "Standard identity: selected official GitHub origin required")
     if fetch:
         git(root, "fetch", "--quiet", "--depth", "1", "origin", expected)
     require(git(root, "rev-parse", "FETCH_HEAD^{commit}") == expected,
             "Standard identity: exact fetched object differs or is missing")
     clean_source(root, expected)
-    tracked = set(git(root, "ls-files", "-z", "--", "shared/bijux-docs").split("\0")) - {""}
-    actual = {path.relative_to(root).as_posix() for path in (root / "shared/bijux-docs").rglob("*") if not path.is_dir()}
+    tracked = set(git(root, "ls-files", "-z", "--", shared_path).split("\0")) - {""}
+    actual = {path.relative_to(root).as_posix() for path in (root / shared_path).rglob("*") if not path.is_dir()}
     require(actual == tracked, "Standard identity: ignored or untracked shared inputs differ from the accepted Git tree")
-    return {"sha": expected, "origin": origin, "shared_tree_sha256": tree_identity(root / "shared/bijux-docs")}
+    return {"sha": expected, "origin": origin, "shared_tree_sha256": tree_identity(root / shared_path)}
 
 
 def catalogue_derivation(root: Path, recipe: str, expected=None):
@@ -166,11 +169,12 @@ def catalogue_derivation(root: Path, recipe: str, expected=None):
 
 
 STANDARD_PINS = {"runtime": ".github/standards/bijux-std.sha",
-                 "publication": ".github/standards/bijux-docs.sha"}
+                 "publication": ".github/standards/bijux-docs.sha",
+                 "ui": ".github/standards/bijux-ui.sha"}
 
 
 def standard_pin_path(selector: str) -> str:
-    require(isinstance(selector, str) and selector in STANDARD_PINS, "Standard identity: explicit runtime or publication pin selector required")
+    require(isinstance(selector, str) and selector in STANDARD_PINS, "Standard identity: explicit runtime, publication or UI pin selector required")
     return STANDARD_PINS[selector]
 
 
@@ -200,10 +204,16 @@ def source_checkpoint(root: Path, source_sha: str, standard_root: str,
     pin = pin_path.read_text().strip()
     require(bool(SHA.fullmatch(pin)), "Standard identity: tracked exact accepted pin required")
     standard = boundary.site_directory(root, standard_root)
-    authority = fetched_standard(standard, pin, fetch=True)
-    shared = root / ".bijux/shared/bijux-docs"
-    if not shared.is_dir():
-        shared = root / "shared/bijux-docs"
+    authority = (fetched_standard(standard, pin, fetch=True, selector="ui") if standard_pin == "ui"
+                 else fetched_standard(standard, pin, fetch=True))
+    if standard_pin == "ui":
+        shared = standard / "v1/shared/bijux-docs"
+        require(Path(__file__).resolve().parent.parent == shared.resolve(),
+                "UI identity: capture must run from the accepted UI renderer")
+    else:
+        shared = root / ".bijux/shared/bijux-docs"
+        if not shared.is_dir():
+            shared = root / "shared/bijux-docs"
     require(tree_identity(shared) == authority["shared_tree_sha256"],
             "Standard identity: consumed shared documentation differs from fetched accepted source")
     require(build_command.strip() and verify_command.strip(), "Publication identity: build and verifier commands required")
@@ -243,9 +253,16 @@ def verify_source(root: Path, checkpoint: dict) -> None:
     standard_root = boundary.site_directory(root, checkpoint["standard_root"])
     boundary.validate_url(checkpoint["site_url"])
     boundary.site_directory(root, checkpoint["site_dir"])
-    require(checkpoint["shared_root"] in {"shared/bijux-docs", ".bijux/shared/bijux-docs"},
+    selector = checkpoint.get("standard_pin", {}).get("selector", "runtime")
+    expected_shared = (standard_root / "v1/shared/bijux-docs").relative_to(root).as_posix() if selector == "ui" else None
+    require(checkpoint["shared_root"] == expected_shared if selector == "ui" else
+            checkpoint["shared_root"] in {"shared/bijux-docs", ".bijux/shared/bijux-docs"},
             "Standard identity: unexpected shared source location")
-    authority = fetched_standard(standard_root, checkpoint["standard"]["sha"], fetch=False)
+    if selector == "ui":
+        require(Path(__file__).resolve().parent.parent == (root / expected_shared).resolve(),
+                "UI identity: verification must run from the accepted UI renderer")
+    authority = (fetched_standard(standard_root, checkpoint["standard"]["sha"], fetch=False, selector="ui")
+                 if selector == "ui" else fetched_standard(standard_root, checkpoint["standard"]["sha"], fetch=False))
     require(authority == checkpoint["standard"], "Standard identity: fetched source changed")
     require(tree_identity(root / checkpoint["shared_root"]) == authority["shared_tree_sha256"],
             "Standard identity: consumed shared source changed")
