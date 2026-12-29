@@ -8,8 +8,18 @@ shared_root="$(cd "${script_dir}/../.." && pwd)"
 python_bin="${DOCS_PYTHON:-python3}"
 # shellcheck source=shared/bijux-docs/tooling/scripts/docs_source_authority.sh
 source "${script_dir}/docs_source_authority.sh"
+verify_selected_authority() {
+  if [[ -n "${BIJUX_UI_ROOT:-}" ]]; then
+    [[ "${shared_root}" == "$(cd "${BIJUX_UI_ROOT}/v1/shared/bijux-docs" && pwd)" ]] || {
+      echo 'ERROR: verifier must run from the selected UI renderer' >&2; return 1;
+    }
+    bash "${BIJUX_UI_ROOT}/v1/tooling/sync_docs.sh" --check
+  else
+    verify_docs_authority "${repo_root}" "${shared_root}"
+  fi
+}
 if [[ "${1:-}" == '--source-only' ]]; then
-  verify_docs_authority "${repo_root}" "${shared_root}"
+  verify_selected_authority
   exit 0
 fi
 [[ "$#" == '0' ]] || { echo 'ERROR: configure DOCS_SITE_DIR and SITE_URL; unexpected verifier arguments' >&2; exit 1; }
@@ -40,9 +50,11 @@ PY_FAILURE
   fi
 }
 trap record_failure EXIT
-verify_docs_authority "${repo_root}" "${shared_root}"
+verify_selected_authority
 phase='source_projection'
-"${python_bin}" "${script_dir}/project_bijux_docs.py" "${repo_root}" "${shared_root}" --check
+if [[ -z "${BIJUX_UI_ROOT:-}" ]]; then
+  "${python_bin}" "${script_dir}/project_bijux_docs.py" "${repo_root}" "${shared_root}" --check
+fi
 phase='artifact_routes_search'
 site_url="${DOCS_BUILD_SITE_URL:-${SITE_URL:-}}"
 if [[ -z "${site_url}" ]]; then
@@ -75,12 +87,12 @@ if [[ -n "${BIJUX_DOCS_READER_OWNER:-}${BIJUX_DOCS_INTERACTIVE_REPORT_OWNER:-}" 
 fi
 "${python_bin}" "${shared_root}/tooling/quality/validate_site_routes.py" "${args[@]}"
 phase='source_after'
-verify_docs_authority "${repo_root}" "${shared_root}"
+verify_selected_authority
 "${python_bin}" - "${repo_root}" "${report}" <<'PY_SOURCE'
 import json,os,subprocess,sys
 from pathlib import Path
 root=Path(sys.argv[1]);path=root/sys.argv[2];report=json.loads(path.read_text())
-source=os.environ.get('BIJUX_STD_ROOT')
+source=os.environ.get('BIJUX_UI_ROOT') or os.environ.get('BIJUX_STD_ROOT')
 candidate=os.environ.get('BIJUX_STD_LOCAL_VERIFY')=='1' or os.environ.get('BIJUX_STD_ALLOW_LOCAL_SOURCE')=='1'
 report['verification_only'] = report['verification_only'] or candidate or not bool(os.environ.get('DOCS_SOURCE_IDENTITY'))
 report['source_checks']={'before':True,'after':True,'mode':'local_candidate' if candidate else 'exact_fetched',

@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import json
+import os
 import hashlib
 import re
 import yaml
@@ -118,6 +119,15 @@ def validate_diagram_asset(repo_root: Path, baseline: dict) -> None:
 
 
 def shared_docs_root(repo_root: Path) -> Path:
+    ui = os.environ.get("BIJUX_UI_ROOT")
+    if ui:
+        source = Path(ui) / "v1/shared/bijux-docs"
+        require(source.resolve() == Path(__file__).resolve().parents[2],
+                "UI contract validator must run from the selected renderer")
+        pin = repo_root / ".github/standards/bijux-ui.sha"
+        require(pin.is_file() and pin.read_text().strip() == os.environ.get("BIJUX_UI_REF"),
+                "UI contract validator requires the selected source pin")
+        return source
     local_root = repo_root / "shared/bijux-docs"
     if local_root.is_dir():
         return local_root

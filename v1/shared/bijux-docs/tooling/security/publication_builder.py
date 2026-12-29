@@ -17,7 +17,12 @@ MANIFEST = EVIDENCE + "publication.json"
 def arguments(command: str, options: argparse.Namespace, source_sha: str) -> list[str]:
     security = SHARED / "security"
     if command == "capture":
-        standard = options.standard_root or os.environ.get("BIJUX_STD_ROOT")
+        ui_root = os.environ.get("BIJUX_UI_ROOT")
+        standard = options.standard_root or ui_root or os.environ.get("BIJUX_STD_ROOT")
+        if ui_root and standard and Path(standard).resolve() != Path(ui_root).resolve():
+            raise ValueError("UI publication requires its exact source checkout as standard root")
+        if ui_root and not os.environ.get("BIJUX_UI_REF"):
+            raise ValueError("UI publication requires BIJUX_UI_REF")
         if not standard:
             raise ValueError("Capture requires the independently fetched accepted BIJUX_STD_ROOT")
         selected = Path(standard)
@@ -27,9 +32,13 @@ def arguments(command: str, options: argparse.Namespace, source_sha: str) -> lis
             except ValueError as error:
                 raise ValueError("Accepted standard must belong to the consumer artifacts directory") from error
         result = [str(security / "build_identity.py"), "capture-source", "--source-sha", source_sha,
-                  "--standard-root", standard, "--standard-pin", "publication", "--config", options.config, "--site-dir", options.site_dir,
+                  "--standard-root", standard, "--standard-pin", "ui" if ui_root else "publication", "--config", options.config, "--site-dir", options.site_dir,
                   "--site-url", options.site_url, "--build-command", options.build_command,
                   "--verify-command", options.verify_command, "--output", SOURCE]
+        if ui_root:
+            selected_pin = Path.cwd() / ".github/standards/bijux-ui.sha"
+            if not selected_pin.is_file() or selected_pin.read_text().strip() != os.environ["BIJUX_UI_REF"]:
+                raise ValueError("UI publication pin differs from BIJUX_UI_REF")
         if options.source_recipe:
             result.extend(["--source-recipe", options.source_recipe])
         return result
