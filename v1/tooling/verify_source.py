@@ -6,18 +6,31 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
-import subprocess
+import urllib.error
+import urllib.request
 
 REPOSITORY = 'bijux/bijux-ui'
 PREFIX = 'v1/shared/bijux-docs/'
 
 
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    """Never forward an optional GitHub token to another endpoint."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
 def github(path: str) -> dict:
-    result = subprocess.run(['gh', 'api', '--hostname', 'github.com', path],
-                            capture_output=True, text=True, check=True)
-    value = json.loads(result.stdout)
+    headers = {'Accept': 'application/vnd.github+json', 'User-Agent': 'bijux-ui-source-verifier'}
+    token = os.environ.get('GH_TOKEN')
+    if token:
+        headers['Authorization'] = 'Bearer ' + token
+    request = urllib.request.Request('https://api.github.com/' + path, headers=headers)
+    with urllib.request.build_opener(NoRedirect).open(request, timeout=30) as response:
+        value = json.load(response)
     if not isinstance(value, dict):
         raise ValueError('GitHub returned an invalid source response')
     return value
@@ -98,7 +111,7 @@ def main() -> None:
     args = parser.parse_args()
     try:
         print(json.dumps(verify(args.source, args.commit, args.pull), sort_keys=True))
-    except (ValueError, OSError, subprocess.CalledProcessError, json.JSONDecodeError) as error:
+    except (ValueError, OSError, urllib.error.URLError, json.JSONDecodeError) as error:
         parser.exit(1, f'ERROR: {error}\n')
 
 

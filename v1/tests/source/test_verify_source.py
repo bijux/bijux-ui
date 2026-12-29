@@ -1,6 +1,9 @@
 """Exercise GitHub source identity without treating a PR as an accepted release."""
 
 import hashlib
+import io
+import json
+import os
 import importlib.util
 from pathlib import Path
 import tempfile
@@ -30,6 +33,28 @@ class SourceVerificationTests(unittest.TestCase):
         self.commit = 'a' * 40
         self.pull = {'state': 'open', 'head': {'sha': self.commit,
                     'repo': {'full_name': MODULE.REPOSITORY}}}
+
+    def test_public_github_lookup_needs_no_cli_or_token(self):
+        class Response(io.BytesIO):
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                self.close()
+
+        class Opener:
+            def open(self, request, timeout):
+                self.assertion(request, timeout)
+                return Response(json.dumps({'sha': 'accepted'}).encode())
+
+        opener = Opener()
+        def check_request(request, timeout):
+            self.assertEqual(request.full_url, 'https://api.github.com/repos/bijux/bijux-ui')
+            self.assertIsNone(request.get_header('Authorization'))
+            self.assertEqual(timeout, 30)
+        opener.assertion = check_request
+        with patch.dict(os.environ, {}, clear=True), patch.object(MODULE.urllib.request, 'build_opener', return_value=opener):
+            self.assertEqual(MODULE.github('repos/bijux/bijux-ui'), {'sha': 'accepted'})
 
     def test_candidate_is_bound_to_open_pull_head_and_tree(self):
         with patch.object(MODULE, 'github', side_effect=[self.pull, self.tree, self.pull]):
