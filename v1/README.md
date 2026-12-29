@@ -69,8 +69,9 @@ when it is still needed to verify a prior Std-owned projection.
 Offline verification binds every renderer file to the pinned Git commit and
 checks ancestry against the retained local main-history reference. That reference
 and the initial source materialization must already be trusted; offline mode does
-not establish the current live GitHub main state. Publication capture continues
-to require its normal online source fetch and separate admission checks.
+not establish the current live GitHub main state. Publication capture and full site admission continue
+to require online source verification and their separate checks; they refuse
+`BIJUX_UI_OFFLINE=1`.
 
 ## Real consumer publication qualification
 

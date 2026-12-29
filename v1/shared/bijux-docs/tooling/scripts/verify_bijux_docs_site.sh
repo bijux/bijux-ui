@@ -23,6 +23,10 @@ if [[ "${1:-}" == '--source-only' ]]; then
   exit 0
 fi
 [[ "$#" == '0' ]] || { echo 'ERROR: configure DOCS_SITE_DIR and SITE_URL; unexpected verifier arguments' >&2; exit 1; }
+if [[ -n "${BIJUX_UI_ROOT:-}" && "${BIJUX_UI_OFFLINE:-0}" == '1' ]]; then
+  echo 'ERROR: UI publication verification requires online source authority' >&2
+  exit 1
+fi
 [[ -n "${DOCS_SITE_DIR:-}" ]] || { echo 'ERROR: DOCS_SITE_DIR must select one exact production artifact; no discovery fallback' >&2; exit 1; }
 report="${BIJUX_DOCS_SITE_REPORT:-artifacts/website-security/site-verification.json}"
 "${python_bin}" - "${repo_root}" "${DOCS_SITE_DIR}" "${report}" <<'PY_START'
