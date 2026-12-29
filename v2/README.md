@@ -138,7 +138,8 @@ The command verifies the built site first and emits the derived response hash.
 It runs a separate loopback origin containing only the captured bundle, adds an
 opaque `allow-scripts` sandbox to the frame, blocks external connections with
 its content policy, and marks both origins `noindex, nofollow`. Scripts in the
-bundle still execute inside that sandbox: only admit content whose source and
-behavior are appropriate for the operator. The parent response is a derived
+bundle still execute inside that sandbox. The local asset origin permits
+cross-origin reads so the opaque sandbox can load its files; admit only
+public-safe content whose source and behavior are appropriate for the operator. The parent response is a derived
 local preview, not the byte-identical publishable site or a production hosting
 security boundary. Closing the parent server also closes the bundle origin.

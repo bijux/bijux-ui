@@ -23,7 +23,7 @@ async function fixture(): Promise<{ project: string; root: string; manifest: str
 test('isolated preview binds a verified page to an opaque sandbox and exact admitted bytes', async (context) => {
   const f = await fixture();
   const preview = await previewIsolatedSite(f.project, 'artifacts/site', f.root, f.manifest, f.sha, 'index.html', 'isolated-map', '/map.html', 0, 'Nordic & Evidence');
-  context.after(() => new Promise<void>((done,fail) => preview.server.close((error) => error ? fail(error) : done())));
+  context.after(() => { if (preview.server.listening) preview.server.close(); });
   const parent = await fetch(preview.url); const html = await parent.text();
   assert.equal(parent.status, 200); assert.match(html, /title="Nordic &amp; Evidence"/); assert.match(html, /sandbox="allow-scripts"/); assert.ok(!html.includes('allow-same-origin'));
   assert.match(parent.headers.get('content-security-policy') ?? '', /frame-src http:\/\/127\.0\.0\.1:/);
@@ -35,6 +35,10 @@ test('isolated preview binds a verified page to an opaque sandbox and exact admi
   assert.equal((await fetch(preview.assetOrigin + '/unknown.js')).status, 404);
   await writeFile(resolve(f.project, 'artifacts/site/index.html'), 'tampered');
   assert.equal((await fetch(preview.url)).status, 404);
+  const closed = new Promise<void>((done) => preview.assets.once('close', done));
+  await new Promise<void>((done, fail) => preview.server.close((error) => error ? fail(error) : done()));
+  await closed;
+  await assert.rejects(fetch(preview.assetOrigin + '/map.html'));
 });
 
 test('isolated preview refuses stale manifests, altered assets, missing entries and missing markers', async () => {
@@ -43,7 +47,8 @@ test('isolated preview refuses stale manifests, altered assets, missing entries 
   await assert.rejects(start('0'.repeat(64)), /manifest differs/);
   await assert.rejects(start(f.sha, 'absent'), /exactly one/);
   await assert.rejects(start(f.sha, 'isolated-map', '/missing.html'), /not in the admitted/);
-  await writeFile(resolve(f.root, 'map.html'), 'modified');
+  const original = await readFile(resolve(f.root, 'map.html'));
+  await writeFile(resolve(f.root, 'map.html'), Buffer.alloc(original.length, 120));
   await assert.rejects(start(f.sha), /differs/);
   assert.ok((await readFile(f.manifest)).length > 0);
 });
