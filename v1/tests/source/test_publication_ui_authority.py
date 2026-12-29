@@ -83,6 +83,30 @@ class UiCheckpointTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'official GitHub origin'):
             self.identity.verify_source(self.root, record)
 
+    def test_legacy_std_checkpoint_still_roundtrips(self):
+        std = self.root / 'artifacts/std'
+        init(std)
+        standard_doc = std / 'shared/bijux-docs/config.json'
+        standard_doc.parent.mkdir(parents=True)
+        standard_doc.write_text('{"legacy": true}\n')
+        git(std, 'add', 'shared')
+        git(std, 'commit', '-qm', 'test(mkdocs): record legacy renderer')
+        git(std, 'remote', 'add', 'origin', 'https://github.com/bijux/bijux-std.git')
+        std_sha = git(std, 'rev-parse', 'HEAD')
+        consumed = self.root / '.bijux/shared/bijux-docs/config.json'
+        consumed.parent.mkdir(parents=True)
+        consumed.write_bytes(standard_doc.read_bytes())
+        pin = self.root / '.github/standards/bijux-docs.sha'
+        pin.write_text(std_sha + '\n')
+        git(self.root, 'add', '.bijux/shared/bijux-docs/config.json', '.github/standards/bijux-docs.sha')
+        git(self.root, 'commit', '-qm', 'test(mkdocs): select legacy renderer')
+        source_sha = git(self.root, 'rev-parse', 'HEAD')
+        record = self.identity.source_checkpoint(self.root, source_sha, 'artifacts/std',
+            'https://bijux.io/example/', 'artifacts/site', 'build', 'verify', standard_pin='publication')
+        self.assertEqual(record['standard']['sha'], std_sha)
+        self.assertEqual(record['shared_root'], '.bijux/shared/bijux-docs')
+        self.identity.verify_source(self.root, record)
+
     def test_capture_builder_selects_ui_pin_and_refuses_another_root(self):
         spec = importlib.util.spec_from_file_location('fixture_publication_builder',
             self.ui / 'v1/shared/bijux-docs/tooling/security/publication_builder.py')
