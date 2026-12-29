@@ -67,6 +67,13 @@ class RetainedSourceTests(unittest.TestCase):
         with self.assertRaises(subprocess.CalledProcessError):
             VERIFIER.verify_retained(self.source, self.ui, self.sha)
 
+    def test_grafted_history_cannot_supply_retained_main(self):
+        grafts = self.ui / '.git/info/grafts'
+        grafts.parent.mkdir(parents=True, exist_ok=True)
+        grafts.write_text(self.sha + '\n')
+        with self.assertRaisesRegex(ValueError, 'cannot use Git grafts'):
+            VERIFIER.verify_retained(self.source, self.ui, self.sha)
+
     def test_committed_consumer_can_project_and_recheck_with_network_disabled(self):
         consumer = self.root / 'consumer'
         initialize(consumer)
@@ -101,6 +108,11 @@ class RetainedSourceTests(unittest.TestCase):
         refused = subprocess.run([*command, '--check'], cwd=consumer, env=env, capture_output=True, text=True)
         self.assertNotEqual(refused.returncode, 0)
         self.assertIn('committed consumer pin', refused.stderr)
+        git(consumer, 'add', '.github/standards/bijux-ui.sha')
+        pin.write_text(self.sha + '\n')
+        staged = subprocess.run([*command, '--check'], cwd=consumer, env=env, capture_output=True, text=True)
+        self.assertNotEqual(staged.returncode, 0)
+        self.assertIn('staged or unstaged changes', staged.stderr)
 
 
 if __name__ == '__main__':
