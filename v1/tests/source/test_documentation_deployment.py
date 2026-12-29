@@ -19,6 +19,8 @@ class DocumentationDeploymentTests(unittest.TestCase):
             text=True,
         )
         cls.workflow = json.loads(data)
+        # Psych follows YAML 1.1 and reads the GitHub Actions 'on' key as true.
+        cls.workflow['on'] = cls.workflow.pop('true')
 
     def step(self, job, name):
         return next(step for step in self.workflow['jobs'][job]['steps'] if step['name'] == name)
