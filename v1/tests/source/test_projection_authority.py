@@ -72,6 +72,8 @@ class ProjectionAuthorityTests(unittest.TestCase):
         metadata.parent.mkdir(parents=True)
         metadata.write_text(json.dumps({'schema': 1, 'source': {'mode': 'accepted-github',
             'sha': self.old_sha, 'origin': PROJECT.STD_ORIGINS[0]}, 'files': files}))
+        # The same GitHub repository can be fetched using either official transport.
+        subprocess.run(['git', '-C', str(self.std), 'remote', 'set-url', 'origin', PROJECT.STD_ORIGINS[1]], check=True)
         with patch.dict(os.environ, self.env):
             _, desired, retired = PROJECT.ownership_plan(self.consumer, self.ui_doc.parents[1],
                                                            [(self.ui_doc, asset)], self.context)

@@ -102,7 +102,8 @@ def published_bytes(context: dict, sha: str, source: str, origin: str | None = N
     if selected_origin not in (*STD_ORIGINS, *UI_ORIGINS) or not root:
         raise RuntimeError('Prior projection authority is unavailable')
     actual_origin = subprocess.run(['git', '-C', root, 'remote', 'get-url', 'origin'], capture_output=True, text=True)
-    if actual_origin.returncode or actual_origin.stdout.strip() != selected_origin:
+    equivalent_origins = UI_ORIGINS if selected_origin in UI_ORIGINS else STD_ORIGINS
+    if actual_origin.returncode or actual_origin.stdout.strip() not in equivalent_origins:
         raise RuntimeError('Projection authority origin differs from verified GitHub source; fetch refused')
     prefix = 'v1/shared/' if selected_origin in UI_ORIGINS else 'shared/'
     if selected_origin in UI_ORIGINS and not source.startswith('bijux-docs/'):
