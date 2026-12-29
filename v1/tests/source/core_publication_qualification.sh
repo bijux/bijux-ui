@@ -36,7 +36,8 @@ bash "${BIJUX_UI_ROOT}/v1/tooling/sync_docs.sh"
 bash "${BIJUX_UI_ROOT}/v1/tooling/sync_docs.sh" --check
 git add .bijux/docs-projection.json
 git commit -qm 'test(docs): project accepted ui source'
-export GITHUB_SHA="$(git rev-parse HEAD)"
+GITHUB_SHA="$(git rev-parse HEAD)"
+export GITHUB_SHA
 shared="${BIJUX_UI_ROOT}/v1/shared/bijux-docs"
 python -B "${shared}/tooling/security/install_publication_renderer.py" --recipe history --python "$(command -v python)"
 renderer="${core}/artifacts/docs/publication/python/bin/python"
