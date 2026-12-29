@@ -156,9 +156,11 @@ def build(python, directory, *, observation=False):
     output.mkdir(parents=True)
     (output/'cache').mkdir()
     (output/'scratch').mkdir()
-    environment = {key: value for key, value in os.environ.items() if key not in {'PYTHONPATH', 'PYTHONHOME'}}
+    environment = {key: value for key, value in os.environ.items()
+                   if key not in {'PYTHONPATH', 'PYTHONHOME'} and not key.startswith(('UV_', 'PIP_'))}
     environment.update(SOURCE_DATE_EPOCH=str(document['source_date_epoch']), PYTHONNOUSERSITE='1',
-        PYTHONDONTWRITEBYTECODE='1', UV_CACHE_DIR=str(output/'cache'), TMPDIR=str(output/'scratch'))
+        PYTHONDONTWRITEBYTECODE='1', UV_NO_CONFIG='1', UV_PYTHON_DOWNLOADS='never',
+        UV_CACHE_DIR=str(output/'cache'), TMPDIR=str(output/'scratch'))
     subprocess.run([python, '-I', '-m', 'venv', '--without-pip', str(output/'builder')], check=True, env=environment)
     executable = output/'builder/bin/python'
     uv = shutil.which('uv')

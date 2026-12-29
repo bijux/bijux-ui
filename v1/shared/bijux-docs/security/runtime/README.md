@@ -5,7 +5,11 @@ application, scientific or developer environment. Normal local builds retain the
 owned toolchains. The publication installer selects a finite source-owned recipe,
 installs exact hashed wheels without pip or ambient packages, checks dependency
 closure and requires the actual renderer to match `renderer-producer-admission.json`.
-Installing dependencies never generates a profile or approves publication.
+Installing dependencies never generates a profile or approves publication. The
+installer and source-wheel builder ignore consumer uv configuration and ambient
+`UV_` and `PIP_` settings; they set their own cache and disable Python downloads.
+The selected source lock, wheel hashes and physical renderer admission remain
+required.
 
 The reviewed base runtime is CPython 3.11.17 on Linux x86_64 with the official
 Actions Ubuntu 24.04 interpreter build. Its executable and complete physical
