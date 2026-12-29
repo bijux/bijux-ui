@@ -54,7 +54,11 @@ references. These are represented controls, not a full accessibility,
 scientific-validation, offline-basemap, help, or popup assessment. At a 390×844 mobile viewport the embedded map loaded,
 but the country-filter summary could not be brought into the viewport for a
 normal click. The authored page advises opening the atlas in its own tab on a
-phone; mobile embedded-map controls are not qualified.
+phone. The preview supplies a `noopener noreferrer` link to the same isolated
+content; in a 390×844 Chromium window that tab loaded the map and all four
+country filters, and the hide/show controls worked. Its opener was null and
+local storage was unavailable under the response sandbox. Mobile controls
+inside the embedded frame remain unqualified.
 
 The v1 root comparison used the earlier signed inspection image
 `sha256:a977c99a79191b6f1d4bfe1c92bbbaaae4031f572d9282ae6a26fffa2f7ad7cc`.

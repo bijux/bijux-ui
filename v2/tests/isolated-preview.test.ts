@@ -25,11 +25,12 @@ test('isolated preview binds a verified page to an opaque sandbox and exact admi
   const preview = await previewIsolatedSite(f.project, 'artifacts/site', f.root, f.manifest, f.sha, 'index.html', 'isolated-map', '/map.html', 0, 'Nordic & Evidence');
   context.after(() => { if (preview.server.listening) preview.server.close(); });
   const parent = await fetch(preview.url); const html = await parent.text();
-  assert.equal(parent.status, 200); assert.match(html, /title="Nordic &amp; Evidence"/); assert.match(html, /sandbox="allow-scripts"/); assert.ok(!html.includes('allow-same-origin'));
+  assert.equal(parent.status, 200); assert.match(html, /title="Nordic &amp; Evidence"/); assert.match(html, /sandbox="allow-scripts"/); assert.ok(!html.includes('allow-same-origin')); assert.match(html, /target="_blank" rel="noopener noreferrer"/);
   assert.match(parent.headers.get('content-security-policy') ?? '', /frame-src http:\/\/127\.0\.0\.1:/);
   assert.equal(parent.headers.get('x-robots-tag'), 'noindex, nofollow');
   const frame = await fetch(preview.assetOrigin + '/map.html');
   assert.equal(frame.status, 200); assert.equal(frame.headers.get('access-control-allow-origin'), '*');
+  assert.match(frame.headers.get('content-security-policy') ?? '', /sandbox allow-scripts/);
   assert.match(frame.headers.get('content-security-policy') ?? '', /connect-src 'self'/);
   assert.equal(await frame.text(), '<!doctype html><title>Map</title><script>window.probe=1</script>');
   assert.equal((await fetch(preview.assetOrigin + '/unknown.js')).status, 404);
