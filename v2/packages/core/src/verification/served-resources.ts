@@ -84,7 +84,8 @@ export async function verifiedResources(root: string, files: Map<string, string 
     const handle = await open(file, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
     try {
       const before = await handle.stat({ bigint: true });
-      if (!before.isFile() || before.nlink !== 1n || before.size !== BigInt(expected.length)) throw new Error('verified resource is not ordinary output');
+      if (!before.isFile() || before.nlink !== 1n) throw new Error('verified resource is not ordinary output');
+      if (before.size !== BigInt(expected.length)) throw new Error(`site is stale or modified: ${name}`);
       const fingerprint = identity(before);
       const bytes = await readBytes(handle, 0, expected.length + 1);
       if (!bytes.equals(expected)) throw new Error(`site is stale or modified: ${name}`);
