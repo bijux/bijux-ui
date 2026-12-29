@@ -2,6 +2,7 @@
 import { readFile } from 'node:fs/promises';
 import { analyzeLegacyConfiguration, buildSite, checkSite, inspectProject, planSite, renderMarkdown } from '@bijux/ui-core';
 import { previewDiagnostic, previewSite } from './preview.js';
+import { previewIsolatedSite } from './isolated-preview.js';
 
 async function main(args: string[]): Promise<void> {
   if (args.length === 1 && args[0] === '--version') {
@@ -37,6 +38,18 @@ async function main(args: string[]): Promise<void> {
   }
   if (args.length === 3 && args[0] === 'plan' && args[1] === '--project' && args[2]) {
     process.stdout.write(`${JSON.stringify(await planSite(args[2]), null, 2)}\n`);
+    return;
+  }
+  if ((args.length === 20 || args.length === 22) && args[0] === 'preview' && args[1] === '--isolated'
+      && args[2] === '--project' && args[3] && args[4] === '--site' && args[5]
+      && args[6] === '--bundle-root' && args[7] && args[8] === '--manifest' && args[9]
+      && args[10] === '--manifest-sha256' && args[11] && args[12] === '--target' && args[13]
+      && args[14] === '--marker' && args[15] && args[16] === '--entry' && args[17]
+      && args[18] === '--frame-title' && args[19]
+      && (args.length === 20 || (args[20] === '--port' && /^\d+$/.test(args[21] ?? '')))) {
+    const result = await previewIsolatedSite(args[3], args[5], args[7], args[9], args[11], args[13], args[15], args[17], args.length === 22 ? Number(args[21]) : 0, args[19]);
+    process.stdout.write(`Isolated preview ${result.url}\n`);
+    process.stderr.write(`Local isolated origin ${result.assetOrigin}; derived response sha256 ${result.responseSha256}\n`);
     return;
   }
   if ((args.length === 5 || args.length === 7) && args[0] === 'preview' && args[1] === '--project' && args[2]

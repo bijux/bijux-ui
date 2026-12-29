@@ -2,6 +2,12 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#129](https://github.com/bijux/bijux-ui/pull/129) — isolated interactive previews
+
+- Serve verified site snapshots and bounded media ranges.
+- Preview pinned public-safe interactive bundles in a separate sandboxed origin.
+- Record the selected Hub route comparison and local recovery limits.
+
 ### [#128](https://github.com/bijux/bijux-ui/pull/128) — real Core MkDocs input compatibility
 
 - Preserve bounded in-repository file and directory links in isolated builds and bind their targets in the input receipt.

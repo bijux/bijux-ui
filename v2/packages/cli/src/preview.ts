@@ -1,8 +1,6 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
-import { createHash } from 'node:crypto';
-import { lstat, readFile, realpath } from 'node:fs/promises';
-import { extname, isAbsolute, relative, resolve, sep } from 'node:path';
-import { checkSite, diagnosticPreview, planSite, siteSettings } from '@bijux/ui-core';
+import { extname } from 'node:path';
+import { diagnosticPreview, verifiedSite } from '@bijux/ui-core';
 
 const types: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8',
@@ -11,7 +9,7 @@ const types: Record<string, string> = {
   '.webp': 'image/webp', '.mp4': 'video/mp4', '.vtt': 'text/vtt; charset=utf-8',
 };
 
-async function respond(request: IncomingMessage, response: ServerResponse, root: string, basePath: string, expected: Map<string, string>): Promise<void> {
+export async function respond(request: IncomingMessage, response: ServerResponse, basePath: string, resourceFor: Awaited<ReturnType<typeof verifiedSite>>['resource']): Promise<void> {
   try {
     if (request.method !== 'GET' && request.method !== 'HEAD') { response.writeHead(405, { Allow: 'GET, HEAD' }).end(); return; }
     const rawPath = (request.url ?? '').split('?')[0] ?? '';
@@ -21,44 +19,35 @@ async function respond(request: IncomingMessage, response: ServerResponse, root:
     if (parts.some((part) => part === '.' || part === '..' || part.startsWith('.'))) throw new Error('invalid path');
     if (!parts[parts.length - 1]) parts[parts.length - 1] = 'index.html';
     if (parts.some((part) => !part)) throw new Error('invalid path');
-    const digest = expected.get(parts.join('/'));
-    if (!digest) throw new Error('file is not part of the verified site');
-    let current = root;
-    for (const part of parts) {
-      current = resolve(current, part);
-      const pathFromRoot = relative(root, current);
-      if (!pathFromRoot || isAbsolute(pathFromRoot) || pathFromRoot === '..' || pathFromRoot.startsWith(`..${sep}`)) throw new Error('invalid path');
-      if ((await lstat(current)).isSymbolicLink()) throw new Error('symlink is not served');
-    }
-    const info = await lstat(current);
-    if (!info.isFile() || info.size > 52_428_800 || await realpath(current) !== current) throw new Error('unsupported file');
-    const content = await readFile(current);
-    if (createHash('sha256').update(content).digest('hex') !== digest) throw new Error('site file changed after verification');
+    const resource = resourceFor(parts.join('/'));
+    if (!resource) throw new Error('file is not part of the verified site');
+    await resource.inspect();
+    const size = resource.size;
     const headers: Record<string, string> = {
-      'Content-Type': types[extname(current).toLowerCase()] ?? 'application/octet-stream',
+      'Content-Type': types[extname(parts.join('/')).toLowerCase()] ?? 'application/octet-stream',
       'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store', 'Accept-Ranges': 'bytes',
     };
     let start = 0;
-    let end = content.length - 1;
+    let end = size - 1;
     let status = 200;
     if (request.headers.range) {
       const match = /^bytes=(\d*)-(\d*)$/.exec(request.headers.range);
-      if (!match || (!match[1] && !match[2]) || content.length === 0) { response.writeHead(416, { 'Content-Range': `bytes */${content.length}` }).end(); return; }
+      if (!match || (!match[1] && !match[2]) || size === 0) { response.writeHead(416, { 'Content-Range': `bytes */${size}` }).end(); return; }
       if (!match[1]) {
         const suffix = Number(match[2]);
-        if (!Number.isSafeInteger(suffix) || suffix <= 0) { response.writeHead(416, { 'Content-Range': `bytes */${content.length}` }).end(); return; }
-        start = Math.max(0, content.length - suffix);
+        if (!Number.isSafeInteger(suffix) || suffix <= 0) { response.writeHead(416, { 'Content-Range': `bytes */${size}` }).end(); return; }
+        start = Math.max(0, size - suffix);
       } else {
         start = Number(match[1]);
         end = match[2] ? Math.min(Number(match[2]), end) : end;
       }
-      if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start > end || start >= content.length) { response.writeHead(416, { 'Content-Range': `bytes */${content.length}` }).end(); return; }
+      if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start > end || start >= size) { response.writeHead(416, { 'Content-Range': `bytes */${size}` }).end(); return; }
       status = 206;
-      headers['Content-Range'] = `bytes ${start}-${end}/${content.length}`;
+      headers['Content-Range'] = `bytes ${start}-${end}/${size}`;
     }
-    const body = content.subarray(start, end + 1);
-    headers['Content-Length'] = String(body.length);
-    response.writeHead(status, headers).end(request.method === 'HEAD' ? undefined : body);
+    headers['Content-Length'] = String(end - start + 1);
+    const body = request.method === 'HEAD' ? undefined : await resource.read(start, end);
+    response.writeHead(status, headers).end(body);
   } catch {
     response.writeHead(404, { 'Cache-Control': 'no-store' }).end();
   }
@@ -67,12 +56,9 @@ async function respond(request: IncomingMessage, response: ServerResponse, root:
 /** Serve a verified local build on loopback; this is not a production server. */
 export async function previewSite(project: string, site: string, port: number): Promise<{ server: Server; url: string }> {
   if (!Number.isSafeInteger(port) || port < 0 || port > 65535) throw new Error('preview port must be between 0 and 65535');
-  const plan = await planSite(project);
-  await checkSite(project, site);
-  const { basePath } = await siteSettings(project);
-  const root = await realpath(resolve(project, site));
-  const expected = new Map(plan.outputs.map(({ path, sha256 }) => [path, sha256]));
-  const server = createServer((request, response) => { void respond(request, response, root, basePath, expected); });
+  const verified = await verifiedSite(project, site);
+  const basePath = verified.plan.basePath;
+  const server = createServer((request, response) => { void respond(request, response, basePath, verified.resource); });
   await new Promise<void>((done, fail) => {
     server.once('error', fail);
     server.listen(port, '127.0.0.1', () => { server.off('error', fail); done(); });

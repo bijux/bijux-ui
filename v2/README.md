@@ -115,3 +115,32 @@ after candidate-tag inspection, immediately before creating a tag. Existing
 conflicting tags are never overwritten. Read-only evidence collection and an
 eligible promotion are separate outcomes; this interface grants no production
 deployment, visibility change or cross-renderer selection.
+
+## Isolated local interactive preview
+
+A verified site can opt into a local-only preview of an independently captured
+interactive bundle. The site build must contain exactly one explicit empty
+`<div id="MARKER"></div>` in the named HTML output. The separate bundle
+manifest lists regular files under `docs/` with exact SHA-256 and byte counts;
+the caller supplies the manifest's own SHA-256 and the bundle's physical root.
+The preview refuses aliases, missing or altered assets, duplicate paths, more
+than 512 files, or more than 128 MiB of bundle contents.
+
+```sh
+node packages/cli/dist/index.js preview --isolated \
+  --project PROJECT --site artifacts/site \
+  --bundle-root BUNDLE --manifest MANIFEST --manifest-sha256 MANIFEST_SHA256 \
+  --target OUTPUT_PAGE.html --marker MARKER --entry /BUNDLE_ENTRY.html \
+  --frame-title 'Interactive content'
+```
+
+The command verifies the built site first and emits the derived response hash.
+It runs a separate loopback origin containing only the captured bundle, adds an
+opaque `allow-scripts` sandbox to the frame and bundle responses, offers a
+`noopener noreferrer` link to open the content in a new tab, blocks external connections with
+its content policy, and marks both origins `noindex, nofollow`. Scripts in the
+bundle still execute inside that sandbox. The local asset origin permits
+cross-origin reads so the opaque sandbox can load its files; admit only
+public-safe content whose source and behavior are appropriate for the operator. The parent response is a derived
+local preview, not the byte-identical publishable site or a production hosting
+security boundary. Closing the parent server also closes the bundle origin.
