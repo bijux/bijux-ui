@@ -45,7 +45,10 @@ preview intentionally had no canonical tags; all preview responses used
 `noindex, nofollow`.
 
 At both bases, search for `Nordic` returned 13 links, a result was opened and
-Back/Forward returned to it, and the map showed four country filters, five
+Back/Forward returned to it. On a 390×844 viewport the first keyboard stop
+was the skip link, which focused the main content; a heading fragment survived
+direct navigation and reload. An omitted `/platform/` route returned 404,
+while its public destination remained linked. The map showed four country filters, five
 markers and nine vector paths. The country hide/show controls worked. The
 sandboxed map could not access the parent document. There were no failed local
 requests or unhandled page errors; external requests were blocked. For each
