@@ -2,6 +2,12 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#133](https://github.com/bijux/bijux-ui/pull/133) — isolated publication installer
+
+- Isolate frozen renderer and source-wheel installs from consumer uv and pip configuration.
+- Exercise the hash-locked installer and physical admission on the supported Linux runtime.
+- Historical Std installer and consumer adoption remain separate.
+
 ### [#132](https://github.com/bijux/bijux-ui/pull/132) — UI-owned publication source identity
 
 - Bind publication checkpoints to a tracked UI source pin and exact fetched renderer tree.
