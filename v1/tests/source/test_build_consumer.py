@@ -169,6 +169,18 @@ class ConsumerBuildTests(unittest.TestCase):
         MODULE.install_templates(custom, target)
         self.assertEqual((target / 'partials/site-head.html').read_text(), '<meta name="consumer">')
 
+    def test_dormant_analytics_template_is_ignored_but_configured_integration_is_refused(self):
+        custom = self.source / 'overrides'
+        (custom / 'partials/integrations/analytics').mkdir(parents=True)
+        template = custom / 'partials/integrations/analytics/plausible.html'
+        template.write_text('<script src="https://example.invalid/analytics.js"></script>')
+        target = self.root / 'bundled-overrides'
+        target.mkdir()
+        MODULE.install_templates(custom, target)
+        self.assertEqual(MODULE.inventory(target), {})
+        with self.assertRaisesRegex(ValueError, 'bundled'):
+            MODULE.install_templates(custom, target, analytics_configured=True)
+
     def test_git_history_is_copied_without_mutating_input_and_detects_changes(self):
         def git(*args):
             return subprocess.run(['git', '-C', str(self.source), *args], check=True,

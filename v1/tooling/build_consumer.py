@@ -121,11 +121,13 @@ def install(source: Path, destination: Path) -> None:
     shutil.copyfile(source, destination)
 
 
-def install_templates(custom: Path, overrides: Path) -> None:
+def install_templates(custom: Path, overrides: Path, *, analytics_configured: bool = False) -> None:
     """Allow the authored extension and existing copies of the bundled shell."""
     for name in inventory(custom):
         if name == 'partials/site-head.html':
             install(custom / name, overrides / name)
+            continue
+        if name == 'partials/integrations/analytics/plausible.html' and not analytics_configured:
             continue
         bundled = overrides / name
         if (bundled.is_symlink() or not bundled.is_file()
@@ -218,7 +220,7 @@ def build(source: Path, output: Path, scratch: Path, config: str = 'mkdocs.yml')
         custom = custom_dirs[0]
         if not custom.is_relative_to(project):
             raise ValueError('custom_dir must remain in the copied input')
-        install_templates(custom, overrides)
+        install_templates(custom, overrides, analytics_configured='analytics' in configuration.extra)
     theme = dict(configuration.theme)
     theme.pop('name', None)
     theme.pop('custom_dir', None)

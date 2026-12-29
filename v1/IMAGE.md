@@ -61,6 +61,8 @@ only supported authored template override is `partials/site-head.html` under
 the configuration's `theme.custom_dir`. Existing consumer copies of bundled
 templates are also accepted when their bytes match the image; changed or
 unknown templates are refused.
+An existing Plausible integration template is ignored when no analytics is
+configured; an enabled, unbundled integration still refuses the build.
 Remote font loading is disabled. Authored configuration and hooks
 remain trusted executable inputs; this interface does not sandbox them.
 
