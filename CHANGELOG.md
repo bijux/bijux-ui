@@ -2,6 +2,12 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#128](https://github.com/bijux/bijux-ui/pull/128) — real Core MkDocs input compatibility
+
+- Preserve bounded in-repository file and directory links in isolated builds and bind their targets in the input receipt.
+- Ignore the dormant Plausible template when analytics is not configured; refuse unsupported enabled integrations.
+- Core and GNSS consumer qualification remains in progress.
+
 ### [#126](https://github.com/bijux/bijux-ui/pull/126) — Git-backed MkDocs revision dates
 
 - Include Git and copy available checkout history into isolated consumer builds.

@@ -38,8 +38,13 @@ docker run --rm --network none --read-only \
 The input is a physical project directory with `mkdocs.yml` (or an explicit
 relative `--config`), its inherited configuration, content and declared local
 dependencies. Top-level `.git`, `artifacts`, `node_modules` and `__pycache__`
-are excluded. Other input symlinks and nonregular files refuse. The complete
-input inventory is copied into newly allocated per-build scratch; the consumer
+are excluded. Relative links to physical files or directories within the
+inventoried input are supported when their relative target uses parent segments
+only before descending into directories. Links to excluded paths, outside paths,
+broken targets, other links, and directories containing links are refused. Link text
+is bound into the input receipt with a domain-separated SHA-256 digest, and
+target files are inventoried separately. The complete input inventory is copied
+into newly allocated per-build scratch; the consumer
 tree and any Std source pin remain unchanged. The output must be absent or
 empty. A failed build is not a transactional replacement of an existing site.
 When the input contains a physical `.git` directory, the build also copies its
@@ -57,6 +62,8 @@ only supported authored template override is `partials/site-head.html` under
 the configuration's `theme.custom_dir`. Existing consumer copies of bundled
 templates are also accepted when their bytes match the image; changed or
 unknown templates are refused.
+An existing Plausible integration template is ignored when no analytics is
+configured; an enabled, unbundled integration still refuses the build.
 Remote font loading is disabled. Authored configuration and hooks
 remain trusted executable inputs; this interface does not sandbox them.
 
