@@ -38,7 +38,7 @@ therefore contain public-safe material only.
 ## Observations
 
 On 29 December 2026, Node 24.21.0 and Chromium 159 on the same macOS host
-rendered the three v2 pages at both `/` and `/preview/`. Root canonicals matched
+rendered the three v2 pages at both `/` and `/preview/` using a 1440×1000 desktop viewport. Root canonicals matched
 `https://bijux.io/`, `https://bijux.io/bijux-pollenomics/`, and
 `https://bijux.io/bijux-pollenomics/public/nordic-atlas/`. The nested v2
 preview intentionally had no canonical tags; all preview responses used
@@ -51,7 +51,10 @@ sandboxed map could not access the parent document. There were no failed local
 requests or unhandled page errors; external requests were blocked. For each
 page, respectively 7, 1 and 2 diagrams rendered to SVG with accessible source
 references. These are represented controls, not a full accessibility,
-scientific-validation, offline-basemap, help, or popup assessment.
+scientific-validation, offline-basemap, help, or popup assessment. At a 390×844 mobile viewport the embedded map loaded,
+but the country-filter summary could not be brought into the viewport for a
+normal click. The authored page advises opening the atlas in its own tab on a
+phone; mobile embedded-map controls are not qualified.
 
 The v1 root comparison used the earlier signed inspection image
 `sha256:a977c99a79191b6f1d4bfe1c92bbbaaae4031f572d9282ae6a26fffa2f7ad7cc`.
