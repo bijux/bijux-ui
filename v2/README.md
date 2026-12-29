@@ -62,6 +62,12 @@ target-version inventory names it, otherwise it retains the documented page
 or home fallback. Source filenames and version base paths remain under their
 existing path restrictions.
 
+When `identity.site_url` is configured, the output includes a sitemap of
+admitted canonical pages. Redirect aliases and excluded pages are omitted;
+pages omitted only from navigation remain included. Without a canonical URL,
+no sitemap is generated. The [curated Hub route inventory](docs/curated-hub-routes.md)
+records the owner-selected local preview and its two source repositories.
+
 These are local renderer contracts. Curating real Hub routes, cross-repository
 publication, hosting, and site adoption still require their owners' decisions
 and separate output and deployment evidence.
