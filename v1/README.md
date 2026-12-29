@@ -56,6 +56,23 @@ existing capture, build, admission and verification commands remain separate
 from projection. A checkout, pin or successful projection alone does not deploy
 a site.
 
+## Python documentation Make interface
+
+Python consumers can replace their prior documentation Make include with
+`$(BIJUX_UI_ROOT)/v1/makes/python/root/docs.mk`. The existing Python Make
+variables, preparation targets and `docs`, `docs-check`, `docs-serve` and
+`docs-deploy` interface remain available. Set `BIJUX_UI_ROOT` and
+`BIJUX_UI_REF` to the same accepted source and commit the matching UI pin in
+the consumer. Route its documentation synchronization target through
+`v1/tooling/sync_docs.sh` before using the interface.
+
+The adapter verifies its Make files against the selected UI commit and resolves
+the source verifier, Material compiler and URL validator from that source. It
+refuses a conflicting shared-docs override.
+`docs-deploy` does not publish: use the separately reviewed publication workflow.
+The selected Python environment must satisfy the UI renderer's admitted Material
+runtime; a consumer's different dependency lock is not automatically qualified.
+
 ## Retained offline source
 
 After verifying and materializing the exact UI source online, retain a physical

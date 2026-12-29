@@ -9,10 +9,31 @@
       ]
     },
     {
+      "uses": "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "repository": "actions/checkout",
+      "versions": [
+        "v7.0.1"
+      ]
+    },
+    {
       "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
       "repository": "actions/checkout",
       "versions": [
         "v6.1.0"
+      ]
+    },
+    {
+      "uses": "actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d",
+      "repository": "actions/configure-pages",
+      "versions": [
+        "v6.0.0"
+      ]
+    },
+    {
+      "uses": "actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346",
+      "repository": "actions/deploy-pages",
+      "versions": [
+        "v5.0.1"
       ]
     },
     {
@@ -30,6 +51,20 @@
       ]
     },
     {
+      "uses": "actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce",
+      "repository": "actions/setup-node",
+      "versions": [
+        "v7.2.0"
+      ]
+    },
+    {
+      "uses": "actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0",
+      "repository": "actions/setup-python",
+      "versions": [
+        "v7.1.0"
+      ]
+    },
+    {
       "uses": "actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1",
       "repository": "actions/setup-python",
       "versions": [
@@ -41,6 +76,13 @@
       "repository": "actions/upload-artifact",
       "versions": [
         "v4.6.2"
+      ]
+    },
+    {
+      "uses": "actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf",
+      "repository": "actions/upload-pages-artifact",
+      "versions": [
+        "v5.0.1"
       ]
     },
     {
@@ -76,6 +118,13 @@
       "repository": "docker/setup-buildx-action",
       "versions": [
         "v4.4.1"
+      ]
+    },
+    {
+      "uses": "Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0",
+      "repository": "Swatinem/rust-cache",
+      "versions": [
+        "v2.9.3"
       ]
     }
   ]

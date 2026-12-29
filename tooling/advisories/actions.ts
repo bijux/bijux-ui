@@ -35,6 +35,7 @@ export function selected(paths: string[], line: string): string[] {
   requireValue(line === 'mkdocs' || line === 'node', 'advisory line is invalid');
   const known: Record<string, string[]> = {
     'candidate.yml': ['node'], 'verify.yml': ['node'], 'mkdocs-unit.yml': ['mkdocs'],
+    'deploy-documentation.yml': ['mkdocs'],
     'mkdocs-candidate.yml': ['mkdocs'], 'mkdocs-advisories.yml': ['mkdocs'],
     'node-advisories.yml': ['node'], 'legacy-diagnostic.yml': ['node', 'mkdocs'],
   };
