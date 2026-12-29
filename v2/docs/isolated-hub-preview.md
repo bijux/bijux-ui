@@ -28,7 +28,9 @@ The projected Markdown SHA-256 values, in the same order, are
 This is a documented preview projection, not byte-identical authored source.
 
 The map bundle contains 290 public source files, 80,100,346 bytes, from that
-same Pollenomics revision. Its recorded manifest SHA-256 is
+same Pollenomics revision. The [asset manifest](isolated-hub-map-manifest.json)
+records their source blob identities, SHA-256 values, paths and byte counts.
+Its SHA-256 is
 `c2f13bad2c6dfab388fd5973783444f010f1d45e7c47ab4508a2ae4d3b9d02cd`.
 The isolated preview verifies every admitted file before listening and serves
 only the captured bytes on a separate loopback origin. The frame uses an opaque
