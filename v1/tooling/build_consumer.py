@@ -10,6 +10,7 @@ import os
 from pathlib import Path
 import platform
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -17,6 +18,48 @@ import tempfile
 
 BUNDLE = Path('/opt/bijux-ui/mkdocs')
 EXCLUDED = {'.git', 'artifacts', 'node_modules', '__pycache__'}
+
+
+def authored_link(path: Path, root: Path) -> tuple[str, Path]:
+    """Admit only a relative link to a physical target inside authored inputs."""
+    raw = os.readlink(path)
+    target = Path(raw)
+    if not raw or target.is_absolute():
+        raise ValueError('authored links must be relative and remain in the input')
+    parts = list(path.parent.relative_to(root).parts)
+    for index, part in enumerate(target.parts):
+        if part == '..':
+            if not parts:
+                raise ValueError('authored link escapes the input')
+            parts.pop()
+        elif part != '.':
+            parts.append(part)
+            candidate = root.joinpath(*parts)
+            try:
+                info = candidate.lstat()
+            except OSError as error:
+                raise ValueError('authored link target is unavailable') from error
+            if stat.S_ISLNK(info.st_mode):
+                raise ValueError('authored link targets cannot traverse other links')
+            if index < len(target.parts) - 1 and not stat.S_ISDIR(info.st_mode):
+                raise ValueError('authored link target has a non-directory parent')
+    if not parts or parts[0] in EXCLUDED:
+        raise ValueError('authored link target must be within inventoried input')
+    resolved = root.joinpath(*parts)
+    info = resolved.lstat()
+    if not (stat.S_ISREG(info.st_mode) or stat.S_ISDIR(info.st_mode)):
+        raise ValueError('authored link target must be a physical file or directory')
+    if stat.S_ISDIR(info.st_mode):
+        def unavailable(error: OSError) -> None:
+            raise ValueError('authored directory link target is unavailable') from error
+        for current, directories, files in os.walk(resolved, followlinks=False, onerror=unavailable):
+            if any((Path(current) / name).is_symlink() for name in [*directories, *files]):
+                raise ValueError('authored directory links cannot contain other links')
+    return raw, resolved
+
+
+def link_identity(target: str) -> str:
+    return hashlib.sha256(b'symlink\0' + os.fsencode(target)).hexdigest()
 
 
 def inventory(root: Path, *, authored: bool = False) -> dict[str, str]:
@@ -27,11 +70,31 @@ def inventory(root: Path, *, authored: bool = False) -> dict[str, str]:
         relative = path.relative_to(root)
         if authored and relative.parts[0] in EXCLUDED:
             continue
+        if path.is_symlink() and authored:
+            target, _ = authored_link(path, root)
+            result[relative.as_posix()] = link_identity(target)
+            continue
         if path.is_symlink() or not (path.is_file() or path.is_dir()):
             raise ValueError('only physical regular input files and directories are supported: ' + str(relative))
         if path.is_file():
             result[relative.as_posix()] = hashlib.sha256(path.read_bytes()).hexdigest()
     return result
+
+
+def copy_inputs(source: Path, project: Path, original: dict[str, str]) -> None:
+    for name, digest in original.items():
+        item = source / name
+        target = project / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if item.is_symlink():
+            link, resolved = authored_link(item, source)
+            if link_identity(link) != digest:
+                raise ValueError('authored link changed during copying')
+            if resolved.is_dir():
+                (project / resolved.relative_to(source)).mkdir(parents=True, exist_ok=True)
+            target.symlink_to(link, target_is_directory=resolved.is_dir())
+        else:
+            shutil.copyfile(item, target)
 
 
 def directories(source: Path, output: Path, scratch: Path) -> tuple[Path, Path, Path]:
@@ -130,10 +193,7 @@ def build(source: Path, output: Path, scratch: Path, config: str = 'mkdocs.yml')
     project = work / 'project'
     if history is not None:
         copy_git_history(source, project, history)
-    for name in original:
-        target = project / name
-        target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(source / name, target)
+    copy_inputs(source, project, original)
     from mkdocs.config import load_config
     from mkdocs.commands.build import build as render
     from mkdocs.theme import Theme

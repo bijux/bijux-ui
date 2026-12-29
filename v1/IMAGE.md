@@ -38,8 +38,12 @@ docker run --rm --network none --read-only \
 The input is a physical project directory with `mkdocs.yml` (or an explicit
 relative `--config`), its inherited configuration, content and declared local
 dependencies. Top-level `.git`, `artifacts`, `node_modules` and `__pycache__`
-are excluded. Other input symlinks and nonregular files refuse. The complete
-input inventory is copied into newly allocated per-build scratch; the consumer
+are excluded. Relative links to physical files or directories within the
+inventoried input are supported; links to excluded paths, outside paths, broken
+targets, other links, and directories containing links are refused. Link text
+is bound into the input receipt with a domain-separated SHA-256 digest, and
+target files are inventoried separately. The complete input inventory is copied
+into newly allocated per-build scratch; the consumer
 tree and any Std source pin remain unchanged. The output must be absent or
 empty. A failed build is not a transactional replacement of an existing site.
 When the input contains a physical `.git` directory, the build also copies its

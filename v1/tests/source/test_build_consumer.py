@@ -52,7 +52,7 @@ class ConsumerBuildTests(unittest.TestCase):
             MODULE.install(source, output / 'owned')
         self.assertEqual((output / 'owned').read_text(), 'preserved')
 
-    def test_inventory_ignores_only_non_input_roots_and_refuses_source_links(self):
+    def test_inventory_ignores_only_non_input_roots_and_binds_internal_links(self):
         (self.source / 'docs').mkdir()
         (self.source / 'docs/index.md').write_text('# Reader')
         before = MODULE.inventory(self.source, authored=True)
@@ -62,6 +62,63 @@ class ConsumerBuildTests(unittest.TestCase):
         self.assertEqual(MODULE.inventory(self.source, authored=True), before)
         (self.source / 'docs/alias.md').symlink_to(self.source / 'docs/index.md')
         with self.assertRaises(ValueError):
+            MODULE.inventory(self.source, authored=True)
+        (self.source / 'docs/alias.md').unlink()
+        (self.source / 'docs/alias.md').symlink_to('index.md')
+        inventory = MODULE.inventory(self.source, authored=True)
+        self.assertEqual(inventory['docs/alias.md'], MODULE.link_identity('index.md'))
+        (self.source / 'docs/alias.md').unlink()
+        (self.source / 'docs/alias.md').symlink_to('missing.md')
+        with self.assertRaises(ValueError):
+            MODULE.inventory(self.source, authored=True)
+
+    def test_copies_physical_internal_file_and_directory_links_without_mutating_source(self):
+        (self.source / 'LICENSE').write_text('license')
+        (self.source / 'crates/python').mkdir(parents=True)
+        (self.source / 'crates/python/LICENSE').symlink_to('../../LICENSE')
+        (self.source / 'evidence/dag/empty').mkdir(parents=True)
+        (self.source / 'evidence/empty').symlink_to('dag/empty', target_is_directory=True)
+        original = MODULE.inventory(self.source, authored=True)
+        project = self.scratch / 'project'
+        MODULE.copy_inputs(self.source, project, original)
+        self.assertEqual((project / 'crates/python/LICENSE').read_text(), 'license')
+        self.assertTrue((project / 'evidence/empty').is_dir())
+        self.assertTrue((project / 'evidence/empty').is_symlink())
+        self.assertEqual(MODULE.inventory(self.source, authored=True), original)
+
+    def test_refuses_escaping_excluded_chained_and_directory_alias_targets(self):
+        (self.source / 'docs').mkdir()
+        (self.source / 'docs/index.md').write_text('content')
+        (self.source / 'artifacts').mkdir()
+        (self.source / 'artifacts/cache').write_text('not an input')
+        outside = self.root / 'outside'
+        outside.write_text('outside')
+        link = self.source / 'link'
+        for value in ('../outside', str(outside), 'artifacts/cache', 'missing'):
+            with self.subTest(value=value):
+                link.symlink_to(value)
+                with self.assertRaises(ValueError):
+                    MODULE.inventory(self.source, authored=True)
+                link.unlink()
+        link.symlink_to('docs/index.md')
+        chain = self.source / 'chain'
+        chain.symlink_to('link')
+        with self.assertRaises(ValueError):
+            MODULE.inventory(self.source, authored=True)
+        chain.unlink()
+        link.unlink()
+        alias = self.source / 'alias'
+        alias.symlink_to('docs', target_is_directory=True)
+        chain.symlink_to('alias/index.md')
+        with self.assertRaises(ValueError):
+            MODULE.inventory(self.source, authored=True)
+
+    def test_refuses_directory_link_cycles(self):
+        (self.source / 'left').mkdir()
+        (self.source / 'right').mkdir()
+        (self.source / 'left/to-right').symlink_to('../right', target_is_directory=True)
+        (self.source / 'right/to-left').symlink_to('../left', target_is_directory=True)
+        with self.assertRaisesRegex(ValueError, 'cannot contain other links'):
             MODULE.inventory(self.source, authored=True)
 
     def test_existing_bundled_templates_are_accepted_only_when_byte_identical(self):
