@@ -98,6 +98,10 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
         with:
           version: '0.11.17'
+      - name: Install Core documentation search tool
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ripgrep
       - name: Qualify real Core publication without deployment
         env:
           GH_TOKEN: ${{ github.token }}
