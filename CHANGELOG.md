@@ -2,6 +2,12 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#131](https://github.com/bijux/bijux-ui/pull/131) — verified MkDocs source projection
+
+- Project MkDocs assets and configuration from an exact UI v1 GitHub commit.
+- Verify prior Std-owned projection bytes and retain its Python Make profiles.
+- Production publication admission and consumer rollout remain separate.
+
 ### [#130](https://github.com/bijux/bijux-ui/pull/130) — curated Hub route qualification
 
 - Emit canonical sitemaps for admitted pages when a site URL is configured.

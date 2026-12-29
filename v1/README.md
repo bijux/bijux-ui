@@ -22,13 +22,34 @@ identify tests that still exercise Std-owned interfaces.
 GitHub tree for an exact commit. It checks that the commit is in main history.
 For an open pull request, `--pull NUMBER` verifies the current head as a
 candidate instead; candidate verification does not establish release or
-consumer authority. The command requires the authenticated GitHub CLI.
+consumer authority. The command uses the public GitHub API; `GH_TOKEN` is optional.
 
 The snapshot includes 158 renderer files and 266 test files. The independent
 Node unit check covers 547 tests. A local Python comparison ran 174 tests on
 each source tree with the same locked environment. Mixed integration tests
 used other Std Make and verification helpers from the same pinned revision;
 they do not establish that those interfaces have transferred to UI.
+
+## Source projection into an existing consumer
+
+Select a full commit in the GitHub `bijux/bijux-ui` main history and check out
+that exact commit in a clean UI source directory. From the consumer Git root:
+
+```sh
+export BIJUX_UI_ROOT=/path/to/bijux-ui
+export BIJUX_UI_REF="FULL_UI_COMMIT_SHA"
+export BIJUX_STD_ROOT=/path/to/bijux-std
+bash "$BIJUX_UI_ROOT/v1/tooling/sync_docs.sh"
+bash "$BIJUX_UI_ROOT/v1/tooling/sync_docs.sh" --check
+```
+
+The entrypoint verifies the UI checkout and the complete renderer tree against
+GitHub before projecting. Public GitHub API access is required for source
+verification; `GH_TOKEN` may be supplied to increase the API rate limit. `BIJUX_STD_ROOT` provides the original Std Git objects needed to
+verify previously projected files; its origin must match their recorded origin.
+The UI projection does not replace or delete Std-owned Python Make profiles.
+Keep the original Std pin and deployable site for recovery. This source interface
+does not by itself migrate the publication admission guard or deploy a site.
 
 ## Local Hub comparison
 

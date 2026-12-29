@@ -10,6 +10,8 @@ import re
 import subprocess
 
 OWNERSHIP = '.bijux/docs-projection.json'
+STD_ORIGINS = ('https://github.com/bijux/bijux-std.git', 'git@github.com:bijux/bijux-std.git')
+UI_ORIGINS = ('https://github.com/bijux/bijux-ui.git', 'git@github.com:bijux/bijux-ui.git')
 # Reviewed destinations from the accepted copier, rather than wildcard ownership.
 # Root main.html and newly introduced partials/assets are deliberately absent.
 LEGACY = frozenset([
@@ -83,21 +85,30 @@ def source_context() -> dict:
     if mode == 'accepted-github':
         sha = os.environ.get('BIJUX_DOCS_SOURCE_SHA', '')
         origin = os.environ.get('BIJUX_DOCS_SOURCE_ORIGIN', '')
-        authority = os.environ.get('BIJUX_STD_ROOT', '')
-        if not re.fullmatch('[a-f0-9]{40}', sha) or origin not in ('https://github.com/bijux/bijux-std.git', 'git@github.com:bijux/bijux-std.git') or not authority:
+        authority = os.environ.get('BIJUX_UI_ROOT' if origin in UI_ORIGINS else 'BIJUX_STD_ROOT', '')
+        if (not re.fullmatch('[a-f0-9]{40}', sha) or origin not in (*STD_ORIGINS, *UI_ORIGINS)
+                or not authority or (origin in UI_ORIGINS and os.environ.get('BIJUX_UI_REF') != sha)):
             raise RuntimeError('Projection requires verified accepted source provenance')
         return {'mode': mode, 'sha': sha, 'origin': origin, 'authority': authority}
     raise RuntimeError('Run projection through the verified docs authority; explicit local verification is separate')
 
 
-def published_bytes(context: dict, sha: str, source: str) -> bytes:
+def published_bytes(context: dict, sha: str, source: str, origin: str | None = None) -> bytes:
     if not re.fullmatch('[a-f0-9]{40}', sha):
         raise RuntimeError('Accepted projection provenance requires an exact full SHA')
-    root = context['authority']
-    origin = subprocess.run(['git', '-C', root, 'remote', 'get-url', 'origin'], capture_output=True, text=True)
-    if origin.returncode or origin.stdout.strip() != context['origin'] or context['origin'] not in ('https://github.com/bijux/bijux-std.git', 'git@github.com:bijux/bijux-std.git'):
+    selected_origin = origin or context['origin']
+    root = context['authority'] if selected_origin == context['origin'] else os.environ.get(
+        'BIJUX_UI_ROOT' if selected_origin in UI_ORIGINS else 'BIJUX_STD_ROOT', '')
+    if selected_origin not in (*STD_ORIGINS, *UI_ORIGINS) or not root:
+        raise RuntimeError('Prior projection authority is unavailable')
+    actual_origin = subprocess.run(['git', '-C', root, 'remote', 'get-url', 'origin'], capture_output=True, text=True)
+    equivalent_origins = UI_ORIGINS if selected_origin in UI_ORIGINS else STD_ORIGINS
+    if actual_origin.returncode or actual_origin.stdout.strip() not in equivalent_origins:
         raise RuntimeError('Projection authority origin differs from verified GitHub source; fetch refused')
-    result = subprocess.run(['git', '-C', context['authority'], 'show', sha + ':shared/' + source], capture_output=True)
+    prefix = 'v1/shared/' if selected_origin in UI_ORIGINS else 'shared/'
+    if selected_origin in UI_ORIGINS and not source.startswith('bijux-docs/'):
+        raise RuntimeError('UI authority cannot claim Std-owned projection input: ' + source)
+    result = subprocess.run(['git', '-C', root, 'show', sha + ':' + prefix + source], capture_output=True)
     if result.returncode:
         exists = subprocess.run(['git', '-C', root, 'cat-file', '-e', sha + '^{commit}'], capture_output=True)
         if not exists.returncode:
@@ -113,7 +124,7 @@ def published_bytes(context: dict, sha: str, source: str) -> bytes:
         after = subprocess.run(['git', '-C', root, 'rev-parse', 'HEAD'], capture_output=True, text=True, check=True).stdout.strip()
         if actual != sha or after != head:
             raise RuntimeError('Prior-source fetch changed HEAD or returned an unexpected object; consumer mutation refused')
-        result = subprocess.run(['git', '-C', root, 'show', sha + ':shared/' + source], capture_output=True)
+        result = subprocess.run(['git', '-C', root, 'show', sha + ':' + prefix + source], capture_output=True)
         if result.returncode:
             raise RuntimeError('Fetched accepted projection source lacks recorded path: ' + source)
     return result.stdout
@@ -130,7 +141,7 @@ def committed_prior_pin(repository: Path, context: dict, git) -> str | None:
         raise RuntimeError('Prior asset authority: explicit consumer repository root is required')
     if any(path.is_symlink() for path in (pin, pin.parent, pin.parent.parent)) or not pin.is_file():
         raise RuntimeError('Prior asset authority: regular working standard pin is required')
-    if pin.read_text().strip() != context['sha']:
+    if context['origin'] in STD_ORIGINS and pin.read_text().strip() != context['sha']:
         raise RuntimeError('Prior asset authority: working standard pin differs from accepted source')
     committed = git(root, 'ls-tree', 'HEAD', '--', pin_relative)
     if not committed and pin_relative == '.github/standards/bijux-docs.sha':
@@ -162,7 +173,12 @@ def retired_readme_matches(repo: Path, source: Path, destination: Path, shared: 
     if previous is None:
         return False
     relative = source.relative_to(shared.parent).as_posix()
-    return destination.read_bytes() == published_bytes(context, previous, relative)
+    prior_origin = next((origin for origin in STD_ORIGINS if origin == subprocess.run(
+        ['git', '-C', os.environ.get('BIJUX_STD_ROOT', ''), 'remote', 'get-url', 'origin'],
+        capture_output=True, text=True).stdout.strip()), None) if context['origin'] in UI_ORIGINS else context['origin']
+    if prior_origin is None:
+        raise RuntimeError('Prior Std authority is unavailable')
+    return destination.read_bytes() == published_bytes(context, previous, relative, prior_origin)
 
 
 def ownership_plan(repo: Path, shared: Path, files: list, context: dict,
@@ -180,7 +196,7 @@ def ownership_plan(repo: Path, shared: Path, files: list, context: dict,
             if set(provenance) != {'mode', 'sha', 'origin'} or provenance['mode'] not in ('local-verification', 'accepted-github'):
                 raise ValueError('provenance')
             if provenance['mode'] == 'accepted-github':
-                if not re.fullmatch('[a-f0-9]{40}', provenance['sha']) or provenance['origin'] not in ('https://github.com/bijux/bijux-std.git', 'git@github.com:bijux/bijux-std.git'):
+                if not re.fullmatch('[a-f0-9]{40}', provenance['sha']) or provenance['origin'] not in (*STD_ORIGINS, *UI_ORIGINS):
                     raise ValueError('accepted provenance')
             elif provenance['sha'] is not None or provenance['origin'] is not None:
                 raise ValueError('local provenance')
@@ -191,7 +207,7 @@ def ownership_plan(repo: Path, shared: Path, files: list, context: dict,
                     raise ValueError('entry')
                 if source_destination(entry['source']) != destination:
                     raise ValueError('destination mapping')
-                if context['mode'] == 'accepted-github' and digest(published_bytes(context, provenance['sha'], entry['source'])) != entry['sha256']:
+                if context['mode'] == 'accepted-github' and digest(published_bytes(context, provenance['sha'], entry['source'], provenance['origin'])) != entry['sha256']:
                     raise RuntimeError('Projection ownership record differs from actual prior accepted source: ' + destination)
             prior = record['files']
         except (ValueError, TypeError, KeyError, AttributeError) as exc:
@@ -219,6 +235,9 @@ def ownership_plan(repo: Path, shared: Path, files: list, context: dict,
     retired = []
     for relative, entry in prior.items():
         if relative not in planned:
+            # Python Make profiles remain Std-owned when docs are sourced from UI.
+            if context['origin'] in UI_ORIGINS and entry['source'].startswith('bijux-makes-py/'):
+                continue
             destination = repo / relative
             destination_shape(repo, destination)
             if destination.exists() and digest(destination.read_bytes()) != entry['sha256']:
@@ -237,7 +256,7 @@ def validate_source_path(path: Path, boundary: Path) -> None:
             raise RuntimeError('Preserve symlinked projection source: ' + str(part))
 
 
-def projection(repo: Path, shared: Path) -> list[tuple[Path, Path]]:
+def projection(repo: Path, shared: Path, context: dict | None = None) -> list[tuple[Path, Path]]:
     files = []
     baseline_path = shared / 'config/mkdocs-baseline.json'
     validate_source_path(baseline_path, shared.parent)
@@ -277,7 +296,7 @@ def projection(repo: Path, shared: Path) -> list[tuple[Path, Path]]:
     # Existing Python profiles declare applicability; unrelated Make files are product-owned.
     for name in ('root/docs.mk', 'ci/docs.mk'):
         dst = repo / 'makes/bijux-py' / name
-        if dst.exists():
+        if dst.exists() and (context or {}).get('origin') not in UI_ORIGINS:
             files.append((shared.parent / 'bijux-makes-py' / name, dst))
     missing = [str(src) for src, _ in files if not src.is_file()]
     if missing:
@@ -314,8 +333,8 @@ def assert_destinations_pristine(repo: Path, destinations: list[Path]) -> None:
 def prepare(repo: Path, shared: Path, protect: bool = True,
             include_config: bool = False, context: dict | None = None) -> tuple[list[tuple[Path, Path]], list[Path], list[str]]:
     """Validate every input, retirement and affected destination before any write."""
-    files = projection(repo, shared)
     context = context or {'mode': 'local-verification', 'sha': None, 'origin': None}
+    files = projection(repo, shared, context)
     destination_shape(repo, repo / OWNERSHIP)
     for _, destination in files:
         destination_shape(repo, destination)
