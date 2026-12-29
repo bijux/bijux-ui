@@ -108,7 +108,8 @@ def published_bytes(context: dict, sha: str, source: str, origin: str | None = N
     prefix = 'v1/shared/' if selected_origin in UI_ORIGINS else 'shared/'
     if selected_origin in UI_ORIGINS and not source.startswith('bijux-docs/'):
         raise RuntimeError('UI authority cannot claim Std-owned projection input: ' + source)
-    result = subprocess.run(['git', '-C', root, 'show', sha + ':' + prefix + source], capture_output=True)
+    git_environment = dict(os.environ, GIT_NO_LAZY_FETCH='1', GIT_ALLOW_PROTOCOL='', GIT_TERMINAL_PROMPT='0') if os.environ.get('BIJUX_UI_OFFLINE') == '1' else None
+    result = subprocess.run(['git', '-C', root, 'show', sha + ':' + prefix + source], capture_output=True, env=git_environment)
     if result.returncode:
         if os.environ.get('BIJUX_UI_OFFLINE') == '1':
             raise RuntimeError('Retained prior projection source is unavailable; offline fetch refused')

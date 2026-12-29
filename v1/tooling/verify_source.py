@@ -113,6 +113,7 @@ def verify_retained(source: Path, checkout: Path, commit: str) -> dict:
                    if key not in {'GIT_DIR', 'GIT_WORK_TREE', 'GIT_COMMON_DIR', 'GIT_OBJECT_DIRECTORY',
                                   'GIT_ALTERNATE_OBJECT_DIRECTORIES', 'GIT_REPLACE_REF_BASE', 'GIT_GRAFT_FILE'}}
     environment['GIT_NO_REPLACE_OBJECTS'] = '1'
+    environment.update(GIT_NO_LAZY_FETCH='1', GIT_ALLOW_PROTOCOL='', GIT_TERMINAL_PROMPT='0')
 
     def git(*args: str) -> bytes:
         return subprocess.run(['git', '-C', str(root), *args], env=environment,

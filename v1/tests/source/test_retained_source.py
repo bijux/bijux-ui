@@ -47,8 +47,13 @@ class RetainedSourceTests(unittest.TestCase):
         self.source = self.ui / 'v1/shared/bijux-docs'
 
     def test_retained_tree_is_checked_without_github_and_rejects_changes(self):
-        with patch.object(VERIFIER, 'github', side_effect=AssertionError('network forbidden')):
+        original_run = subprocess.run
+        with patch.object(VERIFIER, 'github', side_effect=AssertionError('network forbidden')), \
+                patch.object(VERIFIER.subprocess, 'run', wraps=original_run) as calls:
             result = VERIFIER.verify_retained(self.source, self.ui, self.sha)
+            self.assertTrue(all(call.kwargs['env']['GIT_NO_LAZY_FETCH'] == '1'
+                                and call.kwargs['env']['GIT_ALLOW_PROTOCOL'] == ''
+                                for call in calls.call_args_list))
             self.assertEqual(result['scope'], 'retained-main-history')
             self.assertEqual(result['main'], self.sha)
             self.assertGreater(result['files'], 100)
@@ -66,6 +71,13 @@ class RetainedSourceTests(unittest.TestCase):
         git(self.ui, 'update-ref', 'refs/remotes/origin/main', unrelated)
         with self.assertRaises(subprocess.CalledProcessError):
             VERIFIER.verify_retained(self.source, self.ui, self.sha)
+
+    def test_git_transport_deny_blocks_network_before_contact(self):
+        environment = {**os.environ, 'GIT_ALLOW_PROTOCOL': '', 'GIT_TERMINAL_PROMPT': '0'}
+        probe = subprocess.run(['git', 'ls-remote', 'https://example.invalid/unavailable.git'],
+                               env=environment, capture_output=True, text=True, timeout=5)
+        self.assertNotEqual(probe.returncode, 0)
+        self.assertIn("transport 'https' not allowed", probe.stderr)
 
     def test_grafted_history_cannot_supply_retained_main(self):
         grafts = self.ui / '.git/info/grafts'

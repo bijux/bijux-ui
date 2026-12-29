@@ -2,6 +2,11 @@
 # Project the accepted UI v1 documentation implementation into a consumer.
 set -euo pipefail
 export PYTHONDONTWRITEBYTECODE=1
+case "${BIJUX_UI_OFFLINE:-0}" in
+  0) ;;
+  1) export GIT_NO_LAZY_FETCH=1 GIT_ALLOW_PROTOCOL='' GIT_TERMINAL_PROMPT=0 ;;
+  *) echo 'ERROR: BIJUX_UI_OFFLINE must be 0 or 1' >&2; exit 1 ;;
+esac
 mode="${1:-}"
 if [[ -n "$mode" && "$mode" != "--check" ]] || [[ "$#" -gt 1 ]]; then
   echo "Usage: sync_docs.sh [--check]" >&2; exit 1

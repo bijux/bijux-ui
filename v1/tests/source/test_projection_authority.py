@@ -104,6 +104,9 @@ class ProjectionAuthorityTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, 'offline fetch refused'):
                 PROJECT.published_bytes(self.context, '0' * 40, 'bijux-docs/styles/extra.css')
             self.assertFalse(any('fetch' in call.args[0] for call in run.call_args_list))
+            show = next(call for call in run.call_args_list if 'show' in call.args[0])
+            self.assertEqual(show.kwargs['env']['GIT_NO_LAZY_FETCH'], '1')
+            self.assertEqual(show.kwargs['env']['GIT_ALLOW_PROTOCOL'], '')
 
     def test_changed_ui_source_is_refused(self):
         asset = self.consumer / 'docs/assets/styles/extra.css'
