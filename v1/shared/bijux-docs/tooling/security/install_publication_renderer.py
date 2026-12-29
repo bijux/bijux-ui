@@ -75,12 +75,15 @@ def install(root: Path, recipe: str, python: str, name: str) -> Path:
     if not lock.is_file() or lock.is_symlink():
         raise ValueError("Source-owned publication dependency lock required")
     destination = owned_directory(root, name)
-    environment = dict(os.environ, PYTHONDONTWRITEBYTECODE="1", PYTHONNOUSERSITE="1",
+    # Consumer uv/pip settings cannot modify a source-owned, hash-locked recipe.
+    environment = {key: value for key, value in os.environ.items()
+                   if not key.startswith(("UV_", "PIP_"))}
+    environment.update(PYTHONDONTWRITEBYTECODE="1", PYTHONNOUSERSITE="1", UV_NO_CONFIG="1",
                        UV_PYTHON_DOWNLOADS="never", UV_CACHE_DIR=str(root / "artifacts/docs/publication/cache"))
     probe = subprocess.check_output([python, "-c", "import json,platform,sys; print(json.dumps([platform.system(),platform.machine(),platform.python_version(),sys.implementation.name]))"], env=environment, text=True)
     if json.loads(probe) != ["Linux", "x86_64", "3.11.17", "cpython"]:
         raise ValueError("Publication renderer requires the reviewed Linux x86_64 CPython 3.11.17 runtime")
-    installer_version = subprocess.check_output(["uv", "--version"], text=True).strip()
+    installer_version = subprocess.check_output(["uv", "--version"], env=environment, text=True).strip()
     if not re.fullmatch(r"uv 0\.11\.17(?: \([A-Za-z0-9._ -]+\))?", installer_version):
         raise ValueError("Publication renderer requires uv 0.11.17")
     destination.parent.mkdir(parents=True, exist_ok=True)

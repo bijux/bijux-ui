@@ -58,6 +58,13 @@
       ]
     },
     {
+      "uses": "astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951",
+      "repository": "astral-sh/setup-uv",
+      "versions": [
+        "v10.4.2"
+      ]
+    },
+    {
       "uses": "docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550",
       "repository": "docker/login-action",
       "versions": [
