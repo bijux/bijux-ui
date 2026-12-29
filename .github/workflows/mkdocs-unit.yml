@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   mkdocs-unit:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     env:
       BIJUX_UI_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
       BIJUX_UI_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
@@ -55,6 +55,17 @@ jobs:
         run: python -m unittest discover -s v1/tests/source
         env:
           PYTHONDONTWRITEBYTECODE: '1'
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        if: steps.plan.outputs.mkdocs == 'true'
+        with:
+          python-version: '3.11.17'
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+        if: steps.plan.outputs.mkdocs == 'true'
+        with:
+          version: '0.11.17'
+      - id: native-installer
+        if: steps.plan.outputs.mkdocs == 'true'
+        run: bash v1/tests/source/native_publication_installer.sh
       - id: image
         if: steps.plan.outputs.mkdocs == 'true'
         run: |
