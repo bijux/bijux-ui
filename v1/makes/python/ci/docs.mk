@@ -294,3 +294,23 @@ DOCS_PUBLIC_URL_VALIDATOR ?= $(BIJUX_DOCS_SHARED_DIR)/tooling/quality/validate_p
 docs-assert-public-url:
 	@test -n "$(DOCS_PUBLIC_URL_VALIDATOR)" -a -f "$(DOCS_PUBLIC_URL_VALIDATOR)" || { echo "ERROR: canonical production URL validator is unavailable" >&2; exit 1; }
 	@PYTHONDONTWRITEBYTECODE=1 "$(DOCS_PYTHON)" "$(DOCS_PUBLIC_URL_VALIDATOR)" --allow-empty "$(DOCS_BUILD_SITE_URL)" "$(DOCS_CHECK_SITE_URL)"
+
+# Refuse modified adapter files before any documentation target can act.
+.PHONY: docs-ui-make-authority
+docs docs-serve docs-serve-run docs-deploy docs-check docs-clean docs-hygiene docs-prepare-source docs-assert-serve-port docs-render-serve-config docs-assert-public-url: | docs-ui-make-authority
+
+docs-ui-make-authority:
+	@set -eu; \
+	ref="$(BIJUX_UI_REF)"; \
+	case "$$ref" in ''|*[!0-9a-f]*) echo 'ERROR: UI Make source requires a full commit SHA' >&2; exit 1;; esac; \
+	test "$${#ref}" = 40 || { echo 'ERROR: UI Make source requires a full commit SHA' >&2; exit 1; }; \
+	test "$$(git -C "$(BIJUX_UI_ROOT)" rev-parse HEAD)" = "$$ref" || { echo 'ERROR: UI Make checkout differs from its pin' >&2; exit 1; }; \
+	case "$$(git -C "$(BIJUX_UI_ROOT)" remote get-url origin)" in \
+	  https://github.com/bijux/bijux-ui.git|git@github.com:bijux/bijux-ui.git) ;; \
+	  *) echo 'ERROR: UI Make checkout requires the official origin' >&2; exit 1;; \
+	esac; \
+	for path in v1/makes/python/root/docs.mk v1/makes/python/ci/docs.mk v1/makes/python/ci/util.mk; do \
+	  test -f "$(BIJUX_UI_ROOT)/$$path" && test ! -L "$(BIJUX_UI_ROOT)/$$path" && \
+	    git -C "$(BIJUX_UI_ROOT)" show "$$ref:$$path" | cmp -s - "$(BIJUX_UI_ROOT)/$$path" || \
+	    { echo "ERROR: UI Make source differs from its pin: $$path" >&2; exit 1; }; \
+	done

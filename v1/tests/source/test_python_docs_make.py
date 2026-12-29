@@ -1,6 +1,7 @@
 """Exercise Python documentation entrypoints against the selected UI source."""
 from pathlib import Path
 import os
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -16,6 +17,15 @@ class PythonDocumentationMakeTests(unittest.TestCase):
         self.directory = tempfile.TemporaryDirectory(dir=artifacts)
         self.addCleanup(self.directory.cleanup)
         self.root = Path(self.directory.name)
+        self.source = self.root / 'ui'
+        (self.source / 'v1/makes').mkdir(parents=True)
+        shutil.copytree(V1 / 'makes/python', self.source / 'v1/makes/python')
+        for args in (('init', '-q'), ('config', 'user.name', 'Bijux fixture'),
+                     ('config', 'user.email', 'fixture@bijux.invalid'),
+                     ('remote', 'add', 'origin', 'https://github.com/bijux/bijux-ui.git'),
+                     ('add', 'v1/makes/python'), ('commit', '-qm', 'test(docs): retain make source')):
+            subprocess.run(['git', '-C', str(self.source), *args], check=True)
+        ref = subprocess.check_output(['git', '-C', str(self.source), 'rev-parse', 'HEAD'], text=True).strip()
         (self.root / 'mkdocs.yml').write_text('site_name: Fixture\n')
         (self.root / 'Makefile').write_text(
             'PROJECT_DIR := $(CURDIR)\n'
@@ -23,7 +33,7 @@ class PythonDocumentationMakeTests(unittest.TestCase):
             'MKDOCS_CFG := $(CURDIR)/mkdocs.yml\n'
             f'include {V1}/makes/python/ci/docs.mk\n'
         )
-        self.env = {**os.environ, 'BIJUX_UI_ROOT': str(UI_ROOT), 'BIJUX_UI_REF': 'a' * 40}
+        self.env = {**os.environ, 'BIJUX_UI_ROOT': str(self.source), 'BIJUX_UI_REF': ref}
         self.env.pop('BIJUX_DOCS_SHARED_DIR', None)
 
     def make(self, *args, env=None):
@@ -36,7 +46,7 @@ class PythonDocumentationMakeTests(unittest.TestCase):
         for path in ('tooling/scripts/verify_bijux_docs_site.sh',
                      'tooling/material/build_runtime.py',
                      'tooling/quality/validate_production_url.py'):
-            self.assertIn(str(V1 / 'shared/bijux-docs' / path), result.stdout)
+            self.assertIn(str(self.source / 'v1/shared/bijux-docs' / path), result.stdout)
 
     def test_legacy_source_override_is_refused_before_cleanup(self):
         sentinel = self.root / 'artifacts/docs/site/keep.txt'
@@ -45,6 +55,16 @@ class PythonDocumentationMakeTests(unittest.TestCase):
         result = self.make('docs-clean', env={**self.env, 'BIJUX_DOCS_SHARED_DIR': '/unrelated/source'})
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('must identify the selected UI source', result.stderr)
+        self.assertEqual(sentinel.read_text(), 'retain')
+
+    def test_modified_make_source_is_refused_before_cleanup(self):
+        sentinel = self.root / 'artifacts/docs/site/keep.txt'
+        sentinel.parent.mkdir(parents=True)
+        sentinel.write_text('retain')
+        (self.source / 'v1/makes/python/ci/util.mk').write_text('modified')
+        result = self.make('docs-clean')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('UI Make source differs from its pin', result.stderr)
         self.assertEqual(sentinel.read_text(), 'retain')
 
     def test_missing_ui_source_is_refused_before_cleanup(self):

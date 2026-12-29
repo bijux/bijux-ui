@@ -66,8 +66,9 @@ variables, preparation targets and `docs`, `docs-check`, `docs-serve` and
 the consumer. Route its documentation synchronization target through
 `v1/tooling/sync_docs.sh` before using the interface.
 
-The adapter resolves the source verifier, Material compiler and URL validator
-from the selected UI source. It refuses a conflicting shared-docs override.
+The adapter verifies its Make files against the selected UI commit and resolves
+the source verifier, Material compiler and URL validator from that source. It
+refuses a conflicting shared-docs override.
 `docs-deploy` does not publish: use the separately reviewed publication workflow.
 The selected Python environment must satisfy the UI renderer's admitted Material
 runtime; a consumer's different dependency lock is not automatically qualified.
