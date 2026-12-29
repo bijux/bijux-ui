@@ -63,6 +63,41 @@ class DocumentationDeploymentTests(unittest.TestCase):
             (folder / 'artifacts/link').symlink_to(site, target_is_directory=True)
             self.assertNotEqual(run(artifact, DOCS_SITE_DIR='artifacts/link'), 0)
 
+    def test_ui_source_requires_an_accepted_exact_pin(self):
+        root = ROOT / 'artifacts/v1/deployment-workflow-test'
+        root.mkdir(parents=True, exist_ok=True)
+        script = self.step('build', 'Admit accepted UI source')['run']
+        self.assertNotIn('bijux-docs.sha', script)
+        self.assertNotIn('bijux-std.git', script)
+        with tempfile.TemporaryDirectory(dir=root) as directory:
+            folder = Path(directory)
+            (folder / '.github/standards').mkdir(parents=True)
+            (folder / 'bin').mkdir()
+            fake_git = folder / 'bin/git'
+            fake_git.write_text('#!/bin/bash\n'
+                'if [[ "$*" == *"merge-base --is-ancestor"* ]]; then exit "${REJECT_ANCESTOR:-0}"; fi\n'
+                'if [[ "$*" == *"rev-parse HEAD"* ]]; then printf "%s\\n" "$FETCHED_SHA"; fi\n')
+            fake_git.chmod(0o755)
+            pin = folder / '.github/standards/bijux-ui.sha'
+            env = {**os.environ, 'PATH': str(folder / 'bin') + os.pathsep + os.environ['PATH'],
+                   'GITHUB_ENV': str(folder / 'env'), 'FETCHED_SHA': 'a' * 40}
+            def run(**extra):
+                return subprocess.run(['bash', '-c', script], cwd=folder,
+                    env={**env, **extra}, capture_output=True, text=True, check=False).returncode
+            self.assertNotEqual(run(), 0)
+            pin.write_text('a' * 40 + '\n')
+            self.assertEqual(run(), 0)
+            values = (folder / 'env').read_text()
+            self.assertIn('BIJUX_UI_ROOT=', values)
+            self.assertNotIn('BIJUX_STD_ROOT=', values)
+            self.assertNotEqual(run(FETCHED_SHA='b' * 40), 0)
+            self.assertNotEqual(run(REJECT_ANCESTOR='1'), 0)
+            pin.write_text('bad-ref\n')
+            self.assertNotEqual(run(), 0)
+            pin.unlink()
+            pin.symlink_to(folder / 'env')
+            self.assertNotEqual(run(), 0)
+
 
 if __name__ == '__main__':
     unittest.main()
