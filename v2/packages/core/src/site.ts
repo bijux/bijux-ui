@@ -157,6 +157,13 @@ async function prepare(project: string): Promise<{ files: Map<string, string | B
     ...videos.map((video): [string, Buffer] => [video.path, video.content]),
     ...captions.map((caption): [string, Buffer] => [caption.path, caption.content]),
   ]);
+  if (settings.identity.siteUrl !== undefined) {
+    const locations = pages.map((item) => {
+      if (item.canonicalUrl === null) throw new Error(`canonical URL is missing: ${item.source}`);
+      return `<url><loc>${escapeHtml(item.canonicalUrl)}</loc></url>`;
+    }).join('');
+    files.set('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${locations}</urlset>\n`);
+  }
   if (pages.some((item) => item.diagram)) {
     files.set(browserBundles.diagram.file, await readFile(new URL('./browser/' + browserBundles.diagram.file, import.meta.url)));
   }
