@@ -17,8 +17,9 @@ Their original SHA-256 values are respectively
 `e54c5a90029157388d288cbefe022d229ae291ab3948f10e30089cafa8f33a67`.
 
 The preview projects only these three routes. Seventy-six links to omitted
-pages are mapped to their existing public canonical destinations. The v2
-projection also converts the MkDocs-specific quicklink wrapper into native
+pages are mapped to their existing public canonical destinations; the
+[route mapping](isolated-hub-route-mapping.json) records each source and target.
+The v2 projection also converts the MkDocs-specific quicklink wrapper into native
 Markdown, removes its styling attributes, maps the map's direct link to its
 public URL, and replaces its iframe with the explicit isolated-preview marker.
 The projected Markdown SHA-256 values, in the same order, are
@@ -50,7 +51,10 @@ At both bases, search for `Nordic` returned 13 links, a result was opened and
 Back/Forward returned to it. On a 390×844 viewport the first keyboard stop
 was the skip link, which focused the main content; a heading fragment survived
 direct navigation and reload. An omitted `/platform/` route returned 404,
-while its public destination remained linked. The map showed four country filters, five
+while its public destination remained linked. The earlier v1 loopback
+projection explicitly returned a 302 to the recorded canonical destination
+for a represented omitted page; v2 does not claim that redirect behavior.
+The map showed four country filters, five
 markers and nine vector paths. The country hide/show controls worked. The
 sandboxed map could not access the parent document. There were no failed local
 requests or unhandled page errors; external requests were blocked. For each
@@ -84,8 +88,10 @@ and `1fc91be64fc877854d8a84bdc2fe6c19368d73254b4413a3812dc455ceb83131`
 (375 files each). The v2 root and nested inventories are
 `0ca88a060848d298970b8f8b9bac918c5f7eae4f439293da6bf4c095d43e2ff6` and
 `74b1a6ea7f0d4e7ea9200917d8219efedb75bf05615f2cc3216bd167386511aa`
-(10 files each). These identify locally built artifacts; no published v2
-artifact or production release is claimed. No output contained a `CNAME` file.
+(10 files each). The [v2 output inventories](isolated-hub-output-manifests.json) retain all
+file identities. The local build reused an existing dependency installation
+whose lockfile SHA-256 matched `f95822c8305c94e9de159c043e349d9d5e9cacf41ac1921d40c5d999fb6ca4e2`;
+no fresh installation or published v2 artifact is claimed. No output contained a `CNAME` file.
 
 A previously checked nested v2 build was re-served in a fresh pair of local
 origins and passed the same three-route, search, history, map and isolation

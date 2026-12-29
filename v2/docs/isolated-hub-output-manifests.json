@@ -1,0 +1,94 @@
+{
+  "root": {
+    "algorithm": "sha256 of compact JSON sorted [path, sha256] pairs",
+    "sha256": "0ca88a060848d298970b8f8b9bac918c5f7eae4f439293da6bf4c095d43e2ff6",
+    "files": [
+      [
+        "bijux-pollenomics/index.html",
+        "9b6f099561b06448dbcf38de1a843e8d641d10c56c329f3bc2429f7216f4f019"
+      ],
+      [
+        "bijux-pollenomics/public/nordic-atlas/index.html",
+        "cbd0772186206019f5e7c7c5a1022adbaea62ab038fb6ed744c5e3868801c24d"
+      ],
+      [
+        "build.json",
+        "4554c66c1b5ba0bc7602b718678e9592ecc5df8af2fffaeb4d405e4d0e80228a"
+      ],
+      [
+        "diagram-runtime.js",
+        "d779528926e9278720ba62b9eec1683db1facf2dea9dd395b07b8982fe5082c9"
+      ],
+      [
+        "index.html",
+        "1b2bc9022c3fc2a1ddfc8f2a90f1b0b929ffe333b3de52989cb7453f608dbfa6"
+      ],
+      [
+        "search-index.json",
+        "653610035b7777db8e050bbf111fe8cc36fbe932132c81503f2ed73a961650ed"
+      ],
+      [
+        "search-runtime.js",
+        "f7a1f8b8d9d00bad6b060567bc2639b17670b08126e4f7c2ff46b183b6f24549"
+      ],
+      [
+        "search.html",
+        "8b19740f0aa3678828494a54e74858ba2489bfbb84b22dc7f4fcd11505661a9b"
+      ],
+      [
+        "site-index.html",
+        "0d84789db6cccf1f4871ed0e18b301d457a1f1b5f50e429bd1c85b4df6d3fea1"
+      ],
+      [
+        "theme.css",
+        "ac417426895110f21c43780dbea0b6f462c7fe7be2ddfd8ea4c55455665ddf22"
+      ]
+    ]
+  },
+  "nested": {
+    "algorithm": "sha256 of compact JSON sorted [path, sha256] pairs",
+    "sha256": "74b1a6ea7f0d4e7ea9200917d8219efedb75bf05615f2cc3216bd167386511aa",
+    "files": [
+      [
+        "bijux-pollenomics/index.html",
+        "10d51085b50249d04eee05a64078bfb749da5caad9cf6e4b50695162b181bef6"
+      ],
+      [
+        "bijux-pollenomics/public/nordic-atlas/index.html",
+        "f2a413a5d0bb152e7ce5d2abdd2a861debffe83eb2fd6a6dffce5015670ed212"
+      ],
+      [
+        "build.json",
+        "3de7c952797b1454f952a1c2bbfd89c18354dac60066d8e46100c88896f09a35"
+      ],
+      [
+        "diagram-runtime.js",
+        "d779528926e9278720ba62b9eec1683db1facf2dea9dd395b07b8982fe5082c9"
+      ],
+      [
+        "index.html",
+        "5cc7013aae72accef3612e047208059c9e6dc52f7a33995c19441bd1f887e717"
+      ],
+      [
+        "search-index.json",
+        "653610035b7777db8e050bbf111fe8cc36fbe932132c81503f2ed73a961650ed"
+      ],
+      [
+        "search-runtime.js",
+        "f7a1f8b8d9d00bad6b060567bc2639b17670b08126e4f7c2ff46b183b6f24549"
+      ],
+      [
+        "search.html",
+        "07fc1572d6d6068d104e2fd29c514bb258cab8efca565150ee93453763c7b460"
+      ],
+      [
+        "site-index.html",
+        "a098fa3c0b2222fc975240e068de4cc5beaab8d77aa8d96f9289acef392d26e2"
+      ],
+      [
+        "theme.css",
+        "ac417426895110f21c43780dbea0b6f462c7fe7be2ddfd8ea4c55455665ddf22"
+      ]
+    ]
+  }
+}

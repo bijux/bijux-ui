@@ -1,0 +1,496 @@
+{
+  "scope": "explicit local preview-only canonical link projection; original immutable source copies retained unchanged separately",
+  "fixed_canonical_origin": "https://bijux.io",
+  "source_repositories_changed": false,
+  "strict_validation_unchanged": true,
+  "pages": [
+    {
+      "repository": "bijux/bijux.github.io",
+      "source_revision": "85651619bfb80388d0f3da94524d249fdbf56c93",
+      "source_path": "docs/index.md",
+      "preview_source": "docs/index.md",
+      "original_sha256": "68c206a8bf835bf3106e06d7c85c5ffdcc229b5147727b6ed3bfb09fcc3119d6",
+      "projected_sha256": "6f3713450f123c8d87fdb70cf9c69d2d52743684a679be1805a50bc6f95af6e4",
+      "replacements": [
+        {
+          "line": 44,
+          "original": "infrastructure/index.md",
+          "canonical": "https://bijux.io/infrastructure/",
+          "source_path": "docs/infrastructure/index.md"
+        },
+        {
+          "line": 45,
+          "original": "standards/index.md",
+          "canonical": "https://bijux.io/standards/",
+          "source_path": "docs/standards/index.md"
+        },
+        {
+          "line": 46,
+          "original": "platform/system-map/index.md",
+          "canonical": "https://bijux.io/platform/system-map/",
+          "source_path": "docs/platform/system-map/index.md"
+        },
+        {
+          "line": 47,
+          "original": "platform/delivery-surfaces/index.md",
+          "canonical": "https://bijux.io/platform/delivery-surfaces/",
+          "source_path": "docs/platform/delivery-surfaces/index.md"
+        },
+        {
+          "line": 48,
+          "original": "platform/operational-assurance/index.md",
+          "canonical": "https://bijux.io/platform/operational-assurance/",
+          "source_path": "docs/platform/operational-assurance/index.md"
+        },
+        {
+          "line": 49,
+          "original": "platform/security-model/index.md",
+          "canonical": "https://bijux.io/platform/security-model/",
+          "source_path": "docs/platform/security-model/index.md"
+        },
+        {
+          "line": 50,
+          "original": "projects/index.md",
+          "canonical": "https://bijux.io/projects/",
+          "source_path": "docs/projects/index.md"
+        },
+        {
+          "line": 51,
+          "original": "learning/index.md",
+          "canonical": "https://bijux.io/learning/",
+          "source_path": "docs/learning/index.md"
+        },
+        {
+          "line": 152,
+          "original": "platform/system-map/index.md",
+          "canonical": "https://bijux.io/platform/system-map/",
+          "source_path": "docs/platform/system-map/index.md"
+        },
+        {
+          "line": 293,
+          "original": "infrastructure/index.md",
+          "canonical": "https://bijux.io/infrastructure/",
+          "source_path": "docs/infrastructure/index.md"
+        },
+        {
+          "line": 294,
+          "original": "standards/index.md",
+          "canonical": "https://bijux.io/standards/",
+          "source_path": "docs/standards/index.md"
+        },
+        {
+          "line": 295,
+          "original": "platform/publication-integrity/index.md",
+          "canonical": "https://bijux.io/platform/publication-integrity/",
+          "source_path": "docs/platform/publication-integrity/index.md"
+        },
+        {
+          "line": 296,
+          "original": "projects/bijux-atlas/index.md",
+          "canonical": "https://bijux.io/projects/bijux-atlas/",
+          "source_path": "docs/projects/bijux-atlas/index.md"
+        },
+        {
+          "line": 297,
+          "original": "projects/bijux-gnss/index.md",
+          "canonical": "https://bijux.io/projects/bijux-gnss/",
+          "source_path": "docs/projects/bijux-gnss/index.md"
+        },
+        {
+          "line": 298,
+          "original": "projects/bijux-pollenomics/index.md",
+          "canonical": "https://bijux.io/projects/bijux-pollenomics/",
+          "source_path": "docs/projects/bijux-pollenomics/index.md"
+        },
+        {
+          "line": 299,
+          "original": "projects/bijux-phylogenetics/index.md",
+          "canonical": "https://bijux.io/projects/bijux-phylogenetics/",
+          "source_path": "docs/projects/bijux-phylogenetics/index.md"
+        },
+        {
+          "line": 377,
+          "original": "platform/publication-integrity/index.md",
+          "canonical": "https://bijux.io/platform/publication-integrity/",
+          "source_path": "docs/platform/publication-integrity/index.md"
+        },
+        {
+          "line": 385,
+          "original": "infrastructure/index.md",
+          "canonical": "https://bijux.io/infrastructure/",
+          "source_path": "docs/infrastructure/index.md"
+        },
+        {
+          "line": 386,
+          "original": "standards/index.md",
+          "canonical": "https://bijux.io/standards/",
+          "source_path": "docs/standards/index.md"
+        },
+        {
+          "line": 388,
+          "original": "projects/bijux-core/index.md",
+          "canonical": "https://bijux.io/projects/bijux-core/",
+          "source_path": "docs/projects/bijux-core/index.md"
+        },
+        {
+          "line": 389,
+          "original": "projects/bijux-canon/index.md",
+          "canonical": "https://bijux.io/projects/bijux-canon/",
+          "source_path": "docs/projects/bijux-canon/index.md"
+        },
+        {
+          "line": 390,
+          "original": "projects/bijux-atlas/index.md",
+          "canonical": "https://bijux.io/projects/bijux-atlas/",
+          "source_path": "docs/projects/bijux-atlas/index.md"
+        },
+        {
+          "line": 391,
+          "original": "projects/bijux-gnss/index.md",
+          "canonical": "https://bijux.io/projects/bijux-gnss/",
+          "source_path": "docs/projects/bijux-gnss/index.md"
+        },
+        {
+          "line": 392,
+          "original": "projects/bijux-proteomics/index.md",
+          "canonical": "https://bijux.io/projects/bijux-proteomics/",
+          "source_path": "docs/projects/bijux-proteomics/index.md"
+        },
+        {
+          "line": 393,
+          "original": "projects/bijux-pollenomics/index.md",
+          "canonical": "https://bijux.io/projects/bijux-pollenomics/",
+          "source_path": "docs/projects/bijux-pollenomics/index.md"
+        },
+        {
+          "line": 394,
+          "original": "projects/bijux-phylogenetics/index.md",
+          "canonical": "https://bijux.io/projects/bijux-phylogenetics/",
+          "source_path": "docs/projects/bijux-phylogenetics/index.md"
+        },
+        {
+          "line": 396,
+          "original": "learning/index.md",
+          "canonical": "https://bijux.io/learning/",
+          "source_path": "docs/learning/index.md"
+        },
+        {
+          "line": 399,
+          "original": "platform/",
+          "canonical": "https://bijux.io/platform/",
+          "source_path": "docs/platform/index.md"
+        },
+        {
+          "line": 400,
+          "original": "projects/",
+          "canonical": "https://bijux.io/projects/",
+          "source_path": "docs/projects/index.md"
+        },
+        {
+          "line": 401,
+          "original": "platform/publication-integrity/",
+          "canonical": "https://bijux.io/platform/publication-integrity/",
+          "source_path": "docs/platform/publication-integrity/index.md"
+        },
+        {
+          "line": 402,
+          "original": "platform/operational-assurance/",
+          "canonical": "https://bijux.io/platform/operational-assurance/",
+          "source_path": "docs/platform/operational-assurance/index.md"
+        },
+        {
+          "line": 403,
+          "original": "learning/",
+          "canonical": "https://bijux.io/learning/",
+          "source_path": "docs/learning/index.md"
+        }
+      ]
+    },
+    {
+      "repository": "bijux/bijux-pollenomics",
+      "source_revision": "cd3e2d08660a54eb7e329142613ca992ba1892f4",
+      "source_path": "docs/index.md",
+      "preview_source": "docs/bijux-pollenomics/index.md",
+      "original_sha256": "518033fe0ec8b935ece826dd57cfb80054fcbfb820df46b61563e9056b8edaed",
+      "projected_sha256": "c77d41e7f81cc01beef8470f6457da021fb692a7cf8278f6c1ae9765f1828282",
+      "replacements": [
+        {
+          "line": 18,
+          "original": "public/pollenomics/index.md",
+          "canonical": "https://bijux.io/bijux-pollenomics/public/pollenomics/",
+          "source_path": "docs/public/pollenomics/index.md"
+        },
+        {
+          "line": 18,
+          "original": "public/pollenomics-data/domain-language.md",
+          "canonical": "https://bijux.io/bijux-pollenomics/public/pollenomics-data/domain-language/",
+          "source_path": "docs/public/pollenomics-data/domain-language.md"
+        },
+        {
+          "line": 45,
+          "original": "public/pollenomics/",
+          "canonical": "https://bijux.io/bijux-pollenomics/public/pollenomics/",
+          "source_path": "docs/public/pollenomics/index.md"
+        },
+        {
+          "line": 46,
+          "original": "public/pollenomics-data/",
+          "canonical": "https://bijux.io/bijux-pollenomics/public/pollenomics-data/",
+          "source_path": "docs/public/pollenomics-data/index.md"
+        },
+        {
+          "line": 48,
+          "original": "public/pollenomics-data/database/",
+          "canonical": "https://bijux.io/bijux-pollenomics/public/pollenomics-data/database/",
+          "source_path": "docs/public/pollenomics-data/database/index.md"
+        },
+        {
+          "line": 49,
+          "original": "report/",
+          "canonical": "https://bijux.io/bijux-pollenomics/report/",
+          "source_path": "docs/report/index.md"
+        },
+        {
+          "line": 51,
+          "original": "public/nordic-atlas/",
+          "canonical": "https://bijux.io/bijux-pollenomics/public/nordic-atlas/",
+          "source_path": "docs/public/nordic-atlas/index.md"
+        },
+        {
+          "line": 52,
+          "original": "public/fieldwork/",
+          "canonical": "https://bijux.io/bijux-pollenomics/public/fieldwork/",
+          "source_path": "docs/public/fieldwork/index.md"
+        },
+        {
+          "line": 57,
+          "original": "public/pollenomics/index.md",
+          "canonical": "https://bijux.io/bijux-pollenomics/public/pollenomics/",
+          "source_path": "docs/public/pollenomics/index.md"
+        },
+        {
+          "line": 58,
+          "original": "public/pollenomics-data/domain-language.md",
+          "canonical": "https://bijux.io/bijux-pollenomics/public/pollenomics-data/domain-language/",
+          "source_path": "docs/public/pollenomics-data/domain-language.md"
+        },
+        {
+          "line": 59,
+          "original": "public/pollenomics-data/index.md",
+          "canonical": "https://bijux.io/bijux-pollenomics/public/pollenomics-data/",
+          "source_path": "docs/public/pollenomics-data/index.md"
+        },
+        {
+          "line": 60,
+          "original": "public/pollenomics-data/curation/index.md",
+          "canonical": "https://bijux.io/bijux-pollenomics/public/pollenomics-data/curation/",
+          "source_path": "docs/public/pollenomics-data/curation/index.md"
+        },
+        {
+          "line": 61,
+          "original": "report/index.md",
+          "canonical": "https://bijux.io/bijux-pollenomics/report/",
+          "source_path": "docs/report/index.md"
+        },
+        {
+          "line": 63,
+          "original": "public/nordic-atlas/sweden-lake-priorities/index.md",
+          "canonical": "https://bijux.io/bijux-pollenomics/public/nordic-atlas/sweden-lake-priorities/",
+          "source_path": "docs/public/nordic-atlas/sweden-lake-priorities/index.md"
+        },
+        {
+          "line": 147,
+          "original": "public/pollenomics-data/sources/index.md",
+          "canonical": "https://bijux.io/bijux-pollenomics/public/pollenomics-data/sources/",
+          "source_path": "docs/public/pollenomics-data/sources/index.md"
+        },
+        {
+          "line": 148,
+          "original": "public/pollenomics-data/database/index.md",
+          "canonical": "https://bijux.io/bijux-pollenomics/public/pollenomics-data/database/",
+          "source_path": "docs/public/pollenomics-data/database/index.md"
+        },
+        {
+          "line": 149,
+          "original": "public/pollenomics-data/evidence/index.md",
+          "canonical": "https://bijux.io/bijux-pollenomics/public/pollenomics-data/evidence/",
+          "source_path": "docs/public/pollenomics-data/evidence/index.md"
+        },
+        {
+          "line": 150,
+          "original": "public/pollenomics-data/curation/index.md",
+          "canonical": "https://bijux.io/bijux-pollenomics/public/pollenomics-data/curation/",
+          "source_path": "docs/public/pollenomics-data/curation/index.md"
+        },
+        {
+          "line": 151,
+          "original": "public/pollenomics-data/publications/index.md",
+          "canonical": "https://bijux.io/bijux-pollenomics/public/pollenomics-data/publications/",
+          "source_path": "docs/public/pollenomics-data/publications/index.md"
+        },
+        {
+          "line": 153,
+          "original": "public/fieldwork/index.md",
+          "canonical": "https://bijux.io/bijux-pollenomics/public/fieldwork/",
+          "source_path": "docs/public/fieldwork/index.md"
+        },
+        {
+          "line": 190,
+          "original": "report/repository_final_release_refusal.md",
+          "canonical": "https://bijux.io/bijux-pollenomics/report/repository_final_release_refusal/",
+          "source_path": "docs/report/repository_final_release_refusal.md"
+        },
+        {
+          "line": 203,
+          "original": "public/pollenomics/operations/index.md",
+          "canonical": "https://bijux.io/bijux-pollenomics/public/pollenomics/operations/",
+          "source_path": "docs/public/pollenomics/operations/index.md"
+        },
+        {
+          "line": 204,
+          "original": "public/pollenomics-data/index.md",
+          "canonical": "https://bijux.io/bijux-pollenomics/public/pollenomics-data/",
+          "source_path": "docs/public/pollenomics-data/index.md"
+        },
+        {
+          "line": 205,
+          "original": "report/index.md",
+          "canonical": "https://bijux.io/bijux-pollenomics/report/",
+          "source_path": "docs/report/index.md"
+        },
+        {
+          "line": 47,
+          "original": "public/pollenomics-data/domain-language/",
+          "canonical": "https://bijux.io/bijux-pollenomics/public/pollenomics-data/domain-language/",
+          "source_path": "docs/public/pollenomics-data/domain-language.md"
+        },
+        {
+          "line": 50,
+          "original": "report/how-to-read/",
+          "canonical": "https://bijux.io/bijux-pollenomics/report/how-to-read/",
+          "source_path": "docs/report/how-to-read.md"
+        }
+      ]
+    },
+    {
+      "repository": "bijux/bijux-pollenomics",
+      "source_revision": "cd3e2d08660a54eb7e329142613ca992ba1892f4",
+      "source_path": "docs/public/nordic-atlas/index.md",
+      "preview_source": "docs/bijux-pollenomics/public/nordic-atlas/index.md",
+      "original_sha256": "e54c5a90029157388d288cbefe022d229ae291ab3948f10e30089cafa8f33a67",
+      "projected_sha256": "58f1edae58c7be7bf6d8988a0384576dffbf12c52da80ae7e5136a846672b817",
+      "replacements": [
+        {
+          "line": 23,
+          "original": "../pollenomics-data/publications/geographic-lineage.md",
+          "canonical": "https://bijux.io/bijux-pollenomics/public/pollenomics-data/publications/geographic-lineage/",
+          "source_path": "docs/public/pollenomics-data/publications/geographic-lineage.md"
+        },
+        {
+          "line": 63,
+          "original": "../../report/regions/nordic/README.md",
+          "canonical": "https://bijux.io/bijux-pollenomics/report/regions/nordic/",
+          "source_path": "docs/report/regions/nordic/README.md"
+        },
+        {
+          "line": 64,
+          "original": "../../report/regions/nordic/nordic_summary.json",
+          "canonical": "https://bijux.io/bijux-pollenomics/report/regions/nordic/nordic_summary.json",
+          "source_path": "docs/report/regions/nordic/nordic_summary.json"
+        },
+        {
+          "line": 65,
+          "original": "../../report/regions/nordic/nordic_map_publication_contract.md",
+          "canonical": "https://bijux.io/bijux-pollenomics/report/regions/nordic/nordic_map_publication_contract/",
+          "source_path": "docs/report/regions/nordic/nordic_map_publication_contract.md"
+        },
+        {
+          "line": 88,
+          "original": "./chronology-playback/index.md",
+          "canonical": "https://bijux.io/bijux-pollenomics/public/nordic-atlas/chronology-playback/",
+          "source_path": "docs/public/nordic-atlas/chronology-playback/index.md"
+        },
+        {
+          "line": 89,
+          "original": "../../report/index.md",
+          "canonical": "https://bijux.io/bijux-pollenomics/report/",
+          "source_path": "docs/report/index.md"
+        },
+        {
+          "line": 90,
+          "original": "../../report/world/world_map.html",
+          "canonical": "https://bijux.io/bijux-pollenomics/report/world/world_map.html",
+          "source_path": "docs/report/world/world_map.html"
+        },
+        {
+          "line": 91,
+          "original": "../../report/regions/europe-plus/europe-plus_map.html",
+          "canonical": "https://bijux.io/bijux-pollenomics/report/regions/europe-plus/europe-plus_map.html",
+          "source_path": "docs/report/regions/europe-plus/europe-plus_map.html"
+        },
+        {
+          "line": 92,
+          "original": "./sweden-lake-priorities/index.md",
+          "canonical": "https://bijux.io/bijux-pollenomics/public/nordic-atlas/sweden-lake-priorities/",
+          "source_path": "docs/public/nordic-atlas/sweden-lake-priorities/index.md"
+        },
+        {
+          "line": 121,
+          "original": "./chronology-playback/index.md",
+          "canonical": "https://bijux.io/bijux-pollenomics/public/nordic-atlas/chronology-playback/",
+          "source_path": "docs/public/nordic-atlas/chronology-playback/index.md"
+        },
+        {
+          "line": 173,
+          "original": "../pollenomics-data/domain-language.md",
+          "canonical": "https://bijux.io/bijux-pollenomics/public/pollenomics-data/domain-language/",
+          "source_path": "docs/public/pollenomics-data/domain-language.md"
+        },
+        {
+          "line": 252,
+          "original": "../../report/regions/nordic/nordic_map_publication_contract.md",
+          "canonical": "https://bijux.io/bijux-pollenomics/report/regions/nordic/nordic_map_publication_contract/",
+          "source_path": "docs/report/regions/nordic/nordic_map_publication_contract.md"
+        },
+        {
+          "line": 254,
+          "original": "../../report/regions/nordic/nordic_point_traceability.md",
+          "canonical": "https://bijux.io/bijux-pollenomics/report/regions/nordic/nordic_point_traceability/",
+          "source_path": "docs/report/regions/nordic/nordic_point_traceability.md"
+        },
+        {
+          "line": 256,
+          "original": "../../report/regions/nordic/nordic_animal_atlas_evidence.json",
+          "canonical": "https://bijux.io/bijux-pollenomics/report/regions/nordic/nordic_animal_atlas_evidence.json",
+          "source_path": "docs/report/regions/nordic/nordic_animal_atlas_evidence.json"
+        },
+        {
+          "line": 258,
+          "original": "../../report/animal_atlas_exclusion_report.md",
+          "canonical": "https://bijux.io/bijux-pollenomics/report/animal_atlas_exclusion_report/",
+          "source_path": "docs/report/animal_atlas_exclusion_report.md"
+        },
+        {
+          "line": 260,
+          "original": "../pollenomics-data/publications/point-rules.md",
+          "canonical": "https://bijux.io/bijux-pollenomics/public/pollenomics-data/publications/point-rules/",
+          "source_path": "docs/public/pollenomics-data/publications/point-rules.md"
+        },
+        {
+          "line": 262,
+          "original": "../pollenomics-data/publications/filters-and-popups.md",
+          "canonical": "https://bijux.io/bijux-pollenomics/public/pollenomics-data/publications/filters-and-popups/",
+          "source_path": "docs/public/pollenomics-data/publications/filters-and-popups.md"
+        },
+        {
+          "line": 264,
+          "original": "../pollenomics-data/publications/limits.md",
+          "canonical": "https://bijux.io/bijux-pollenomics/public/pollenomics-data/publications/limits/",
+          "source_path": "docs/public/pollenomics-data/publications/limits.md"
+        }
+      ]
+    }
+  ],
+  "unresolved": [],
+  "map_bytes_changed": false
+}
