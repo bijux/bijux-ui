@@ -90,6 +90,7 @@ export async function previewIsolatedSite(project: string, site: string, root: s
   const html = raw.toString('utf8');
   if (html.split(token).length !== 2) throw new Error('isolated target must contain exactly one explicit marker');
   let parentPort = 0;
+  let assetOrigin = '';
   const assets = createServer((request, response) => {
     if (request.method !== 'GET' && request.method !== 'HEAD') { response.writeHead(405).end(); return; }
     let name: string; try { name = new URL(request.url ?? '', 'http://127.0.0.1').pathname; } catch { response.writeHead(404).end(); return; }
@@ -97,12 +98,12 @@ export async function previewIsolatedSite(project: string, site: string, root: s
     response.writeHead(200, { 'Content-Type': types[extname(name).toLowerCase()] ?? 'application/octet-stream',
       'Content-Length': String(bytes.length), 'Access-Control-Allow-Origin': '*', 'Cross-Origin-Resource-Policy': 'cross-origin',
       'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow',
-      'Content-Security-Policy': `sandbox allow-scripts; default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors http://127.0.0.1:${parentPort}; base-uri 'none'; form-action 'none'` });
+      'Content-Security-Policy': `sandbox allow-scripts; default-src 'none'; script-src ${assetOrigin} 'unsafe-inline'; style-src ${assetOrigin} 'unsafe-inline'; img-src ${assetOrigin} data:; connect-src ${assetOrigin}; frame-ancestors http://127.0.0.1:${parentPort}; base-uri 'none'; form-action 'none'` });
     response.end(request.method === 'HEAD' ? undefined : bytes);
   });
   let server: Server | undefined;
   try {
-    const assetPort = await listen(assets, 0); const assetOrigin = `http://127.0.0.1:${assetPort}`;
+    const assetPort = await listen(assets, 0); assetOrigin = `http://127.0.0.1:${assetPort}`;
     const title = frameTitle.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     const iframe = `<a href="${assetOrigin}${entry}" target="_blank" rel="noopener noreferrer">Open ${title} in a new tab</a><iframe title="${title}" sandbox="allow-scripts" referrerpolicy="no-referrer" src="${assetOrigin}${entry}" width="100%" height="740"></iframe>`;
     const derived = Buffer.from(html.replace(token, iframe));

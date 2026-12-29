@@ -11,7 +11,8 @@ test('isolated interactive content is opaque in the frame and in a new tab', asy
   await mkdir(resolve(project, 'docs')); await mkdir(resolve(project, 'bundle')); await mkdir(resolve(project, 'artifacts'));
   await writeFile(resolve(project, 'docs/index.md'), '# Preview\n\n<div id="map"></div>\n');
   const assets = new Map([
-    ['map.html', '<!doctype html><title>Map</title><p id="state">loading</p><script>fetch("data.json").then(r=>r.json()).then(x=>document.querySelector("#state").textContent=x.value)</script>'],
+    ['map.html', '<!doctype html><title>Map</title><p id="state">loading</p><script src="map.js"></script>'],
+    ['map.js', 'fetch("data.json").then(r=>r.json()).then(x=>document.querySelector("#state").textContent=x.value)'],
     ['data.json', '{"value":"ready"}'],
   ]);
   const rows = [];

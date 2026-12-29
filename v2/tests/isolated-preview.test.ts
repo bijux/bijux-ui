@@ -31,7 +31,7 @@ test('isolated preview binds a verified page to an opaque sandbox and exact admi
   const frame = await fetch(preview.assetOrigin + '/map.html');
   assert.equal(frame.status, 200); assert.equal(frame.headers.get('access-control-allow-origin'), '*');
   assert.match(frame.headers.get('content-security-policy') ?? '', /sandbox allow-scripts/);
-  assert.match(frame.headers.get('content-security-policy') ?? '', /connect-src 'self'/);
+  assert.ok((frame.headers.get('content-security-policy') ?? '').includes(`connect-src ${preview.assetOrigin};`));
   assert.equal(await frame.text(), '<!doctype html><title>Map</title><script>window.probe=1</script>');
   assert.equal((await fetch(preview.assetOrigin + '/unknown.js')).status, 404);
   await writeFile(resolve(f.project, 'artifacts/site/index.html'), 'tampered');
