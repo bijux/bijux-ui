@@ -58,8 +58,8 @@ a site.
 
 ## Retained offline source
 
-After verifying and materializing the exact UI source online, retain its Git
-objects and the `refs/remotes/origin/main` history that contains the selected
+After verifying and materializing the exact UI source online, retain a physical
+Git checkout without external object alternates. Retain its Git objects and the `refs/remotes/origin/main` history that contains the selected
 commit. Commit the same full UI SHA in `.github/standards/bijux-ui.sha` in the
 consumer. Then `BIJUX_UI_OFFLINE=1` allows the source projection and `--check`
 commands above to run without GitHub access or credentials. A missing historical

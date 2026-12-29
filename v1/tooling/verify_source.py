@@ -109,6 +109,13 @@ def verify_retained(source: Path, checkout: Path, commit: str) -> dict:
     if not re.fullmatch('[a-f0-9]{40}', commit):
         raise ValueError('An exact full commit SHA is required')
     root = checkout.resolve()
+    gitdir = root / '.git'
+    objects = gitdir / 'objects'
+    info = objects / 'info'
+    if not gitdir.is_dir() or gitdir.is_symlink() or not objects.is_dir() or objects.is_symlink() or info.is_symlink():
+        raise ValueError('Retained UI source requires a self-contained Git object store')
+    if any((info / name).exists() or (info / name).is_symlink() for name in ('alternates', 'http-alternates')):
+        raise ValueError('Retained UI source cannot use external Git object alternates')
     environment = {key: value for key, value in os.environ.items()
                    if key not in {'GIT_DIR', 'GIT_WORK_TREE', 'GIT_COMMON_DIR', 'GIT_OBJECT_DIRECTORY',
                                   'GIT_ALTERNATE_OBJECT_DIRECTORIES', 'GIT_REPLACE_REF_BASE', 'GIT_GRAFT_FILE'}}

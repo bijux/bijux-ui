@@ -75,9 +75,21 @@ class RetainedSourceTests(unittest.TestCase):
     def test_git_transport_deny_blocks_network_before_contact(self):
         environment = {**os.environ, 'GIT_ALLOW_PROTOCOL': '', 'GIT_TERMINAL_PROMPT': '0'}
         probe = subprocess.run(['git', 'ls-remote', 'https://example.invalid/unavailable.git'],
-                               env=environment, capture_output=True, text=True, timeout=5)
+                               cwd=self.root, env=environment, capture_output=True, text=True, timeout=5)
         self.assertNotEqual(probe.returncode, 0)
         self.assertIn("transport 'https' not allowed", probe.stderr)
+
+    def test_external_object_stores_and_linked_worktrees_are_refused(self):
+        alternate = self.ui / '.git/objects/info/alternates'
+        alternate.parent.mkdir(parents=True, exist_ok=True)
+        alternate.write_text(str(self.root / 'other-objects') + '\n')
+        with self.assertRaisesRegex(ValueError, 'external Git object alternates'):
+            VERIFIER.verify_retained(self.source, self.ui, self.sha)
+        alternate.unlink()
+        linked = self.root / 'linked'
+        git(self.ui, 'worktree', 'add', '--detach', str(linked), self.sha)
+        with self.assertRaisesRegex(ValueError, 'self-contained Git object store'):
+            VERIFIER.verify_retained(linked / 'v1/shared/bijux-docs', linked, self.sha)
 
     def test_grafted_history_cannot_supply_retained_main(self):
         grafts = self.ui / '.git/info/grafts'
