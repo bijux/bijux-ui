@@ -2,6 +2,12 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#134](https://github.com/bijux/bijux-ui/pull/134) — Core publication qualification
+
+- Provide an isolated native workflow for Core documentation with an exact accepted UI source.
+- Run the frozen renderer, Core documentation checks and publication admission without deployment.
+- Results apply to the documented source pins and do not change Core's live workflow.
+
 ### [#133](https://github.com/bijux/bijux-ui/pull/133) — isolated publication installer
 
 - Isolate frozen renderer and source-wheel installs from consumer uv and pip configuration.
