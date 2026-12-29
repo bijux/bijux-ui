@@ -110,6 +110,8 @@ def published_bytes(context: dict, sha: str, source: str, origin: str | None = N
         raise RuntimeError('UI authority cannot claim Std-owned projection input: ' + source)
     result = subprocess.run(['git', '-C', root, 'show', sha + ':' + prefix + source], capture_output=True)
     if result.returncode:
+        if os.environ.get('BIJUX_UI_OFFLINE') == '1':
+            raise RuntimeError('Retained prior projection source is unavailable; offline fetch refused')
         exists = subprocess.run(['git', '-C', root, 'cat-file', '-e', sha + '^{commit}'], capture_output=True)
         if not exists.returncode:
             raise RuntimeError('Prior accepted projection source lacks recorded path: ' + source)
