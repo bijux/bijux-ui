@@ -2,6 +2,11 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#137](https://github.com/bijux/bijux-ui/pull/137) — Python documentation and deployment interfaces
+
+- Own the Python documentation Make interface and verify its selected source before acting.
+- Provide a reusable deployment workflow with the existing admission and Pages boundaries; hosted consumer deployment remains unverified.
+
 ### [#136](https://github.com/bijux/bijux-ui/pull/136) — retained offline MkDocs source
 
 - Verify a committed UI pin and retained Git history without a network callback.
