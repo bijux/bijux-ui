@@ -45,14 +45,14 @@ else:
             uv = binary / 'uv'
             uv.write_text(f'''#!{sys.executable}
 import json,os,pathlib,sys
-if sys.argv[1:] == ['--version']:
-    print('uv 0.11.17')
-    raise SystemExit(0)
 for name in os.environ:
     if (name.startswith('UV_') and name not in {{'UV_NO_CONFIG','UV_PYTHON_DOWNLOADS','UV_CACHE_DIR'}}) or name.startswith('PIP_'):
         raise SystemExit('ambient installer setting reached uv: ' + name)
 if os.environ.get('UV_NO_CONFIG') != '1':
     raise SystemExit('project configuration was not isolated')
+if sys.argv[1:] == ['--version']:
+    print('uv 0.11.17')
+    raise SystemExit(0)
 with pathlib.Path('uv-calls.jsonl').open('a') as output:
     output.write(json.dumps(sys.argv[1:]) + '\\n')
 ''')

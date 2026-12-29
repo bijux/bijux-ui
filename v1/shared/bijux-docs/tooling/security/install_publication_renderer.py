@@ -83,7 +83,7 @@ def install(root: Path, recipe: str, python: str, name: str) -> Path:
     probe = subprocess.check_output([python, "-c", "import json,platform,sys; print(json.dumps([platform.system(),platform.machine(),platform.python_version(),sys.implementation.name]))"], env=environment, text=True)
     if json.loads(probe) != ["Linux", "x86_64", "3.11.17", "cpython"]:
         raise ValueError("Publication renderer requires the reviewed Linux x86_64 CPython 3.11.17 runtime")
-    installer_version = subprocess.check_output(["uv", "--version"], text=True).strip()
+    installer_version = subprocess.check_output(["uv", "--version"], env=environment, text=True).strip()
     if not re.fullmatch(r"uv 0\.11\.17(?: \([A-Za-z0-9._ -]+\))?", installer_version):
         raise ValueError("Publication renderer requires uv 0.11.17")
     destination.parent.mkdir(parents=True, exist_ok=True)
