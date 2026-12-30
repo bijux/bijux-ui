@@ -74,6 +74,18 @@ class GeneratedSuiteTests(unittest.TestCase):
         self.assertEqual(execute(self.suite, self.manifest, self.report), 1)
         self.assertEqual(json.loads(self.report.read_text())["qualification"], "failed")
 
+    def test_nested_package_tests_use_their_package_imports(self):
+        package = self.suite / "nested"
+        package.mkdir()
+        (package / "__init__.py").write_text("")
+        (package / "support.py").write_text("VALUE = 3\n")
+        (package / "test_case.py").write_text(
+            "import unittest\nfrom .support import VALUE\n"
+            "class Example(unittest.TestCase):\n def test_case(self): self.assertEqual(VALUE, 3)\n"
+        )
+        self.declaration({"nested/test_case.py": {"owner": "ui", "status": "active", "ids": ["nested.test_case.Example.test_case"]}})
+        self.assertEqual(execute(self.suite, self.manifest, self.report, top_level=self.suite), 0)
+
     def test_pending_is_explicitly_incomplete(self):
         (self.suite / "test_pending.py").write_text("raise RuntimeError('not executed')\n")
         self.declaration({"test_pending.py": {"owner": "ui", "status": "pending", "reason": "fixture unavailable"}})

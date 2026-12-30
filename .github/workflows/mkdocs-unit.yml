@@ -74,9 +74,16 @@ jobs:
           if-no-files-found: error
       - id: python-source
         if: steps.plan.outputs.mkdocs == 'true'
-        run: python -m unittest discover -s v1/tests/source
+        run: python -B v1/tests/source/generated_suite.py --source
         env:
           PYTHONDONTWRITEBYTECODE: '1'
+      - name: Retain source test inventory
+        if: always() && steps.python-source.outcome != 'skipped' && steps.python-source.outcome != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mkdocs-source-test-inventory
+          path: artifacts/v1/source-tests/inventory.json
+          if-no-files-found: error
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         if: steps.plan.outputs.mkdocs == 'true'
         with:

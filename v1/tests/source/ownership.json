@@ -1,0 +1,325 @@
+{
+  "schema": 1,
+  "modules": {
+    "artifact_validation/test_origins.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "artifact_validation.test_origins.OriginTests.test_declared_development_and_external_links_do_not_grant_worker_authority",
+        "artifact_validation.test_origins.OriginTests.test_default_https_port_and_host_case_preserve_worker_and_search_ownership",
+        "artifact_validation.test_origins.OriginTests.test_http_worker_is_not_owned_by_an_https_site",
+        "artifact_validation.test_origins.OriginTests.test_other_schemes_hosts_ports_and_credentials_remain_outside"
+      ],
+      "fixtures": [
+        "v1/tests/source/artifact_validation/test_origins.py",
+        "v1/tests/source/artifact_validation/support.py"
+      ]
+    },
+    "artifact_validation/test_redirects.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "artifact_validation.test_redirects.RedirectTests.test_cycles_preserve_real_hops_independent_of_page_creation_order",
+        "artifact_validation.test_redirects.RedirectTests.test_self_loops_and_separate_cycles_remain_explicit_and_stable",
+        "artifact_validation.test_redirects.RedirectTests.test_shared_tails_do_not_repeat_or_reorder_a_cycle"
+      ],
+      "fixtures": [
+        "v1/tests/source/artifact_validation/test_redirects.py",
+        "v1/tests/source/artifact_validation/support.py"
+      ]
+    },
+    "artifact_validation/test_robots.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "artifact_validation.test_robots.RobotsTests.test_exact_case_insensitive_directives_exclude_only_sitemap_membership",
+        "artifact_validation.test_robots.RobotsTests.test_unrelated_tokens_cannot_hide_a_canonical_route",
+        "artifact_validation.test_robots.RobotsTests.test_valueless_attributes_keep_diagnostics_available_without_exclusion"
+      ],
+      "fixtures": [
+        "v1/tests/source/artifact_validation/test_robots.py",
+        "v1/tests/source/artifact_validation/support.py"
+      ]
+    },
+    "artifact_validation/test_search.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "artifact_validation.test_search.SearchTests.test_bad_configuration_does_not_hide_other_document_diagnostics",
+        "artifact_validation.test_search.SearchTests.test_bad_destination_does_not_suppress_later_rows_or_workers",
+        "artifact_validation.test_search.SearchTests.test_missing_index_keeps_configuration_diagnostics_and_zero_coverage",
+        "artifact_validation.test_search.SearchTests.test_partial_corpus_counts_only_qualified_rows_and_reports_coverage"
+      ],
+      "fixtures": [
+        "v1/tests/source/artifact_validation/test_search.py",
+        "v1/tests/source/artifact_validation/support.py"
+      ]
+    },
+    "artifact_validation/test_sitemaps.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "artifact_validation.test_sitemaps.SitemapTests.test_actual_generated_sitemap_and_compressed_bytes_pass_the_public_checker",
+        "artifact_validation.test_sitemaps.SitemapTests.test_duplicate_primary_routes_remain_refused",
+        "artifact_validation.test_sitemaps.SitemapTests.test_extension_locations_never_replace_or_expand_canonical_membership",
+        "artifact_validation.test_sitemaps.SitemapTests.test_supported_sitemap_and_matching_compressed_copy_pass",
+        "artifact_validation.test_sitemaps.SitemapTests.test_unrelated_or_incomplete_xml_cannot_supply_canonical_routes"
+      ],
+      "fixtures": [
+        "v1/tests/source/artifact_validation/test_sitemaps.py",
+        "v1/tests/source/artifact_validation/support.py"
+      ]
+    },
+    "test_build_consumer.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "test_build_consumer.ConsumerBuildTests.test_changed_unknown_or_aliased_templates_are_refused_without_replacement",
+        "test_build_consumer.ConsumerBuildTests.test_copies_physical_internal_file_and_directory_links_without_mutating_source",
+        "test_build_consumer.ConsumerBuildTests.test_dormant_analytics_template_is_ignored_but_configured_integration_is_refused",
+        "test_build_consumer.ConsumerBuildTests.test_existing_bundled_templates_are_accepted_only_when_byte_identical",
+        "test_build_consumer.ConsumerBuildTests.test_existing_site_head_override_remains_supported",
+        "test_build_consumer.ConsumerBuildTests.test_git_history_is_copied_without_mutating_input_and_detects_changes",
+        "test_build_consumer.ConsumerBuildTests.test_git_history_rejects_linked_git_directory",
+        "test_build_consumer.ConsumerBuildTests.test_inventory_ignores_only_non_input_roots_and_binds_internal_links",
+        "test_build_consumer.ConsumerBuildTests.test_receipt_refuses_changed_input_output_and_runtime_identity",
+        "test_build_consumer.ConsumerBuildTests.test_refuses_aliases_and_overlapping_mutable_directories",
+        "test_build_consumer.ConsumerBuildTests.test_refuses_directory_link_cycles",
+        "test_build_consumer.ConsumerBuildTests.test_refuses_escaping_excluded_chained_and_directory_alias_targets",
+        "test_build_consumer.ConsumerBuildTests.test_refuses_existing_output_and_authored_asset_conflicts",
+        "test_build_consumer.ConsumerBuildTests.test_refuses_noncanonical_link_that_depends_on_an_empty_intermediate_directory"
+      ],
+      "fixtures": [
+        "v1/tests/source/test_build_consumer.py"
+      ]
+    },
+    "test_distribution_admission.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "test_distribution_admission.DistributionAdmissionTests.test_checkout_uses_ordinary_clean_git_despite_redirecting_environment",
+        "test_distribution_admission.DistributionAdmissionTests.test_current_main_and_exact_current_attempt_job_pass",
+        "test_distribution_admission.DistributionAdmissionTests.test_current_profile_and_image_labels_keep_both_lines_separate",
+        "test_distribution_admission.DistributionAdmissionTests.test_native_source_actor_host_event_and_workflow_are_closed",
+        "test_distribution_admission.DistributionAdmissionTests.test_newer_failed_retry_and_changed_main_cannot_reuse_old_success",
+        "test_distribution_admission.DistributionAdmissionTests.test_profile_changes_need_complete_explicit_runtime_and_advisory_identity",
+        "test_distribution_admission.DistributionAdmissionTests.test_revocation_inventory_denies_image_and_source_and_malformed_records",
+        "test_distribution_admission.DistributionAdmissionTests.test_unknown_physical_jobs_boolean_attempts_and_inactive_jobs_refuse",
+        "test_distribution_admission.DistributionAdmissionTests.test_wrong_failed_missing_and_incomplete_gate_metadata_refuse"
+      ],
+      "fixtures": [
+        "v1/tests/source/test_distribution_admission.py"
+      ]
+    },
+    "test_distribution_attestation.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "test_distribution_attestation.DistributionAttestationTests.test_empty_or_different_sbom_cannot_establish_the_expected_document",
+        "test_distribution_attestation.DistributionAttestationTests.test_exact_structural_subject_and_attempt_are_required",
+        "test_distribution_attestation.DistributionAttestationTests.test_native_verifier_receives_closed_role_source_and_runner_policy_before_acceptance",
+        "test_distribution_attestation.DistributionAttestationTests.test_sbom_must_represent_the_independently_observed_installed_packages"
+      ],
+      "fixtures": [
+        "v1/tests/source/test_distribution_attestation.py"
+      ]
+    },
+    "test_distribution_recovery.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "test_distribution_recovery.DistributionRecoveryTests.test_anonymous_pull_disables_helpers_and_removes_host_credentials",
+        "test_distribution_recovery.DistributionRecoveryTests.test_only_complete_reviewed_nonrevoked_recovery_is_selected",
+        "test_distribution_recovery.DistributionRecoveryTests.test_release_policy_refuses_duplicate_fields_and_source_aliases",
+        "test_distribution_recovery.DistributionRecoveryTests.test_remote_endpoint_and_failed_pull_are_unavailable"
+      ],
+      "fixtures": [
+        "v1/tests/source/test_distribution_recovery.py"
+      ]
+    },
+    "test_distribution_release.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "test_distribution_release.DistributionReleaseTests.test_complete_source_profile_image_and_fresh_scopes_are_mandatory",
+        "test_distribution_release.DistributionReleaseTests.test_missing_tag_inspection_cannot_outlive_current_source_or_fresh_advisories",
+        "test_distribution_release.DistributionReleaseTests.test_native_attempt_rejects_missing_zero_and_noncanonical_values",
+        "test_distribution_release.DistributionReleaseTests.test_other_attempt_or_unreviewed_recovery_refuses_before_mutation",
+        "test_distribution_release.DistributionReleaseTests.test_promotion_preserves_manifest_and_executes_no_image",
+        "test_distribution_release.DistributionReleaseTests.test_retained_release_population_cannot_be_omitted_or_relabelled",
+        "test_distribution_release.DistributionReleaseTests.test_tag_read_requires_same_digest_or_explicit_missing_not_transport_failure"
+      ],
+      "fixtures": [
+        "v1/tests/source/test_distribution_release.py"
+      ]
+    },
+    "test_distribution_runtime.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "test_distribution_runtime.DistributionRuntimeTests.test_changed_profile_source_runtime_bundle_and_package_closure_refuse",
+        "test_distribution_runtime.DistributionRuntimeTests.test_equal_package_versions_cannot_hide_changed_vendor_bytes_or_bootstrap",
+        "test_distribution_runtime.DistributionRuntimeTests.test_exact_reviewed_lock_and_bundle_form_the_expected_subject",
+        "test_distribution_runtime.DistributionRuntimeTests.test_executed_runtime_uses_inspected_image_id_and_refuses_a_replaced_build",
+        "test_distribution_runtime.DistributionRuntimeTests.test_historical_profile_remains_explicit_without_downgrading_current_payload_checks"
+      ],
+      "fixtures": [
+        "v1/tests/source/test_distribution_runtime.py"
+      ]
+    },
+    "test_documentation_deployment.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "test_documentation_deployment.DocumentationDeploymentTests.test_event_and_artifact_checks_reject_untrusted_inputs",
+        "test_documentation_deployment.DocumentationDeploymentTests.test_publication_requires_exact_commit_and_admission",
+        "test_documentation_deployment.DocumentationDeploymentTests.test_ui_source_requires_an_accepted_exact_pin"
+      ],
+      "fixtures": [
+        "v1/tests/source/test_documentation_deployment.py"
+      ]
+    },
+    "test_generated_suite.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "test_generated_suite.GeneratedSuiteTests.test_empty_and_skipped_suites_do_not_pass",
+        "test_generated_suite.GeneratedSuiteTests.test_missing_and_unexpected_test_ids_fail",
+        "test_generated_suite.GeneratedSuiteTests.test_nested_module_runs_and_missing_or_unknown_module_fails",
+        "test_generated_suite.GeneratedSuiteTests.test_nested_package_tests_use_their_package_imports",
+        "test_generated_suite.GeneratedSuiteTests.test_pending_is_explicitly_incomplete",
+        "test_generated_suite.GeneratedSuiteTests.test_test_output_cannot_turn_failure_into_success",
+        "test_generated_suite.GeneratedSuiteTests.test_warning_inside_test_does_not_obscure_its_identity"
+      ],
+      "fixtures": [
+        "v1/tests/source/test_generated_suite.py"
+      ]
+    },
+    "test_packaging_payloads.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "test_packaging_payloads.PackagingPayloadTests.test_exact_library_bytes_match_while_metadata_alone_does_not_authorize_vendor_code",
+        "test_packaging_payloads.PackagingPayloadTests.test_installed_aliases_missing_libraries_and_retired_roots_refuse",
+        "test_packaging_payloads.PackagingPayloadTests.test_policy_population_and_all_root_identities_are_closed",
+        "test_packaging_payloads.PackagingPayloadTests.test_wheel_hash_precedes_archive_inspection_and_uses_the_captured_bytes",
+        "test_packaging_payloads.PackagingPayloadTests.test_wheel_paths_aliases_duplicate_members_and_metadata_refuse"
+      ],
+      "fixtures": [
+        "v1/tests/source/test_packaging_payloads.py"
+      ]
+    },
+    "test_projection_authority.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "test_projection_authority.ProjectionAuthorityTests.test_changed_ui_source_is_refused",
+        "test_projection_authority.ProjectionAuthorityTests.test_offline_missing_prior_source_never_fetches",
+        "test_projection_authority.ProjectionAuthorityTests.test_transition_checks_old_std_bytes_and_preserves_std_make",
+        "test_projection_authority.ProjectionAuthorityTests.test_wrong_ui_pin_and_wrong_origin_are_refused"
+      ],
+      "fixtures": [
+        "v1/tests/source/test_projection_authority.py"
+      ]
+    },
+    "test_publication_installer_isolation.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "test_publication_installer_isolation.InstallerIsolationTests.test_consumer_and_ambient_uv_constraints_do_not_enter_recipe",
+        "test_publication_installer_isolation.InstallerIsolationTests.test_source_wheel_builder_isolates_the_same_uv_environment"
+      ],
+      "fixtures": [
+        "v1/tests/source/test_publication_installer_isolation.py"
+      ]
+    },
+    "test_publication_ui_authority.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "test_publication_ui_authority.UiCheckpointTests.test_capture_builder_selects_ui_pin_and_refuses_another_root",
+        "test_publication_ui_authority.UiCheckpointTests.test_dirty_ui_source_is_refused",
+        "test_publication_ui_authority.UiCheckpointTests.test_legacy_std_checkpoint_still_roundtrips",
+        "test_publication_ui_authority.UiCheckpointTests.test_offline_projection_cannot_authorize_publication",
+        "test_publication_ui_authority.UiCheckpointTests.test_ui_source_roundtrip_and_wrong_source_controls",
+        "test_publication_ui_authority.UiCheckpointTests.test_unpinned_consumer_source_is_refused"
+      ],
+      "fixtures": [
+        "v1/tests/source/test_publication_ui_authority.py"
+      ]
+    },
+    "test_python_docs_make.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "test_python_docs_make.PythonDocumentationMakeTests.test_deploy_retains_reviewed_artifact_boundary",
+        "test_python_docs_make.PythonDocumentationMakeTests.test_docs_check_selects_ui_verifier_compiler_and_public_url_guard",
+        "test_python_docs_make.PythonDocumentationMakeTests.test_legacy_source_override_is_refused_before_cleanup",
+        "test_python_docs_make.PythonDocumentationMakeTests.test_missing_ui_source_is_refused_before_cleanup",
+        "test_python_docs_make.PythonDocumentationMakeTests.test_modified_make_source_is_refused_before_cleanup"
+      ],
+      "fixtures": [
+        "v1/tests/source/test_python_docs_make.py"
+      ]
+    },
+    "test_retained_source.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "test_retained_source.RetainedSourceTests.test_committed_consumer_can_project_and_recheck_with_network_disabled",
+        "test_retained_source.RetainedSourceTests.test_external_object_stores_and_linked_worktrees_are_refused",
+        "test_retained_source.RetainedSourceTests.test_git_transport_deny_blocks_network_before_contact",
+        "test_retained_source.RetainedSourceTests.test_grafted_history_cannot_supply_retained_main",
+        "test_retained_source.RetainedSourceTests.test_retained_tree_is_checked_without_github_and_rejects_changes",
+        "test_retained_source.RetainedSourceTests.test_wrong_origin_or_unrelated_retained_main_is_refused"
+      ],
+      "fixtures": [
+        "v1/tests/source/test_retained_source.py"
+      ]
+    },
+    "test_transferred_ownership.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "test_transferred_ownership.TransferredOwnershipTests.test_each_transferred_case_names_its_owner_and_live_ui_cases"
+      ],
+      "fixtures": [
+        "v1/tests/source/test_transferred_ownership.py"
+      ]
+    },
+    "test_verify_image.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "test_verify_image.ImageVerificationTests.test_retagged_reference_cannot_change_executed_image",
+        "test_verify_image.ImageVerificationTests.test_retained_consumer_evidence_does_not_traverse_private_image_scratch"
+      ],
+      "fixtures": [
+        "v1/tests/source/test_verify_image.py"
+      ]
+    },
+    "test_verify_source.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "test_verify_source.SourceVerificationTests.test_candidate_is_bound_to_open_pull_head_and_tree",
+        "test_verify_source.SourceVerificationTests.test_changed_and_extra_files_are_rejected",
+        "test_verify_source.SourceVerificationTests.test_main_history_source_is_verified_separately",
+        "test_verify_source.SourceVerificationTests.test_public_github_lookup_needs_no_cli_or_token",
+        "test_verify_source.SourceVerificationTests.test_pull_head_change_during_verification_is_rejected",
+        "test_verify_source.SourceVerificationTests.test_symbolic_link_and_changed_executable_mode_are_rejected",
+        "test_verify_source.SourceVerificationTests.test_truncated_tree_and_unmerged_main_commit_are_rejected",
+        "test_verify_source.SourceVerificationTests.test_untrusted_git_entries_are_rejected",
+        "test_verify_source.SourceVerificationTests.test_wrong_repository_or_closed_pull_cannot_authorize_candidate"
+      ],
+      "fixtures": [
+        "v1/tests/source/test_verify_source.py"
+      ]
+    }
+  },
+  "execution": {
+    "trigger": "Every change selected for MkDocs verification",
+    "route": "python -B v1/tests/source/generated_suite.py --source",
+    "fixture_policy": "Each module owns its local fixtures and checked-in inputs; additional shared fixture sources are listed per module."
+  }
+}

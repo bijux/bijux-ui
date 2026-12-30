@@ -1,13 +1,12 @@
 # MkDocs qualification boundaries
 
-The copied renderer includes tests whose fixtures also exercise Std-owned
-Make, publication and verification interfaces. The local Python comparison
-used a pinned Std snapshot for these interfaces; it is not an independent UI
-qualification of those interfaces.
-
-| Imported test module | Mixed boundary |
-| --- | --- |
-| `generated/test_common_renderer_admission.py` | Common and Rust Make entrypoints and renderer admission. |
+The transferred renderer included tests for both Std-owned Make entrypoints
+and UI-owned renderer behavior. The case-by-case split is recorded in
+`tests/bijux-docs/generated/transferred-ownership.json`. Std owns the neutral
+and Rust Make admission tests in [PR #464](https://github.com/bijux/bijux-std/pull/464);
+UI owns the Material compiler and renderer tests. The Std fixture uses a
+replaceable compiler and launcher, while UI tests exercise the real renderer.
+These checks do not by themselves establish accepted consumer publication.
 
 The `commands` module supplies fixtures to other modules; the reported
 top-level Python discovery count does not by itself establish separate
@@ -18,14 +17,16 @@ is separately qualified as described below.
 The generated Python modules have an explicit ownership inventory in
 `tests/bijux-docs/generated/ownership.json`. With the generated test lock and
 the documented Node runtime installed, run
-`python -B v1/tests/source/generated_suite.py` from the repository root.
-The command writes a per-module report under `artifacts/v1/generated-tests/`;
-it refuses missing or unclassified modules, empty or skipped suites and test
-failures. Its default exit status is nonzero while any module remains pending.
+`python -B v1/tests/source/generated_suite.py` and
+`python -B v1/tests/source/generated_suite.py --source` from the repository root.
+The commands write per-module reports under `artifacts/v1/generated-tests/` and
+`artifacts/v1/source-tests/`. They reconcile the recorded test IDs, including
+nested publication and artifact-validation cases, and refuse missing or
+unclassified modules, empty or skipped suites, and test failures. Their default
+exit status is nonzero while any module remains pending.
 `--allow-pending` is available for partial local execution and still reports
 qualification as incomplete. It is not a release or CI qualification. The
-remaining common and Rust Make module above remains pending until its Std-owned
-assertions have a verified execution owner.
+Std-owned cases and their hosted execution are separate from the UI inventory.
 
 `generated/test_material_make_admission.py` now exercises the UI-owned Python
 Make profile with a local source-authority stub. Separate UI source and Make

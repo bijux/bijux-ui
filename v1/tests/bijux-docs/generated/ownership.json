@@ -8,12 +8,11 @@
         "test_publication_renderer_commands.PublicationRendererCommandTests.test_actual_renderer_qualifies_supported_profile_or_rejects_unsupported_before_mutation",
         "test_publication_renderer_commands.PublicationRendererCommandTests.test_runtime_admission_rejects_changed_owned_bundle_before_cleanup",
         "test_publication_renderer_commands.UnsupportedPublicationRendererCommandTests.test_unreviewed_profile_rejects_before_public_artifact_mutation"
+      ],
+      "fixtures": [
+        "v1/tests/bijux-docs/generated/commands/test_publication_renderer_commands.py",
+        "v1/tests/source/generated_publication_fixture.py"
       ]
-    },
-    "test_common_renderer_admission.py": {
-      "owner": "ui",
-      "status": "pending",
-      "reason": "Imports Std-owned common and Rust Make entrypoints."
     },
     "test_fixture_configuration.py": {
       "owner": "ui",
@@ -28,6 +27,9 @@
         "test_fixture_configuration.FixtureConfigurationTests.test_record_captures_exact_yaml_bytes_not_recipe_or_toolchain",
         "test_fixture_configuration.FixtureConfigurationTests.test_successful_child_mutating_configuration_cannot_qualify",
         "test_fixture_configuration.FixtureConfigurationTests.test_symlink_configuration_is_rejected_before_renderer"
+      ],
+      "fixtures": [
+        "v1/tests/bijux-docs/generated/test_fixture_configuration.py"
       ]
     },
     "test_history_configuration.py": {
@@ -39,6 +41,9 @@
         "test_history_configuration.ReaderHistoryConfigurationTests.test_explicit_authored_tracking_remains_admitted_and_unchanged",
         "test_history_configuration.ReaderHistoryConfigurationTests.test_history_policy_retains_instant_navigation_and_toc_follow",
         "test_history_configuration.ReaderHistoryConfigurationTests.test_inherited_tracking_is_not_silently_removed_without_authored_policy"
+      ],
+      "fixtures": [
+        "v1/tests/bijux-docs/generated/test_history_configuration.py"
       ]
     },
     "test_interactive_report_make.py": {
@@ -58,6 +63,10 @@
         "test_interactive_report_make.InteractiveReportMakeOwnershipTests.test_missing_owner_config_and_changed_producer_preserve_retained_outputs",
         "test_interactive_report_make.InteractiveReportMakeOwnershipTests.test_passive_selection_remains_incompatible_with_interactive_make_selection",
         "test_interactive_report_make.InteractiveReportMakeOwnershipTests.test_unresolved_provider_owner_decisions_remain_refused"
+      ],
+      "fixtures": [
+        "v1/tests/bijux-docs/generated/test_interactive_report_make.py",
+        "v1/tests/source/generated_publication_fixture.py"
       ]
     },
     "test_interactive_report_renderer.py": {
@@ -86,6 +95,10 @@
         "test_interactive_report_renderer.InteractiveReportRendererTests.test_serialized_scope_cannot_grant_interactive_executable_authority",
         "test_interactive_report_renderer.InteractiveReportRendererTests.test_unreviewed_provider_cannot_be_selected_from_complete_recipe",
         "test_interactive_report_renderer.InteractiveReportRendererTests.test_untracked_descriptor_and_changed_source_cannot_select_scope"
+      ],
+      "fixtures": [
+        "v1/tests/bijux-docs/generated/test_interactive_report_renderer.py",
+        "v1/tests/source/generated_publication_fixture.py"
       ]
     },
     "test_material_fragment_runtime.py": {
@@ -95,6 +108,9 @@
         "test_material_fragment_runtime.MaterialFragmentRuntimeTests.test_exact_native_bundle_retains_handlers_and_binds_fragment_source",
         "test_material_fragment_runtime.MaterialFragmentRuntimeTests.test_malformed_fragment_helper_preserves_existing_emitted_bundle",
         "test_material_fragment_runtime.MaterialFragmentRuntimeTests.test_missing_or_duplicate_fragment_boundary_rejects_before_output"
+      ],
+      "fixtures": [
+        "v1/tests/bijux-docs/generated/test_material_fragment_runtime.py"
       ]
     },
     "test_material_make_admission.py": {
@@ -106,6 +122,9 @@
         "test_material_make_admission.MaterialMakeAdmissionTests.test_generated_runtime_drift_rejects_before_renderer",
         "test_material_make_admission.MaterialMakeAdmissionTests.test_installed_material_outside_admission_cannot_render",
         "test_material_make_admission.MaterialMakeAdmissionTests.test_missing_compiler_rejects_before_artifact_cleanup_and_renderer"
+      ],
+      "fixtures": [
+        "v1/tests/bijux-docs/generated/test_material_make_admission.py"
       ]
     },
     "test_material_runtime.py": {
@@ -138,6 +157,9 @@
         "test_material_runtime.MaterialRuntimeTests.test_search_result_context_rejects_missing_duplicate_or_predeclared_owned_helper",
         "test_material_runtime.MaterialRuntimeTests.test_unknown_previous_runtime_is_preserved_and_rejected",
         "test_material_runtime.MaterialRuntimeTests.test_unsupported_version_rejects_before_output"
+      ],
+      "fixtures": [
+        "v1/tests/bijux-docs/generated/test_material_runtime.py"
       ]
     },
     "test_navigation_aliases.py": {
@@ -157,6 +179,9 @@
         "test_navigation_aliases.AuthoredNavigationLabelTests.test_single_page_provider_title_is_not_overwritten",
         "test_navigation_aliases.AuthoredNavigationLabelTests.test_supported_absolute_source_identity_remains_matched",
         "test_navigation_aliases.AuthoredNavigationLabelTests.test_unmatched_source_does_not_override_name"
+      ],
+      "fixtures": [
+        "v1/tests/bijux-docs/generated/test_navigation_aliases.py"
       ]
     },
     "test_navigation_destinations.py": {
@@ -167,6 +192,9 @@
         "test_navigation_destinations.NavigationDestinationsTests.test_duplicate_unknown_or_unbounded_graph_requires_new_ownership",
         "test_navigation_destinations.NavigationDestinationsTests.test_expected_destinations_match_every_authored_branch_and_heading",
         "test_navigation_destinations.NavigationDestinationsTests.test_missing_duplicate_or_moved_ownership_cannot_qualify_graph"
+      ],
+      "fixtures": [
+        "v1/tests/bijux-docs/generated/test_navigation_destinations.py"
       ]
     },
     "test_navigation_projection.py": {
@@ -177,6 +205,9 @@
         "test_navigation_projection.NavigationProjectionTests.test_linked_projection_source_fails_before_consumer_writes",
         "test_navigation_projection.NavigationProjectionTests.test_missing_required_navigation_source_fails_before_consumer_writes",
         "test_navigation_projection.NavigationProjectionTests.test_production_copier_delivers_every_owned_navigation_dependency"
+      ],
+      "fixtures": [
+        "v1/tests/bijux-docs/generated/test_navigation_projection.py"
       ]
     },
     "test_public_origin_make.py": {
@@ -187,6 +218,9 @@
         "test_public_origin_make.DocsPublicOriginMakeTests.test_explicit_public_override_renders_exact_canonical_origin",
         "test_public_origin_make.DocsPublicOriginMakeTests.test_inherited_empty_override_is_unset_before_actual_render",
         "test_public_origin_make.DocsPublicOriginMakeTests.test_unset_override_renders_authored_canonical_default"
+      ],
+      "fixtures": [
+        "v1/tests/bijux-docs/generated/test_public_origin_make.py"
       ]
     },
     "test_publication_redirects.py": {
@@ -208,6 +242,9 @@
         "test_publication_redirects.DocumentationRedirectTests.test_source_route_collision_rejected",
         "test_publication_redirects.DocumentationRedirectTests.test_undeclared_redirect_target_and_symlink_rejected",
         "test_publication_redirects.DocumentationRedirectTests.test_unreviewed_plugin_module_rejected_without_mutation"
+      ],
+      "fixtures": [
+        "v1/tests/bijux-docs/generated/test_publication_redirects.py"
       ]
     },
     "test_publication_renderer_receipts.py": {
@@ -216,6 +253,10 @@
       "ids": [
         "test_publication_renderer_receipts.PublicationRendererReceiptTests.test_actual_renderer_config_environment_is_bound_and_candidate_is_explicit",
         "test_publication_renderer_receipts.PublicationRendererReceiptTests.test_ignored_renderer_source_rejected_by_actual_builder"
+      ],
+      "fixtures": [
+        "v1/tests/bijux-docs/generated/test_publication_renderer_receipts.py",
+        "v1/tests/source/test_publication_ui_authority.py"
       ]
     },
     "test_renderer_dependencies.py": {
@@ -225,6 +266,9 @@
         "test_renderer_dependencies.RendererFixtureDependencyTests.test_exact_lock_closes_declared_dependencies_on_supported_fixture_platforms",
         "test_renderer_dependencies.RendererFixtureDependencyTests.test_mkdocs_installed_payload_keeps_its_recorded_source_bytes",
         "test_renderer_dependencies.RendererFixtureDependencyTests.test_redirect_plugin_retains_mkdocs_namespace_and_executable_ownership"
+      ],
+      "fixtures": [
+        "v1/tests/bijux-docs/generated/test_renderer_dependencies.py"
       ]
     },
     "test_renderer_errors.py": {
@@ -236,6 +280,9 @@
         "test_renderer_errors.RendererErrors.test_native_mkdocs_exception_keeps_its_message",
         "test_renderer_errors.RendererErrors.test_native_strict_abort_keeps_warning_count_and_nonzero_result",
         "test_renderer_errors.RendererErrors.test_unrelated_system_exit_keeps_original_exit_code"
+      ],
+      "fixtures": [
+        "v1/tests/bijux-docs/generated/test_renderer_errors.py"
       ]
     },
     "test_repository_facts.py": {
@@ -250,6 +297,9 @@
         "test_repository_facts.RepositoryFactsTests.test_explicit_true_preserves_all_native_navigation_markup",
         "test_repository_facts.RepositoryFactsTests.test_only_explicit_boolean_true_activates_native_component",
         "test_repository_facts.RepositoryFactsTests.test_repository_identity_is_named_even_when_header_hides_text"
+      ],
+      "fixtures": [
+        "v1/tests/bijux-docs/generated/test_repository_facts.py"
       ]
     },
     "test_search_scope.py": {
@@ -264,6 +314,9 @@
         "test_search_scope.SearchScope.test_scope_does_not_claim_network_search_or_install_a_new_provider",
         "test_search_scope.SearchScope.test_scope_paragraph_is_not_native_dynamic_result_metadata",
         "test_search_scope.SearchScope.test_site_name_is_escaped_in_attribute_and_visible_content"
+      ],
+      "fixtures": [
+        "v1/tests/bijux-docs/generated/test_search_scope.py"
       ]
     },
     "test_shell_configuration.py": {
@@ -277,6 +330,9 @@
         "test_shell_configuration.ShellConfigurationLoaderTests.test_real_cli_names_root_mode_and_missing_shared_destination_without_writes",
         "test_shell_configuration.ShellConfigurationLoaderTests.test_real_cli_retains_valid_effective_configuration_without_writes",
         "test_shell_configuration.ShellConfigurationLoaderTests.test_scalar_and_sequence_documents_have_mapping_diagnostics"
+      ],
+      "fixtures": [
+        "v1/tests/bijux-docs/generated/test_shell_configuration.py"
       ]
     },
     "test_standalone_reader_renderer.py": {
@@ -284,6 +340,10 @@
       "status": "active",
       "ids": [
         "test_standalone_reader_renderer.StandaloneRendererTests.test_committed_passive_reader_and_native_search_reconstruct_together"
+      ],
+      "fixtures": [
+        "v1/tests/bijux-docs/generated/test_standalone_reader_renderer.py",
+        "v1/tests/source/generated_publication_fixture.py"
       ]
     },
     "test_template_extensions.py": {
@@ -294,7 +354,15 @@
         "test_template_extensions.TemplateExtensionTests.test_authored_extraction_retains_complete_render_on_root_and_deep_pages",
         "test_template_extensions.TemplateExtensionTests.test_invalid_authored_extension_fails_real_build",
         "test_template_extensions.TemplateExtensionTests.test_shared_extension_preserves_head_and_layout_replacing_only_admitted_runtime"
+      ],
+      "fixtures": [
+        "v1/tests/bijux-docs/generated/test_template_extensions.py"
       ]
     }
+  },
+  "execution": {
+    "trigger": "Every change selected for MkDocs verification",
+    "route": "python -B v1/tests/source/generated_suite.py",
+    "fixture_policy": "Each module owns its local fixtures and checked-in inputs; additional shared fixture sources are listed per module."
   }
 }

@@ -22,9 +22,10 @@ class InventoryResult(unittest.TextTestResult):
         super().startTest(test)
 
 
-def run_module(path: Path, result_path: Path) -> int:
+def run_module(path: Path, result_path: Path, top_level: Path | None = None) -> int:
     sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-    suite = unittest.defaultTestLoader.discover(str(path.parent), pattern=path.name)
+    suite = unittest.defaultTestLoader.discover(str(path.parent), pattern=path.name,
+                                                top_level_dir=str(top_level) if top_level else None)
     result = unittest.TextTestRunner(verbosity=2, resultclass=InventoryResult).run(suite)
     result_path.write_text(json.dumps({"ids": result.ids, "skipped": len(result.skipped),
                                        "expected_failures": len(result.expectedFailures),
@@ -32,7 +33,8 @@ def run_module(path: Path, result_path: Path) -> int:
     return 0 if result.wasSuccessful() else 1
 
 
-def execute(root: Path, manifest: Path, report: Path, allow_pending: bool = False) -> int:
+def execute(root: Path, manifest: Path, report: Path, allow_pending: bool = False,
+            top_level: Path | None = None) -> int:
     result = {"schema": 1, "modules": [], "errors": []}
     try:
         declared = json.loads(manifest.read_text())
@@ -67,7 +69,8 @@ def execute(root: Path, manifest: Path, report: Path, allow_pending: bool = Fals
             with tempfile.TemporaryDirectory(dir=report.parent) as directory:
                 result_path = Path(directory) / "result.json"
                 proc = subprocess.run(
-                    [sys.executable, "-B", str(Path(__file__).resolve()), "--worker", str(path), str(result_path)],
+                    [sys.executable, "-B", str(Path(__file__).resolve()), "--worker", str(path), str(result_path),
+                     *([str(top_level)] if top_level else [])],
                     capture_output=True, text=True, check=False,
                 )
                 try:
@@ -98,14 +101,17 @@ def execute(root: Path, manifest: Path, report: Path, allow_pending: bool = Fals
 
 
 def main() -> int:
-    if len(sys.argv) == 4 and sys.argv[1] == "--worker":
-        return run_module(Path(sys.argv[2]), Path(sys.argv[3]))
+    if len(sys.argv) in (4, 5) and sys.argv[1] == "--worker":
+        return run_module(Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4]) if len(sys.argv) == 5 else None)
     repo = Path(__file__).resolve().parents[3]
     root = repo / "v1/tests/bijux-docs/generated"
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--allow-pending", action="store_true", help="run portable modules while explicitly reporting unresolved modules")
+    parser.add_argument("--source", action="store_true", help="qualify source and nested artifact-validation tests")
     args = parser.parse_args()
-    return execute(root, root / "ownership.json", repo / "artifacts/v1/generated-tests/inventory.json", args.allow_pending)
+    if args.source:
+        root = repo / "v1/tests/source"
+    return execute(root, root / "ownership.json", repo / ("artifacts/v1/source-tests/inventory.json" if args.source else "artifacts/v1/generated-tests/inventory.json"), args.allow_pending, root if args.source else None)
 
 
 if __name__ == "__main__":
