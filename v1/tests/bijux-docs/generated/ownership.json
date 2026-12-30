@@ -3,8 +3,12 @@
   "modules": {
     "commands/test_publication_renderer_commands.py": {
       "owner": "ui",
-      "status": "pending",
-      "reason": "Missing transferred site-verification fixture."
+      "status": "active",
+      "ids": [
+        "test_publication_renderer_commands.PublicationRendererCommandTests.test_actual_renderer_qualifies_supported_profile_or_rejects_unsupported_before_mutation",
+        "test_publication_renderer_commands.PublicationRendererCommandTests.test_runtime_admission_rejects_changed_owned_bundle_before_cleanup",
+        "test_publication_renderer_commands.UnsupportedPublicationRendererCommandTests.test_unreviewed_profile_rejects_before_public_artifact_mutation"
+      ]
     },
     "test_common_renderer_admission.py": {
       "owner": "ui",
@@ -13,86 +17,284 @@
     },
     "test_fixture_configuration.py": {
       "owner": "ui",
-      "status": "active"
+      "status": "active",
+      "ids": [
+        "test_fixture_configuration.FixtureConfigurationTests.test_actual_mkdocs_renderer_keeps_the_captured_configuration",
+        "test_fixture_configuration.FixtureConfigurationTests.test_aggregate_is_deterministic_for_record_order",
+        "test_fixture_configuration.FixtureConfigurationTests.test_failed_preflight_removes_previous_success_manifest",
+        "test_fixture_configuration.FixtureConfigurationTests.test_later_scenario_cannot_change_an_earlier_configuration",
+        "test_fixture_configuration.FixtureConfigurationTests.test_missing_config_after_successful_child_is_rejected",
+        "test_fixture_configuration.FixtureConfigurationTests.test_missing_malformed_and_changed_configuration_metadata_rejects_transport",
+        "test_fixture_configuration.FixtureConfigurationTests.test_record_captures_exact_yaml_bytes_not_recipe_or_toolchain",
+        "test_fixture_configuration.FixtureConfigurationTests.test_successful_child_mutating_configuration_cannot_qualify",
+        "test_fixture_configuration.FixtureConfigurationTests.test_symlink_configuration_is_rejected_before_renderer"
+      ]
     },
     "test_history_configuration.py": {
       "owner": "ui",
-      "status": "active"
+      "status": "active",
+      "ids": [
+        "test_history_configuration.ReaderHistoryConfigurationTests.test_authored_reader_policy_replaces_legacy_inherited_tracking",
+        "test_history_configuration.ReaderHistoryConfigurationTests.test_default_features_validate_without_automatic_fragment_tracking",
+        "test_history_configuration.ReaderHistoryConfigurationTests.test_explicit_authored_tracking_remains_admitted_and_unchanged",
+        "test_history_configuration.ReaderHistoryConfigurationTests.test_history_policy_retains_instant_navigation_and_toc_follow",
+        "test_history_configuration.ReaderHistoryConfigurationTests.test_inherited_tracking_is_not_silently_removed_without_authored_policy"
+      ]
     },
     "test_interactive_report_make.py": {
       "owner": "ui",
-      "status": "pending",
-      "reason": "Depends on the missing publication-command fixture and historical Make path."
+      "status": "active",
+      "ids": [
+        "test_interactive_report_make.InteractiveReportMakeDispatchTests.test_empty_selector_preserves_native_and_framework_arguments",
+        "test_interactive_report_make.InteractiveReportMakeDispatchTests.test_explicit_owner_is_one_literal_argument_for_both_framework_targets",
+        "test_interactive_report_make.InteractiveReportMakeDispatchTests.test_owner_requires_exact_framework_before_prepare_or_cleanup",
+        "test_interactive_report_make.InteractiveReportMakeDispatchTests.test_runtime_refusal_preserves_prior_artifact_before_prepare",
+        "test_interactive_report_make.InteractiveReportMakeDispatchTests.test_selected_raw_serve_refuses_before_lock_or_bootstrap",
+        "test_interactive_report_make.InteractiveReportMakeOwnershipTests.test_actual_make_selected_and_reference_artifacts_reconstruct_docs",
+        "test_interactive_report_make.InteractiveReportMakeOwnershipTests.test_actual_make_selected_and_reference_artifacts_reconstruct_docs_check",
+        "test_interactive_report_make.InteractiveReportMakeOwnershipTests.test_changed_source_cannot_reuse_committed_descriptor",
+        "test_interactive_report_make.InteractiveReportMakeOwnershipTests.test_committed_config_cannot_autoactivate_without_explicit_make_selection",
+        "test_interactive_report_make.InteractiveReportMakeOwnershipTests.test_explicit_make_selector_cannot_replace_committed_configuration",
+        "test_interactive_report_make.InteractiveReportMakeOwnershipTests.test_missing_owner_config_and_changed_producer_preserve_retained_outputs",
+        "test_interactive_report_make.InteractiveReportMakeOwnershipTests.test_passive_selection_remains_incompatible_with_interactive_make_selection",
+        "test_interactive_report_make.InteractiveReportMakeOwnershipTests.test_unresolved_provider_owner_decisions_remain_refused"
+      ]
     },
     "test_interactive_report_renderer.py": {
       "owner": "ui",
-      "status": "pending",
-      "reason": "Depends on the missing publication-command fixture."
+      "status": "active",
+      "ids": [
+        "test_interactive_report_renderer.InteractiveReportRendererTests.test_actual_report_bootstrap_must_match_committed_registration_identity",
+        "test_interactive_report_renderer.InteractiveReportRendererTests.test_changed_owned_processor_source_cannot_reuse_cached_module_authority",
+        "test_interactive_report_renderer.InteractiveReportRendererTests.test_csp_loader_executes_captured_source_despite_timestamp_valid_bytecode",
+        "test_interactive_report_renderer.InteractiveReportRendererTests.test_distinct_standard_roots_have_separate_repeatable_processor_authority",
+        "test_interactive_report_renderer.InteractiveReportRendererTests.test_forged_publication_selection_cannot_replace_committed_configuration",
+        "test_interactive_report_renderer.InteractiveReportRendererTests.test_malformed_recipe_and_resource_fields_cannot_expand_authority",
+        "test_interactive_report_renderer.InteractiveReportRendererTests.test_missing_committed_producer_cannot_be_receipt_authority",
+        "test_interactive_report_renderer.InteractiveReportRendererTests.test_passive_and_interactive_cli_selections_cannot_be_mixed",
+        "test_interactive_report_renderer.InteractiveReportRendererTests.test_passive_boundary_still_rejects_interactive_source",
+        "test_interactive_report_renderer.InteractiveReportRendererTests.test_provider_origin_without_actual_finite_call_cannot_gain_capability",
+        "test_interactive_report_renderer.InteractiveReportRendererTests.test_publication_loader_executes_captured_source_despite_timestamp_valid_bytecode",
+        "test_interactive_report_renderer.InteractiveReportRendererTests.test_qualified_publisher_cannot_activate_interactive_from_retained_receipt",
+        "test_interactive_report_renderer.InteractiveReportRendererTests.test_qualified_publisher_rejects_forged_retained_owner",
+        "test_interactive_report_renderer.InteractiveReportRendererTests.test_qualified_publisher_uses_committed_interactive_selector",
+        "test_interactive_report_renderer.InteractiveReportRendererTests.test_recipe_cannot_grant_unreviewed_executable_expression",
+        "test_interactive_report_renderer.InteractiveReportRendererTests.test_report_resource_changed_after_source_selection_rejects",
+        "test_interactive_report_renderer.InteractiveReportRendererTests.test_resource_metadata_cannot_claim_different_committed_bytes",
+        "test_interactive_report_renderer.InteractiveReportRendererTests.test_selected_and_independent_reference_render_exact_interactive_bytes",
+        "test_interactive_report_renderer.InteractiveReportRendererTests.test_selector_cannot_be_granted_by_another_committed_descriptor",
+        "test_interactive_report_renderer.InteractiveReportRendererTests.test_serialized_scope_cannot_grant_interactive_executable_authority",
+        "test_interactive_report_renderer.InteractiveReportRendererTests.test_unreviewed_provider_cannot_be_selected_from_complete_recipe",
+        "test_interactive_report_renderer.InteractiveReportRendererTests.test_untracked_descriptor_and_changed_source_cannot_select_scope"
+      ]
     },
     "test_material_fragment_runtime.py": {
       "owner": "ui",
-      "status": "active"
+      "status": "active",
+      "ids": [
+        "test_material_fragment_runtime.MaterialFragmentRuntimeTests.test_exact_native_bundle_retains_handlers_and_binds_fragment_source",
+        "test_material_fragment_runtime.MaterialFragmentRuntimeTests.test_malformed_fragment_helper_preserves_existing_emitted_bundle",
+        "test_material_fragment_runtime.MaterialFragmentRuntimeTests.test_missing_or_duplicate_fragment_boundary_rejects_before_output"
+      ]
     },
     "test_material_make_admission.py": {
       "owner": "ui",
-      "status": "active"
+      "status": "active",
+      "ids": [
+        "test_material_make_admission.MaterialMakeAdmissionTests.test_all_profile_entrypoints_admit_with_the_same_interpreter_and_environment",
+        "test_material_make_admission.MaterialMakeAdmissionTests.test_deploy_rejects_before_admission_cleanup_or_render",
+        "test_material_make_admission.MaterialMakeAdmissionTests.test_generated_runtime_drift_rejects_before_renderer",
+        "test_material_make_admission.MaterialMakeAdmissionTests.test_installed_material_outside_admission_cannot_render",
+        "test_material_make_admission.MaterialMakeAdmissionTests.test_missing_compiler_rejects_before_artifact_cleanup_and_renderer"
+      ]
     },
     "test_material_runtime.py": {
       "owner": "ui",
-      "status": "active"
+      "status": "active",
+      "ids": [
+        "test_material_runtime.MaterialRuntimeTests.test_altered_native_bundle_base_or_map_rejects_before_output",
+        "test_material_runtime.MaterialRuntimeTests.test_altered_upstream_license_rejects_before_output",
+        "test_material_runtime.MaterialRuntimeTests.test_ambiguous_boundary_rejects_even_when_distribution_hash_is_explicitly_admitted",
+        "test_material_runtime.MaterialRuntimeTests.test_changed_native_worker_rejects_before_output",
+        "test_material_runtime.MaterialRuntimeTests.test_character_only_global_subscription_is_removed_without_changing_focused_keyboard",
+        "test_material_runtime.MaterialRuntimeTests.test_character_shortcut_boundary_rejects_missing_or_duplicate_reviewed_source",
+        "test_material_runtime.MaterialRuntimeTests.test_check_rejects_altered_generated_asset_or_template",
+        "test_material_runtime.MaterialRuntimeTests.test_complete_generated_script_is_parsed_by_the_actual_admitted_node",
+        "test_material_runtime.MaterialRuntimeTests.test_exact_admission_reproduces_identical_asset_and_truthful_provenance",
+        "test_material_runtime.MaterialRuntimeTests.test_exact_check_does_not_require_an_output_emission_parser",
+        "test_material_runtime.MaterialRuntimeTests.test_generated_vocabulary_binds_changed_runtime_and_rejects_unowned_writers",
+        "test_material_runtime.MaterialRuntimeTests.test_head_extension_changes_template_only_and_remains_optional_consumer_content",
+        "test_material_runtime.MaterialRuntimeTests.test_malformed_final_adapter_rejects_before_changing_existing_output",
+        "test_material_runtime.MaterialRuntimeTests.test_malformed_final_native_separator_cannot_replace_a_valid_existing_bundle",
+        "test_material_runtime.MaterialRuntimeTests.test_malformed_viewport_history_preserves_existing_generated_output",
+        "test_material_runtime.MaterialRuntimeTests.test_missing_or_ambiguous_worker_boundary_rejects_even_with_reviewed_bundle_hash",
+        "test_material_runtime.MaterialRuntimeTests.test_native_clipboard_missing_or_duplicate_boundary_refuses_output",
+        "test_material_runtime.MaterialRuntimeTests.test_native_clipboard_results_are_bound_to_scoped_truthful_feedback",
+        "test_material_runtime.MaterialRuntimeTests.test_native_iife_rejects_missing_or_duplicate_owned_lexical_scope",
+        "test_material_runtime.MaterialRuntimeTests.test_native_palette_preference_guard_preserves_exact_owned_context",
+        "test_material_runtime.MaterialRuntimeTests.test_native_resize_context_rejects_missing_duplicate_or_predeclared_owned_helper",
+        "test_material_runtime.MaterialRuntimeTests.test_native_viewport_history_drift_refuses_output",
+        "test_material_runtime.MaterialRuntimeTests.test_native_viewport_history_has_one_owned_lifecycle_boundary",
+        "test_material_runtime.MaterialRuntimeTests.test_search_result_context_rejects_missing_duplicate_or_predeclared_owned_helper",
+        "test_material_runtime.MaterialRuntimeTests.test_unknown_previous_runtime_is_preserved_and_rejected",
+        "test_material_runtime.MaterialRuntimeTests.test_unsupported_version_rejects_before_output"
+      ]
     },
     "test_navigation_aliases.py": {
       "owner": "ui",
-      "status": "active"
+      "status": "active",
+      "ids": [
+        "test_navigation_aliases.AuthoredNavigationLabelTests.test_authored_alias_is_text_not_new_markup",
+        "test_navigation_aliases.AuthoredNavigationLabelTests.test_automatic_and_malformed_authoring_fall_back_to_provider",
+        "test_navigation_aliases.AuthoredNavigationLabelTests.test_duplicate_labels_keep_distinct_leaf_destinations",
+        "test_navigation_aliases.AuthoredNavigationLabelTests.test_equal_parent_index_keeps_explicit_overview_link",
+        "test_navigation_aliases.AuthoredNavigationLabelTests.test_mapping_children_preserve_authored_overview",
+        "test_navigation_aliases.AuthoredNavigationLabelTests.test_mismatched_provider_parent_cannot_borrow_authored_child_names",
+        "test_navigation_aliases.AuthoredNavigationLabelTests.test_nested_mixed_tree_keeps_occurrence_names",
+        "test_navigation_aliases.AuthoredNavigationLabelTests.test_provider_link_titles_remain_owned_by_provider",
+        "test_navigation_aliases.AuthoredNavigationLabelTests.test_provider_reordered_children_do_not_receive_another_pages_label",
+        "test_navigation_aliases.AuthoredNavigationLabelTests.test_shared_page_retains_each_authored_occurrence_without_title_mutation",
+        "test_navigation_aliases.AuthoredNavigationLabelTests.test_single_page_provider_title_is_not_overwritten",
+        "test_navigation_aliases.AuthoredNavigationLabelTests.test_supported_absolute_source_identity_remains_matched",
+        "test_navigation_aliases.AuthoredNavigationLabelTests.test_unmatched_source_does_not_override_name"
+      ]
     },
     "test_navigation_destinations.py": {
       "owner": "ui",
-      "status": "active"
+      "status": "active",
+      "ids": [
+        "test_navigation_destinations.NavigationDestinationsTests.test_bounded_owners_cover_every_authored_destination_exactly_once",
+        "test_navigation_destinations.NavigationDestinationsTests.test_duplicate_unknown_or_unbounded_graph_requires_new_ownership",
+        "test_navigation_destinations.NavigationDestinationsTests.test_expected_destinations_match_every_authored_branch_and_heading",
+        "test_navigation_destinations.NavigationDestinationsTests.test_missing_duplicate_or_moved_ownership_cannot_qualify_graph"
+      ]
     },
     "test_navigation_projection.py": {
       "owner": "ui",
-      "status": "active"
+      "status": "active",
+      "ids": [
+        "test_navigation_projection.NavigationProjectionTests.test_linked_projection_directory_fails_before_consumer_writes",
+        "test_navigation_projection.NavigationProjectionTests.test_linked_projection_source_fails_before_consumer_writes",
+        "test_navigation_projection.NavigationProjectionTests.test_missing_required_navigation_source_fails_before_consumer_writes",
+        "test_navigation_projection.NavigationProjectionTests.test_production_copier_delivers_every_owned_navigation_dependency"
+      ]
     },
     "test_public_origin_make.py": {
       "owner": "ui",
-      "status": "active"
+      "status": "active",
+      "ids": [
+        "test_public_origin_make.DocsPublicOriginMakeTests.test_explicit_invalid_origin_rejects_before_real_render_or_public_mutation",
+        "test_public_origin_make.DocsPublicOriginMakeTests.test_explicit_public_override_renders_exact_canonical_origin",
+        "test_public_origin_make.DocsPublicOriginMakeTests.test_inherited_empty_override_is_unset_before_actual_render",
+        "test_public_origin_make.DocsPublicOriginMakeTests.test_unset_override_renders_authored_canonical_default"
+      ]
     },
     "test_publication_redirects.py": {
       "owner": "ui",
-      "status": "active"
+      "status": "active",
+      "ids": [
+        "test_publication_redirects.DocumentationRedirectTests.test_actual_csp_transaction_receipt_is_accepted_by_publication_redirect_guard",
+        "test_publication_redirects.DocumentationRedirectTests.test_actual_plugin_identity_binds_module_version_and_declared_map",
+        "test_publication_redirects.DocumentationRedirectTests.test_appended_script_or_wrong_target_rejected_before_any_writes",
+        "test_publication_redirects.DocumentationRedirectTests.test_authored_hook_module_is_fingerprinted_and_untracked_publication_hook_rejected",
+        "test_publication_redirects.DocumentationRedirectTests.test_chain_flattens_to_existing_terminal_and_first_configured_fragment_wins",
+        "test_publication_redirects.DocumentationRedirectTests.test_complete_dry_run_preserves_public_tree_and_reapplication_revalidates_source",
+        "test_publication_redirects.DocumentationRedirectTests.test_directory_routes_absolute_canonical_exact_script_and_idempotence",
+        "test_publication_redirects.DocumentationRedirectTests.test_empty_plugin_map_and_disabled_plugin_have_explicit_scope",
+        "test_publication_redirects.DocumentationRedirectTests.test_external_ambiguous_or_absent_declared_targets_rejected",
+        "test_publication_redirects.DocumentationRedirectTests.test_flat_routes_and_unicode_destinations",
+        "test_publication_redirects.DocumentationRedirectTests.test_missing_fragment_preflight_leaves_all_stubs_unchanged",
+        "test_publication_redirects.DocumentationRedirectTests.test_self_redirect_and_cycle_reject_without_mutation",
+        "test_publication_redirects.DocumentationRedirectTests.test_source_route_collision_rejected",
+        "test_publication_redirects.DocumentationRedirectTests.test_undeclared_redirect_target_and_symlink_rejected",
+        "test_publication_redirects.DocumentationRedirectTests.test_unreviewed_plugin_module_rejected_without_mutation"
+      ]
     },
     "test_publication_renderer_receipts.py": {
       "owner": "ui",
-      "status": "active"
+      "status": "active",
+      "ids": [
+        "test_publication_renderer_receipts.PublicationRendererReceiptTests.test_actual_renderer_config_environment_is_bound_and_candidate_is_explicit",
+        "test_publication_renderer_receipts.PublicationRendererReceiptTests.test_ignored_renderer_source_rejected_by_actual_builder"
+      ]
     },
     "test_renderer_dependencies.py": {
       "owner": "ui",
-      "status": "active"
+      "status": "active",
+      "ids": [
+        "test_renderer_dependencies.RendererFixtureDependencyTests.test_exact_lock_closes_declared_dependencies_on_supported_fixture_platforms",
+        "test_renderer_dependencies.RendererFixtureDependencyTests.test_mkdocs_installed_payload_keeps_its_recorded_source_bytes",
+        "test_renderer_dependencies.RendererFixtureDependencyTests.test_redirect_plugin_retains_mkdocs_namespace_and_executable_ownership"
+      ]
     },
     "test_renderer_errors.py": {
       "owner": "ui",
-      "status": "active"
+      "status": "active",
+      "ids": [
+        "test_renderer_errors.RendererErrors.test_help_remains_available_without_site_dependencies",
+        "test_renderer_errors.RendererErrors.test_keyboard_interrupt_is_not_reclassified",
+        "test_renderer_errors.RendererErrors.test_native_mkdocs_exception_keeps_its_message",
+        "test_renderer_errors.RendererErrors.test_native_strict_abort_keeps_warning_count_and_nonzero_result",
+        "test_renderer_errors.RendererErrors.test_unrelated_system_exit_keeps_original_exit_code"
+      ]
     },
     "test_repository_facts.py": {
       "owner": "ui",
-      "status": "active"
+      "status": "active",
+      "ids": [
+        "test_repository_facts.RepositoryFactsTests.test_absent_extra_namespace_is_disabled_without_render_failure",
+        "test_repository_facts.RepositoryFactsTests.test_authored_repo_icon_and_name_are_preserved",
+        "test_repository_facts.RepositoryFactsTests.test_authored_repository_name_cannot_add_anchor_attributes",
+        "test_repository_facts.RepositoryFactsTests.test_default_preserves_native_destination_name_icon_and_title",
+        "test_repository_facts.RepositoryFactsTests.test_exact_native_selector_and_mount_contract_is_present",
+        "test_repository_facts.RepositoryFactsTests.test_explicit_true_preserves_all_native_navigation_markup",
+        "test_repository_facts.RepositoryFactsTests.test_only_explicit_boolean_true_activates_native_component",
+        "test_repository_facts.RepositoryFactsTests.test_repository_identity_is_named_even_when_header_hides_text"
+      ]
     },
     "test_search_scope.py": {
       "owner": "ui",
-      "status": "active"
+      "status": "active",
+      "ids": [
+        "test_search_scope.SearchScope.test_exact_pinned_provider_preimage",
+        "test_search_scope.SearchScope.test_named_scope_and_accessible_description_for_product_sites",
+        "test_search_scope.SearchScope.test_native_license_notice_is_retained",
+        "test_search_scope.SearchScope.test_native_optional_suggestion_and_share_interfaces_are_retained",
+        "test_search_scope.SearchScope.test_only_native_presentation_interface_is_changed",
+        "test_search_scope.SearchScope.test_scope_does_not_claim_network_search_or_install_a_new_provider",
+        "test_search_scope.SearchScope.test_scope_paragraph_is_not_native_dynamic_result_metadata",
+        "test_search_scope.SearchScope.test_site_name_is_escaped_in_attribute_and_visible_content"
+      ]
     },
     "test_shell_configuration.py": {
       "owner": "ui",
-      "status": "active"
+      "status": "active",
+      "ids": [
+        "test_shell_configuration.ShellConfigurationLoaderTests.test_author_yaml_merge_and_python_name_tag_survive_without_execution",
+        "test_shell_configuration.ShellConfigurationLoaderTests.test_duplicate_top_level_and_nested_keys_reject_even_valid_last_values",
+        "test_shell_configuration.ShellConfigurationLoaderTests.test_invalid_hook_shape_reports_file_and_hook_index",
+        "test_shell_configuration.ShellConfigurationLoaderTests.test_invalid_tagged_owned_field_is_not_silently_resolved_or_defaulted",
+        "test_shell_configuration.ShellConfigurationLoaderTests.test_real_cli_names_root_mode_and_missing_shared_destination_without_writes",
+        "test_shell_configuration.ShellConfigurationLoaderTests.test_real_cli_retains_valid_effective_configuration_without_writes",
+        "test_shell_configuration.ShellConfigurationLoaderTests.test_scalar_and_sequence_documents_have_mapping_diagnostics"
+      ]
     },
     "test_standalone_reader_renderer.py": {
       "owner": "ui",
-      "status": "pending",
-      "reason": "Depends on the missing publication-command fixture."
+      "status": "active",
+      "ids": [
+        "test_standalone_reader_renderer.StandaloneRendererTests.test_committed_passive_reader_and_native_search_reconstruct_together"
+      ]
     },
     "test_template_extensions.py": {
       "owner": "ui",
-      "status": "active"
+      "status": "active",
+      "ids": [
+        "test_template_extensions.TemplateExtensionTests.test_absent_or_empty_extension_adds_no_head_or_layout_content",
+        "test_template_extensions.TemplateExtensionTests.test_authored_extraction_retains_complete_render_on_root_and_deep_pages",
+        "test_template_extensions.TemplateExtensionTests.test_invalid_authored_extension_fails_real_build",
+        "test_template_extensions.TemplateExtensionTests.test_shared_extension_preserves_head_and_layout_replacing_only_admitted_runtime"
+      ]
     }
   }
 }

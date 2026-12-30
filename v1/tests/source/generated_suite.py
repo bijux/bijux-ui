@@ -23,6 +23,7 @@ class InventoryResult(unittest.TextTestResult):
 
 
 def run_module(path: Path, result_path: Path) -> int:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
     suite = unittest.defaultTestLoader.discover(str(path.parent), pattern=path.name)
     result = unittest.TextTestRunner(verbosity=2, resultclass=InventoryResult).run(suite)
     result_path.write_text(json.dumps({"ids": result.ids, "skipped": len(result.skipped),
@@ -55,6 +56,12 @@ def execute(root: Path, manifest: Path, report: Path, allow_pending: bool = Fals
                     result["errors"].append(f"pending module has no reason: {name}")
                 result["modules"].append({"path": name, "status": "pending", "reason": item.get("reason")})
                 continue
+            expected = item.get("ids")
+            if (not isinstance(expected, list) or not expected
+                    or not all(isinstance(test_id, str) and test_id for test_id in expected)
+                    or len(expected) != len(set(expected))):
+                result["errors"].append(f"invalid expected test IDs: {name}")
+                continue
             path = root / name
             report.parent.mkdir(parents=True, exist_ok=True)
             with tempfile.TemporaryDirectory(dir=report.parent) as directory:
@@ -72,8 +79,11 @@ def execute(root: Path, manifest: Path, report: Path, allow_pending: bool = Fals
             passed = (proc.returncode == 0 and observed.get("successful") is True
                       and observed.get("skipped") == 0 and observed.get("expected_failures") == 0
                       and isinstance(ids, list)
-                      and len(ids) > 0 and len(ids) == len(set(ids)))
+                      and len(ids) > 0 and len(ids) == len(set(ids))
+                      and set(ids) == set(expected))
             result["modules"].append({"path": name, "status": "passed" if passed else "failed", "tests": len(ids), "ids": ids, "output": output})
+            if set(ids) != set(expected):
+                result["errors"].append(f"test ID mismatch in {name}: missing {sorted(set(expected) - set(ids))}; unexpected {sorted(set(ids) - set(expected))}")
             if not passed:
                 result["errors"].append(f"generated test module failed, skipped or collected no tests: {name}")
         pending = any(item["status"] == "pending" for item in result["modules"])
