@@ -79,6 +79,7 @@
         "test_browser_source_identity.BrowserSourceIdentityTests.test_browser_runtime_preserves_unowned_source_dependencies",
         "test_browser_source_identity.BrowserSourceIdentityTests.test_browser_runtime_uses_owned_artifacts_without_source_links",
         "test_browser_source_identity.BrowserSourceIdentityTests.test_child_controls_import_the_owning_repository_without_ambient_pythonpath",
+        "test_browser_source_identity.BrowserSourceIdentityTests.test_collector_maps_only_owned_node_paths_without_a_source_view_symlink",
         "test_browser_source_identity.BrowserSourceIdentityTests.test_failed_fault_owner_makes_browser_aggregate_fail",
         "test_browser_source_identity.BrowserSourceIdentityTests.test_fixture_provenance_distinguishes_checkout_from_copied_sources",
         "test_browser_source_identity.BrowserSourceIdentityTests.test_projection_refusal_requires_the_expected_error_and_unchanged_public_bytes",
@@ -99,6 +100,7 @@
       "ids": [
         "test_browser_workflow.BrowserWorkflowTests.test_aggregate_requires_every_execution_owner_and_preserves_failure_evidence",
         "test_browser_workflow.BrowserWorkflowTests.test_every_current_evidence_role_has_its_exact_job_and_upload",
+        "test_browser_workflow.BrowserWorkflowTests.test_firefox_runs_with_a_home_owned_by_the_container_user",
         "test_browser_workflow.BrowserWorkflowTests.test_producers_use_the_checked_runtime_without_local_actions",
         "test_browser_workflow.BrowserWorkflowTests.test_shards_use_same_attempt_fixtures_or_explicit_recovery",
         "test_browser_workflow.BrowserWorkflowTests.test_v1_and_shared_tool_changes_trigger_both_events"
