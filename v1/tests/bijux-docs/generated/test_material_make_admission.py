@@ -9,7 +9,7 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[3]
-PROFILE = Path(os.environ.get('DOCS_MAKE_SOURCE', ROOT / 'shared/bijux-makes-py/ci/docs.mk'))
+PROFILE = Path(os.environ.get('DOCS_MAKE_SOURCE', ROOT / 'makes/python/ci/docs.mk'))
 
 
 class MaterialMakeAdmissionTests(unittest.TestCase):
@@ -19,13 +19,26 @@ class MaterialMakeAdmissionTests(unittest.TestCase):
         self.directory = tempfile.TemporaryDirectory(dir=output)
         self.addCleanup(self.directory.cleanup)
         self.fixture = Path(self.directory.name)
-        self.shared = self.fixture / '.bijux/shared/bijux-docs'
+        self.ui = self.fixture / 'ui'
+        self.shared = self.ui / 'v1/shared/bijux-docs'
+        shutil.copytree(ROOT / 'makes/python', self.ui / 'v1/makes/python')
         shutil.copytree(ROOT / 'shared/bijux-docs/tooling/material', self.shared / 'tooling/material')
         for relative in ['tooling/quality/validate_production_url.py', 'tooling/scripts/verify_bijux_docs_site.sh', 'tooling/scripts/docs_source_authority.sh', 'config/style-tokens.json', 'partials/main.html', json.loads((self.shared / 'tooling/material/runtime-provenance.json').read_text())['output_asset']]:
             target = self.shared / relative
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(ROOT / 'shared/bijux-docs' / relative, target)
         subprocess.run(['git', 'init', '-q', str(self.fixture)], check=True, capture_output=True)
+        # This suite isolates Make's Material checks; source authentication is
+        # exercised independently by the UI source and Make authority suites.
+        sync = self.ui / 'v1/tooling/sync_docs.sh'
+        sync.parent.mkdir(parents=True)
+        sync.write_text('#!/usr/bin/env bash\nset -eu\ntest "$1" = --check\necho "Local candidate verification only"\n')
+        for args in (('init', '-q'), ('config', 'user.name', 'Bijux fixture'),
+                     ('config', 'user.email', 'fixture@bijux.invalid'),
+                     ('remote', 'add', 'origin', 'https://github.com/bijux/bijux-ui.git'),
+                     ('add', 'v1/makes/python'), ('commit', '-qm', 'test(docs): retain make source')):
+            subprocess.run(['git', '-C', str(self.ui), *args], check=True, capture_output=True)
+        self.ui_ref = subprocess.check_output(['git', '-C', str(self.ui), 'rev-parse', 'HEAD'], text=True).strip()
         self.retained = self.fixture / 'artifacts/retained-output'
         self.retained.mkdir(parents=True)
         (self.retained / 'reader-proof.txt').write_text('prior reader artifact')
@@ -62,7 +75,8 @@ include {PROFILE}
         (self.fixture / 'mkdocs.yml').write_text('site_name: Reader fixture\n')
 
     def run_profile(self, target='docs'):
-        environment = {**os.environ, 'BIJUX_STD_LOCAL_VERIFY': '1'}
+        environment = {**os.environ, 'BIJUX_UI_ROOT': str(self.ui), 'BIJUX_UI_REF': self.ui_ref}
+        environment.pop('BIJUX_DOCS_SHARED_DIR', None)
         process = subprocess.run(['make', target], cwd=self.fixture, env=environment, text=True, capture_output=True)
         calls = [json.loads(line) for line in self.invocations.read_text().splitlines()] if self.invocations.exists() else []
         return process, calls

@@ -56,6 +56,19 @@ jobs:
         if: steps.plan.outputs.mkdocs == 'true'
         with:
           python-version: '3.13.18'
+      - id: python-restored-install
+        if: steps.plan.outputs.mkdocs == 'true'
+        run: |
+          python -m pip install --only-binary=:all: --no-deps -r v1/tests/bijux-docs/generated/requirements.lock.txt
+      - id: python-restored
+        if: steps.plan.outputs.mkdocs == 'true'
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: |
+          set -eu
+          for module in test_material_make_admission.py test_public_origin_make.py test_publication_renderer_receipts.py; do
+            python -B -m unittest discover -s v1/tests/bijux-docs/generated -p "$module"
+          done
       - id: python-navigation
         if: steps.plan.outputs.mkdocs == 'true'
         run: python -m unittest v1/tests/bijux-docs/generated/test_navigation_projection.py
