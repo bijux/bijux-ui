@@ -5,11 +5,13 @@ on:
     branches: [main]
 permissions:
   contents: read
-  actions: read
-  checks: read
 jobs:
   verify:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+      checks: read
     defaults:
       run:
         working-directory: v2

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import test from 'node:test';
 import { browserJob, browserReceipt, integrationJob, nodeVerdict, Pending, producer, selectedRun } from '../tooling/verification/required.ts';
 import { browserPopulation, evaluate } from '../tooling/verification/observe.ts';
@@ -11,6 +12,14 @@ const receipt = () => ({ status: 'passed', source_identity: { head: checkout },
   producer_envelope: { source_head: checkout, workflow_run_id: '42', workflow_attempt: '1' }, executed_cases: 1,
   renderer_controls: { status: 'passed' }, persisted_native_reader: { status: 'passed' },
   frontend_faults: { status: 'passed' }, publication_commands: { status: 'passed' } });
+
+test('only the required observer job receives Actions and checks read permissions', () => {
+  const parser = 'require "psych"; require "json"; puts JSON.generate(Psych.safe_load(File.read(ARGV[0]), aliases: true))';
+  const document = JSON.parse(execFileSync('ruby', ['-e', parser, '.github/workflows/verify.yml'], { encoding: 'utf8' }));
+  assert.deepEqual(document.permissions, { contents: 'read' });
+  assert.deepEqual(document.jobs.verify.permissions, { contents: 'read', actions: 'read', checks: 'read' });
+  assert.equal(document.jobs.integration.permissions, undefined);
+});
 
 test('selects only the latest completed matching workflow', () => {
   const history = { total_count: 1, workflow_runs: [run()] };
