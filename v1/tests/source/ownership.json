@@ -154,6 +154,20 @@
         "v1/tests/source/artifact_validation/support.py"
       ]
     },
+    "artifact_validation/test_production_origins.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "artifact_validation.test_production_origins.DocsPublicOriginTests.test_literal_ip_and_development_boundaries_survive_host_normalization",
+        "artifact_validation.test_production_origins.DocsPublicOriginTests.test_unicode_private_suffixes_and_compatibility_literals_are_private",
+        "artifact_validation.test_production_origins.DocsPublicOriginTests.test_unicode_public_hosts_preserve_public_origin_admission",
+        "artifact_validation.test_production_origins.DocsPublicOriginTests.test_unsupported_idna_hosts_fail_closed"
+      ],
+      "fixtures": [
+        "v1/tests/source/artifact_validation/test_production_origins.py",
+        "v1/shared/bijux-docs/tooling/quality/validate_production_url.py"
+      ]
+    },
     "artifact_validation/test_public_routes.py": {
       "owner": "ui",
       "status": "active",

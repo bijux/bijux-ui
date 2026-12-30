@@ -107,6 +107,16 @@ raise SystemExit(subprocess.call([sys.executable, *args]))
         self.assertIn('rel="canonical" href="' + selected + '"', html)
         self.assertEqual(events[-1]["site_url"], selected)
 
+    def test_unicode_loopback_origins_reject_before_public_mutation(self):
+        for goal, variable in (("docs", "DOCS_BUILD_SITE_URL"), ("docs-check", "DOCS_CHECK_SITE_URL")):
+            for host in ("127\u30020.0.1", "127\uff0e0.0.1", "127\uff610.0.1", "\uff10x7f.0.0.1"):
+                with self.subTest(goal=goal, host=host):
+                    result, events = self.make(goal, **{variable: "https://" + host + "/"})
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn("local/private/reserved/development hostname", result.stderr)
+                    self.assertEqual(events, [])
+                    self.assertEqual(self.seed.read_text(), "Existing qualified documentation")
+
     def test_explicit_invalid_origin_rejects_before_real_render_or_public_mutation(self):
         result, events = self.make("docs-check", DOCS_CHECK_SITE_URL="http://localhost/")
         self.assertNotEqual(result.returncode, 0)
