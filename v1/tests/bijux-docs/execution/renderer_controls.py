@@ -280,6 +280,25 @@ def runtime_identity(node: Path) -> dict:
             'node': node_identity(node)}
 
 
+def current_node_file(value: str, expected_files: set[str]) -> Path:
+    """Resolve owned source-view paths even when a collecting job has no symlink."""
+    path = Path(value)
+    if not path.is_absolute() or '..' in path.parts:
+        raise ValueError('Native Node source path is not an absolute owned path')
+    resolved = path.resolve()
+    if str(resolved) in expected_files:
+        return resolved
+    view = ARTIFACTS / 'source-view/v1'
+    try:
+        relative = path.relative_to(view)
+    except ValueError as error:
+        raise ValueError('Native Node source path is outside the owned source view') from error
+    source = (ROOT / relative).resolve()
+    if str(source) not in expected_files:
+        raise ValueError('Native Node source path is outside the source inventory')
+    return source
+
+
 def node_cases(path: Path, files: list[Path], expected_count: int | None = None, original_source=None) -> list[dict]:
     expected_count = NODE_TEST_COUNT if expected_count is None else expected_count
     events = [json.loads(line) for line in path.read_text().splitlines()]
@@ -307,11 +326,11 @@ def node_cases(path: Path, files: list[Path], expected_count: int | None = None,
         if (event['type'] != 'test:pass' or data.get('skip') or data.get('todo')
                 or data.get('details', {}).get('type') != 'test'
                 or not isinstance(data.get('file'), str)
-                or (original_source is None and str(Path(data.get('file', '')).resolve()) not in expected_files) or data.get('entryFile') != data.get('file')
+                or data.get('entryFile') != data.get('file')
                 or type(data.get('line')) is not int or type(data.get('column')) is not int
                 or not isinstance(data.get('name'), str) or not data['name']):
             raise ValueError('Unowned, skipped or nonpassing Node case')
-        relative = str(Path(data['file']).resolve().relative_to(ROOT)) if original_source is None else original_source.native_relative(data['file'], files)
+        relative = str(current_node_file(data['file'], expected_files).relative_to(ROOT)) if original_source is None else original_source.native_relative(data['file'], files)
         records.append({'id': [relative, data['line'], data['column'], data['name']],
                         'status': 'passed', 'seconds': data['details']['duration_ms'] / 1000})
     ids = [json.dumps(row['id']) for row in records]

@@ -83,6 +83,24 @@ class BrowserSourceIdentityTests(unittest.TestCase):
         self.assertIn('tooling/verification-plan.ts', expected['files'])
         self.assertEqual(self.module('workflow_collection').checkout_state()['checkout_sha'], expected['head'])
 
+    def test_collector_maps_only_owned_node_paths_without_a_source_view_symlink(self):
+        controls = self.module('renderer_controls')
+        source = self.root / 'v1/tests/bijux-docs/unit/example.test.js'
+        source.parent.mkdir(parents=True, exist_ok=True)
+        source.write_text('source-owned test\n')
+        allowed = {str(source.resolve())}
+        view = self.root / 'artifacts/v1/bijux-docs/source-view/v1'
+        projected = view / 'tests/bijux-docs/unit/example.test.js'
+        self.assertFalse(view.exists())
+        self.assertEqual(controls.current_node_file(str(source), allowed), source.resolve())
+        self.assertEqual(controls.current_node_file(str(projected), allowed), source.resolve())
+        for value in (str(view / 'tests/bijux-docs/unit/unowned.test.js'),
+                      str(self.root / 'elsewhere/example.test.js'),
+                      str(view / '../v1/tests/bijux-docs/unit/example.test.js'),
+                      'tests/bijux-docs/unit/example.test.js'):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                controls.current_node_file(value, allowed)
+
     def test_shared_input_changes_are_bound_and_dirty_collection_is_rejected(self):
         original = self.module('source_identity').current()
         (self.root / 'tooling/verification-plan.ts').write_text('changed source\n')
