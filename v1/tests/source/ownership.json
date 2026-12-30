@@ -207,6 +207,22 @@
         "v1/shared/bijux-docs/tooling/quality/validate_source_layout.py"
       ]
     },
+    "browser_qualification/test_batch_ownership.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "browser_qualification.test_batch_ownership.BrowserOwnershipTests.test_missing_duplicate_unknown_and_changed_schema_mapping_refuse",
+        "browser_qualification.test_batch_ownership.BrowserOwnershipTests.test_missing_group_swapped_declaration_and_foreign_namespace_refuse_before_output_plan",
+        "browser_qualification.test_batch_ownership.BrowserOwnershipTests.test_one_api_owner_admits_both_original_group_execution_declarations",
+        "browser_qualification.test_batch_ownership.BrowserOwnershipTests.test_one_failed_group_cannot_pass_batch_while_other_groups_still_execute",
+        "browser_qualification.test_batch_ownership.BrowserOwnershipTests.test_two_viewports_share_one_setup_and_keep_two_original_native_owners"
+      ],
+      "fixtures": [
+        "v1/tests/source/browser_qualification/test_batch_ownership.py",
+        "v1/tests/bijux-docs/execution/browser_ownership/batches.py",
+        "v1/tests/source/browser_qualification/test_workflow_collection.py"
+      ]
+    },
     "browser_qualification/test_execution.py": {
       "owner": "ui",
       "status": "active",
