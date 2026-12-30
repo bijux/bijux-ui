@@ -11,7 +11,7 @@ from . import commands, environment, runtime
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("operation", choices=("setup", "install-browsers", "quick", "browser", "clean"))
+    parser.add_argument("operation", choices=("setup", "install-browsers", "quick", "browser", "full", "clean"))
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[3]
     try:
@@ -24,7 +24,7 @@ def main() -> int:
                 print(f"Removed {removed} regenerable reader sites; retained {preserved} changed or unverified sites.")
             else:
                 {"install-browsers": commands.install_browsers, "quick": commands.quick,
-                 "browser": commands.browser}[args.operation](root)
+                 "browser": commands.browser, "full": commands.full}[args.operation](root)
     except (environment.PrerequisiteError, OSError, subprocess.CalledProcessError) as error:
         print("Contributor check failed:", error, file=sys.stderr)
         return 1

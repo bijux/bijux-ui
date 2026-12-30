@@ -135,24 +135,47 @@ def install_browsers(root: Path) -> None:
                    cwd=root, env=env, check=True)
 
 
-def browser(root: Path) -> None:
-    root = root.resolve()
-    state, tools, env = current(root, "browser")
+def reader(root: Path, state: dict, tools: dict[str, str], env: dict[str, str], *, full: bool) -> None:
     browsers = Path(env["PLAYWRIGHT_BROWSERS_PATH"])
-    if not browsers.is_dir() or not any(browsers.iterdir()):
+    required = ("chromium-", "firefox-", "webkit-") if full else ("chromium-",)
+    if not browsers.is_dir() or any(not any(path.name.startswith(prefix) for path in browsers.iterdir()) for prefix in required):
         raise environment.PrerequisiteError("Browser binaries are missing; run the contributor install-browsers command")
-    run, source = capture_source(root, state, "reader")
+    run, source = capture_source(root, state, "qualification" if full else "reader")
     generated = run / "generated"
     env.update(BIJUX_GENERATED_ROOT=str(generated), BIJUX_UI_ARTIFACT_ROOT=str(run / "browser"))
+    for key in ("BIJUX_UI_BROWSER_ENGINE", "BIJUX_UI_PROJECTS", "BIJUX_UI_PROFILE"):
+        env.pop(key, None)
+    if full:
+        env["BIJUX_UI_FULL_GATE"] = "1"
+    else:
+        env.pop("BIJUX_UI_FULL_GATE", None)
     print("Reader evidence:", run, flush=True)
     python = Path(state["runtime"]) / "python/bin/python"
     subprocess.run([str(python), "-B", str(source / "tests/bijux-docs/generated/build.py"),
                     "--output", str(generated)], cwd=root, env=env, check=True)
     playwright = Path(state["runtime"]) / "node/node_modules/@playwright/test/cli.js"
     subprocess.run([tools["node"], str(playwright), "test", "--config",
-                    str(source / "tests/bijux-docs/playwright.development.config.cjs")],
+                    str(source / ("tests/bijux-docs/playwright.config.js" if full else "tests/bijux-docs/playwright.development.config.cjs"))],
                    cwd=root, env=env, check=True)
     (run / "cleanup.json").write_text(json.dumps({"schema": 1, "generated_sha256": tree_identity(generated)}, indent=2) + "\n")
+
+
+def browser(root: Path) -> None:
+    root = root.resolve()
+    state, tools, env = current(root, "browser")
+    reader(root, state, tools, env, full=False)
+
+
+def full(root: Path) -> None:
+    """Run the complete current Python and generated-shell developer gates."""
+    root = root.resolve()
+    state, tools, env = current(root, "full")
+    python = str(Path(state["runtime"]) / "python/bin/python")
+    quick(root)
+    for args in ([], ["--source"]):
+        subprocess.run([python, "-B", str(root / "v1/tests/source/generated_suite.py"), *args],
+                       cwd=root, env=env, check=True)
+    reader(root, state, tools, env, full=True)
 
 
 def clean(root: Path) -> tuple[int, int]:
@@ -164,7 +187,7 @@ def clean(root: Path) -> tuple[int, int]:
     source = source_identity(root / "v1")
     removed = preserved = 0
     for run in sorted(runs.iterdir()):
-        if not run.is_dir() or run.is_symlink() or not run.name.startswith("reader-"):
+        if not run.is_dir() or run.is_symlink() or not run.name.startswith(("reader-", "qualification-")):
             continue
         generated = run / "generated"
         if not generated.is_dir() or generated.is_symlink():

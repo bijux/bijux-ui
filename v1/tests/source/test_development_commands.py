@@ -71,6 +71,25 @@ class DevelopmentCommandTests(unittest.TestCase):
                 with commands.operation_lock(self.root):
                     pass
 
+    def test_full_reader_requires_every_browser_engine(self):
+        browsers = self.root / "browsers"
+        (browsers / "chromium-1").mkdir(parents=True)
+        with self.assertRaisesRegex(environment.PrerequisiteError, "install-browsers"):
+            commands.reader(self.root, {}, {}, {"PLAYWRIGHT_BROWSERS_PATH": str(browsers)}, full=True)
+
+    def test_full_runs_both_inventories_and_the_complete_reader_matrix(self):
+        state = {"runtime": str(self.root / "runtime")}
+        with mock.patch.object(commands, "current", return_value=(state, {}, {})), \
+             mock.patch.object(commands, "quick") as quick, \
+             mock.patch.object(commands.subprocess, "run") as execute, \
+             mock.patch.object(commands, "reader") as reader:
+            commands.full(self.root)
+        quick.assert_called_once_with(self.root)
+        self.assertEqual(execute.call_count, 2)
+        self.assertNotIn("--source", execute.call_args_list[0].args[0])
+        self.assertIn("--source", execute.call_args_list[1].args[0])
+        self.assertTrue(reader.call_args.kwargs["full"])
+
 
 if __name__ == "__main__":
     unittest.main()

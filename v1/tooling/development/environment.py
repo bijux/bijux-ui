@@ -45,7 +45,6 @@ def check(operation: str, root: Path) -> dict[str, str]:
         required["uv"] = "install uv 0.11.17"
     if operation == "full":
         required["ruby"] = "install Ruby with the Psych YAML library"
-        required["docker"] = "install Docker and start its daemon"
     tools = {name: executable(name, remedy) for name, remedy in required.items()}
     version(tools["node"], NODE, "Select the admitted Node release.")
     if "uv" in tools:
