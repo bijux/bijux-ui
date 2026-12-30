@@ -1,0 +1,144 @@
+{
+  "jobs": [
+    {
+      "conclusion": "success",
+      "head_sha": "a0b0fe5e0774f6124a3505f56492fe6ea023e17c",
+      "id": 162999649191,
+      "name": "mkdocs-unit",
+      "run_id": 52670287828,
+      "status": "completed",
+      "steps": [
+        {
+          "conclusion": "success",
+          "name": "Set up job",
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Run actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Run actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38",
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Run node tooling/engine-boundary.ts --line mkdocs",
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Run node --test tests/engine-boundary.test.ts",
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Run node tooling/verification-plan.ts plan artifacts/verification/mkdocs.json",
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Run node --test tests/verification-plan.test.ts",
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Run node --test tests/advisory-*.test.ts",
+          "status": "completed"
+        },
+        {
+          "conclusion": "skipped",
+          "name": "Run npm audit --prefix v1/tests/bijux-docs",
+          "status": "completed"
+        },
+        {
+          "conclusion": "skipped",
+          "name": "Run npm audit --prefix v1/shared/bijux-docs/tooling/diagrams",
+          "status": "completed"
+        },
+        {
+          "conclusion": "skipped",
+          "name": "Run npm ci --prefix v1/tests/bijux-docs",
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Run node tooling/engine-boundary.ts --line mkdocs",
+          "status": "completed"
+        },
+        {
+          "conclusion": "skipped",
+          "name": "Run node --test v1/tests/bijux-docs/unit/*.test.{js,cjs}",
+          "status": "completed"
+        },
+        {
+          "conclusion": "skipped",
+          "name": "Run actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1",
+          "status": "completed"
+        },
+        {
+          "conclusion": "skipped",
+          "name": "Run python -m unittest v1/tests/bijux-docs/generated/test_navigation_projection.py",
+          "status": "completed"
+        },
+        {
+          "conclusion": "skipped",
+          "name": "Run python -m unittest discover -s v1/tests/source",
+          "status": "completed"
+        },
+        {
+          "conclusion": "skipped",
+          "name": "Run actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1",
+          "status": "completed"
+        },
+        {
+          "conclusion": "skipped",
+          "name": "Run astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951",
+          "status": "completed"
+        },
+        {
+          "conclusion": "skipped",
+          "name": "Run bash v1/tests/source/native_publication_installer.sh",
+          "status": "completed"
+        },
+        {
+          "conclusion": "skipped",
+          "name": "Run set -eu",
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Reconcile current engine execution",
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Post Run actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38",
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Post Run actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Complete job",
+          "status": "completed"
+        }
+      ]
+    },
+    {
+      "conclusion": "skipped",
+      "head_sha": "a0b0fe5e0774f6124a3505f56492fe6ea023e17c",
+      "id": 162999651570,
+      "name": "consumer-publication-proof",
+      "run_id": 52670287828,
+      "status": "completed",
+      "steps": []
+    }
+  ],
+  "total_count": 2
+}

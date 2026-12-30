@@ -10,6 +10,19 @@ from unittest.mock import patch
 from v1.tooling.distribution import admission, contracts
 
 SOURCE = 'a' * 40
+EXECUTED_STEPS = [
+    'Run npm audit --prefix v1/tests/bijux-docs',
+    'Run npm audit --prefix v1/shared/bijux-docs/tooling/diagrams',
+    'Run npm ci --prefix v1/tests/bijux-docs',
+    'Run node --test v1/tests/bijux-docs/unit/*.test.{js,cjs}',
+    'Run python -m venv --without-pip "$GITHUB_WORKSPACE/artifacts/v1/mkdocs-python"',
+    'Run python -B v1/tests/source/generated_suite.py',
+    'Run python -B v1/tests/source/generated_suite.py --source',
+    'Run bash v1/tests/source/development_clean_checkout.sh',
+    'Run bash v1/tests/source/native_publication_installer.sh',
+    'Run set -eu',
+    'Reconcile current engine execution',
+]
 
 
 def native():
@@ -30,8 +43,12 @@ def metadata():
                 {'total_count': 1, 'workflow_runs': [{'id': 42, 'head_sha': SOURCE, 'head_branch': 'main', 'event': 'push',
                  'path': admission.GATE, 'repository': {'id': admission.REPOSITORY_ID}, 'status': 'completed',
                  'conclusion': 'success', 'run_attempt': 2}]},
-            'actions/runs/42/attempts/2/jobs?per_page=100': {'total_count': 1, 'jobs': [{'id': 84, 'name': 'mkdocs-unit',
-                 'run_id': 42, 'head_sha': SOURCE, 'status': 'completed', 'conclusion': 'success'}]}}
+            'actions/runs/42/attempts/2/jobs?per_page=100': {'total_count': 2, 'jobs': [{'id': 84, 'name': 'mkdocs-unit',
+                 'run_id': 42, 'head_sha': SOURCE, 'status': 'completed', 'conclusion': 'success',
+                 'steps': [{'name': name, 'status': 'completed', 'conclusion': 'success'}
+                           for name in EXECUTED_STEPS]},
+                {'id': 85, 'name': 'consumer-publication-proof', 'run_id': 42, 'head_sha': SOURCE,
+                 'status': 'completed', 'conclusion': 'skipped', 'steps': []}]}}
 
 
 class DistributionAdmissionTests(unittest.TestCase):
@@ -80,12 +97,41 @@ class DistributionAdmissionTests(unittest.TestCase):
             data = metadata()
             run = next(value for key, value in data.items() if key.startswith('actions/workflows/'))['workflow_runs'][0]
             jobs = data['actions/runs/42/attempts/2/jobs?per_page=100']
-            if change == 'extra': jobs['total_count'] = 2; jobs['jobs'].append(copy.deepcopy(jobs['jobs'][0]))
+            if change == 'extra': jobs['total_count'] = 3; jobs['jobs'].append(copy.deepcopy(jobs['jobs'][0]))
             elif change == 'boolean-attempt': run['run_attempt'] = True
             elif change == 'cancelled': jobs['jobs'][0]['conclusion'] = 'cancelled'
             elif change == 'wrong-run': jobs['jobs'][0]['run_id'] = 43
             else: jobs['jobs'][0]['id'] = True
             with self.subTest(change=change), self.assertRaises(ValueError): admission.current(SOURCE, data.__getitem__)
+
+    def test_skipped_or_duplicate_renderer_work_cannot_qualify_a_candidate(self):
+        for change in ['skipped', 'missing', 'duplicate', 'dispatch-executed', 'dispatch-missing']:
+            data = metadata()
+            jobs = data['actions/runs/42/attempts/2/jobs?per_page=100']
+            steps = jobs['jobs'][0]['steps']
+            if change == 'skipped': steps[0]['conclusion'] = 'skipped'
+            elif change == 'missing': steps.pop(0)
+            elif change == 'duplicate': steps.append(copy.deepcopy(steps[0]))
+            elif change == 'dispatch-executed': jobs['jobs'][1]['conclusion'] = 'success'
+            else: jobs['jobs'].pop(); jobs['total_count'] = 1
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                admission.current(SOURCE, data.__getitem__)
+
+    def test_observed_success_with_skipped_renderer_remains_ineligible(self):
+        # Push run 52670287828 reported a successful job without executing the renderer.
+        fixture = Path(__file__).parent / 'distribution/fixtures/skipped-renderer-push.json'
+        jobs = json.loads(fixture.read_text())
+        source = jobs['jobs'][0]['head_sha']
+        data = metadata()
+        data['git/ref/heads/main']['object']['sha'] = source
+        old_history = next(key for key in data if key.startswith('actions/workflows/'))
+        history = data.pop(old_history)
+        run = history['workflow_runs'][0]
+        run.update(id=52670287828, head_sha=source, run_attempt=1)
+        data[f'actions/workflows/mkdocs-unit.yml/runs?head_sha={source}&event=push&per_page=100'] = history
+        data['actions/runs/52670287828/attempts/1/jobs?per_page=100'] = jobs
+        with self.assertRaisesRegex(ValueError, 'required MkDocs work did not execute'):
+            admission.current(source, data.__getitem__)
 
     def test_current_profile_and_image_labels_keep_both_lines_separate(self):
         profile, digest = contracts.profile()
