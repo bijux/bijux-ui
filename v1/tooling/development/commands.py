@@ -154,11 +154,30 @@ def install_browsers(root: Path, engines: tuple[str, ...] = ("chromium", "firefo
                    cwd=root, env=env, check=True)
 
 
-def reader(root: Path, state: dict, tools: dict[str, str], env: dict[str, str], *, full: bool) -> None:
+def check_browsers(state: dict, tools: dict[str, str], env: dict[str, str], *, full: bool) -> None:
     browsers = Path(env["PLAYWRIGHT_BROWSERS_PATH"])
-    required = ("chromium-", "firefox-", "webkit-") if full else ("chromium-",)
+    engines = ("chromium", "firefox", "webkit") if full else ("chromium",)
+    required = tuple(engine + "-" for engine in engines)
     if not browsers.is_dir() or any(not any(path.name.startswith(prefix) for path in browsers.iterdir()) for prefix in required):
         raise environment.PrerequisiteError("Browser binaries are missing; run the contributor install-browsers command")
+    module = Path(state["runtime"]) / "node/node_modules/playwright"
+    program = ("const p=require(process.argv[1]);"
+               "(async()=>{for(const name of process.argv.slice(2)){const b=await p[name].launch({headless:true,timeout:20000});await b.close();}})()"
+               ".catch(e=>{console.error(e.message);process.exitCode=1;});")
+    try:
+        result = subprocess.run([tools["node"], "-e", program, str(module), *engines], env=env,
+                                capture_output=True, text=True, timeout=75, check=False)
+    except subprocess.TimeoutExpired as error:
+        raise environment.PrerequisiteError("Browser preflight timed out; check the installed engines and system libraries") from error
+    if result.returncode:
+        raise environment.PrerequisiteError("Browser preflight failed; run install-browsers with --with-deps on Linux and check system libraries: "
+                                            + (result.stderr.strip() or "browser did not launch"))
+
+
+def reader(root: Path, state: dict, tools: dict[str, str], env: dict[str, str], *, full: bool,
+           preflight: bool = True) -> None:
+    if preflight:
+        check_browsers(state, tools, env, full=full)
     run, source = capture_source(root, state, "qualification" if full else "reader")
     identity = json.loads((run / "source.json").read_text())["v1_sha256"]
     generated = run / "generated"
@@ -192,6 +211,7 @@ def full(root: Path) -> None:
     root = root.resolve()
     state, tools, env = current(root, "full")
     python = str(Path(state["runtime"]) / "python/bin/python")
+    check_browsers(state, tools, env, full=True)
     identity = source_identity(root / "v1")
     quick(root)
     require_stable_source(root, identity)
@@ -199,7 +219,7 @@ def full(root: Path) -> None:
         subprocess.run([python, "-B", str(root / "v1/tests/source/generated_suite.py"), *args],
                        cwd=root, env=env, check=True)
         require_stable_source(root, identity)
-    reader(root, state, tools, env, full=True)
+    reader(root, state, tools, env, full=True, preflight=False)
     require_stable_source(root, identity)
 
 

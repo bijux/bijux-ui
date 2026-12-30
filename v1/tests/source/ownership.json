@@ -98,6 +98,7 @@
       "status": "active",
       "ids": [
         "test_development_commands.DevelopmentCommandTests.test_browser_installer_can_select_one_engine_and_system_dependencies",
+        "test_development_commands.DevelopmentCommandTests.test_browser_preflight_names_the_system_dependency_remedy",
         "test_development_commands.DevelopmentCommandTests.test_capture_keeps_read_only_authored_tree_and_writes_only_the_copy",
         "test_development_commands.DevelopmentCommandTests.test_clean_preserves_changed_output_or_changed_source",
         "test_development_commands.DevelopmentCommandTests.test_clean_removes_only_unchanged_regenerable_site_and_keeps_evidence",

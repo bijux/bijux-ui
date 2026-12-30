@@ -48,6 +48,11 @@ runtimes, changed files and failed-run evidence. Concurrent contributor commands
 are refused rather than sharing a mutable runtime. Run `install-browsers` without
 `--engine` to install all three engines for the full matrix.
 
+The UI v1 team owns the retained historical `makes/bijux-docs.mk` adapter.
+It is not a root Make entrypoint; the clean-checkout control verifies that the
+former bare command fails and exercises the contributor entrypoint instead. Its
+remaining historical browser integrations are tracked by [#140](https://github.com/bijux/bijux-ui/issues/140).
+
 `tooling/verify_source.py` compares a source directory with the complete
 GitHub tree for an exact commit. It checks that the commit is in main history.
 For an open pull request, `--pull NUMBER` verifies the current head as a

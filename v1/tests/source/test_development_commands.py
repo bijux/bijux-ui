@@ -1,6 +1,7 @@
 """Check source capture and contributor command diagnostics."""
 import json
 from pathlib import Path
+import subprocess
 import tempfile
 import unittest
 from unittest import mock
@@ -107,6 +108,7 @@ class DevelopmentCommandTests(unittest.TestCase):
     def test_full_runs_both_inventories_and_the_complete_reader_matrix(self):
         state = {"runtime": str(self.root / "runtime")}
         with mock.patch.object(commands, "current", return_value=(state, {}, {})), \
+             mock.patch.object(commands, "check_browsers"), \
              mock.patch.object(commands, "quick") as quick, \
              mock.patch.object(commands.subprocess, "run") as execute, \
              mock.patch.object(commands, "reader") as reader:
@@ -120,12 +122,22 @@ class DevelopmentCommandTests(unittest.TestCase):
     def test_full_rejects_source_changes_before_running_more_checks(self):
         state = {"runtime": str(self.root / "runtime")}
         with mock.patch.object(commands, "current", return_value=(state, {}, {})), \
+             mock.patch.object(commands, "check_browsers"), \
              mock.patch.object(commands, "quick"), \
              mock.patch.object(commands, "source_identity", side_effect=["before", "after"]), \
              mock.patch.object(commands.subprocess, "run") as execute:
             with self.assertRaisesRegex(environment.PrerequisiteError, "source changed"):
                 commands.full(self.root)
         execute.assert_not_called()
+
+    def test_browser_preflight_names_the_system_dependency_remedy(self):
+        browsers = self.root / "browsers"
+        (browsers / "chromium-1").mkdir(parents=True)
+        failed = subprocess.CompletedProcess([], 1, "", "missing shared library")
+        with mock.patch.object(commands.subprocess, "run", return_value=failed):
+            with self.assertRaisesRegex(environment.PrerequisiteError, "--with-deps.*missing shared library"):
+                commands.check_browsers({"runtime": str(self.root)}, {"node": "/tools/node"},
+                                        {"PLAYWRIGHT_BROWSERS_PATH": str(browsers)}, full=False)
 
 
 if __name__ == "__main__":
