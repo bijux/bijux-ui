@@ -10,9 +10,26 @@ import subprocess
 REPOSITORY = 'bijux/bijux-ui'
 REPOSITORY_ID = 1494041149
 OWNER_ID = 222414480
+ACTIONS_APP_ID = 15368
 WORKFLOW = '.github/workflows/mkdocs-candidate.yml'
 GATE = '.github/workflows/mkdocs-unit.yml'
 REVISION = re.compile(r'[a-f0-9]{40}')
+REQUIRED_GATE_STEPS = (
+    'Run npm audit --prefix v1/tests/bijux-docs',
+    'Run npm audit --prefix v1/shared/bijux-docs/tooling/diagrams',
+    'Run npm ci --prefix v1/tests/bijux-docs',
+    'Run node --test v1/tests/bijux-docs/unit/*.test.{js,cjs}',
+    'Run python -m venv --without-pip "$GITHUB_WORKSPACE/artifacts/v1/mkdocs-python"',
+    'Run python -B v1/tests/source/generated_suite.py',
+    'Retain generated test inventory',
+    'Run python -B v1/tests/source/generated_suite.py --source',
+    'Retain source test inventory',
+    'Run bash v1/tests/source/development_clean_checkout.sh',
+    'Retain clean-checkout evidence',
+    'Run bash v1/tests/source/native_publication_installer.sh',
+    'Run set -eu',
+    'Reconcile current engine execution',
+)
 
 
 def require(condition: bool, message: str) -> None:
@@ -44,6 +61,63 @@ def read(path: str) -> dict:
     return value
 
 
+def gate_roles(jobs: dict, run: dict, source: str, original: dict | None = None) -> dict:
+    population = jobs.get('jobs')
+    require(type(jobs.get('total_count')) is int and isinstance(population, list)
+            and len(population) == jobs['total_count'] and 1 <= len(population) <= 2,
+            'MkDocs physical job population is incomplete')
+    require(all(isinstance(item, dict) and type(item.get('id')) is int and item['id'] > 0
+                and item.get('run_id') == run['id'] and item.get('head_sha') == source
+                and item.get('run_attempt') == run['run_attempt']
+                and item.get('status') == 'completed' for item in population), 'MkDocs physical job identity differs')
+    expected = {'mkdocs-unit', 'consumer-publication-proof'}
+    require(len({item['id'] for item in population}) == len(population)
+            and len({item.get('name') for item in population}) == len(population)
+            and {item.get('name') for item in population} <= expected, 'MkDocs physical job roles differ')
+    if len(population) == 1:
+        require(run['run_attempt'] > 1 and isinstance(original, dict), 'MkDocs original skipped role is unavailable')
+        previous = original.get('jobs')
+        require(type(original.get('total_count')) is int and original['total_count'] == 2
+                and isinstance(previous, list) and len(previous) == 2, 'MkDocs original job population is incomplete')
+        missing = expected - {population[0]['name']}
+        matches = [item for item in previous if isinstance(item, dict) and item.get('name') in missing]
+        require(len(matches) == 1 and type(matches[0].get('id')) is int and matches[0]['id'] > 0
+                and matches[0].get('run_id') == run['id'] and matches[0].get('run_attempt') == 1
+                and matches[0].get('head_sha') == source and matches[0].get('status') == 'completed'
+                and matches[0].get('conclusion') == 'skipped' and matches[0].get('steps') == [],
+                'MkDocs original exclusion is not a skipped role')
+        population = [*population, matches[0]]
+    require(len({item['id'] for item in population}) == 2
+            and {item.get('name') for item in population} == expected,
+            'MkDocs physical job roles differ')
+    return {item['name']: item for item in population}
+
+
+def gate_job(jobs: dict, run: dict, source: str, original: dict | None = None) -> dict:
+    roles = gate_roles(jobs, run, source, original)
+    job = roles['mkdocs-unit']
+    require(job.get('conclusion') == 'success', 'MkDocs physical job did not pass')
+    dispatch = roles['consumer-publication-proof']
+    require(dispatch.get('conclusion') == 'skipped' and dispatch.get('steps') == [],
+            'consumer dispatch role is not excluded from release qualification')
+    steps = job.get('steps')
+    require(isinstance(steps, list) and all(isinstance(step, dict) for step in steps), 'MkDocs steps are unavailable')
+    for name in REQUIRED_GATE_STEPS:
+        matches = [step for step in steps if step.get('name') == name]
+        require(len(matches) == 1 and matches[0].get('status') == 'completed'
+                and matches[0].get('conclusion') == 'success', 'required MkDocs work did not execute: ' + name)
+    return job
+
+
+def gate_producer(check: dict, run: dict, job: dict, source: str) -> None:
+    require(type(run.get('check_suite_id')) is int and run['check_suite_id'] > 0
+            and check.get('id') == job['id'] and check.get('name') == job['name']
+            and check.get('head_sha') == source and check.get('status') == 'completed'
+            and check.get('conclusion') == 'success' and check.get('app', {}).get('id') == ACTIONS_APP_ID
+            and check.get('check_suite', {}).get('id') == run['check_suite_id'],
+            'MkDocs check producer or suite does not match the admitted run')
+
+
 def current(source: str, observe=read) -> dict:
     require(bool(REVISION.fullmatch(source)), 'source revision is invalid')
     repository = observe('')
@@ -53,27 +127,47 @@ def current(source: str, observe=read) -> dict:
     reference = observe('git/ref/heads/main')
     require(reference.get('object', {}).get('type') == 'commit'
             and reference.get('object', {}).get('sha') == source, 'candidate is not current main')
-    history = observe('actions/workflows/mkdocs-unit.yml/runs?head_sha=' + source + '&event=push&per_page=100')
-    runs = history.get('workflow_runs')
-    require(isinstance(runs, list) and type(history.get('total_count')) is int
-            and 0 < history['total_count'] <= 100 and len(runs) == history['total_count'], 'MkDocs gate history is incomplete')
-    require(all(isinstance(run, dict) and type(run.get('id')) is int and run['id'] > 0 for run in runs), 'gate run identity is invalid')
-    require(all(run.get('head_sha') == source and run.get('head_branch') == 'main'
-                and run.get('event') == 'push' and run.get('path') == GATE
-                and run.get('repository', {}).get('id') == REPOSITORY_ID
-                and type(run.get('run_attempt')) is int and run['run_attempt'] > 0 for run in runs),
-            'MkDocs gate history contains another source or workflow')
-    latest = max(runs, key=lambda run: run['id'])
+    runs = []
+    for event in ('push', 'workflow_dispatch'):
+        history = observe('actions/workflows/mkdocs-unit.yml/runs?head_sha=' + source + '&event=' + event + '&per_page=100')
+        population = history.get('workflow_runs')
+        require(isinstance(population, list) and type(history.get('total_count')) is int
+                and 0 <= history['total_count'] <= 100 and len(population) == history['total_count'],
+                'MkDocs gate history is incomplete')
+        require(all(isinstance(run, dict) and type(run.get('id')) is int and run['id'] > 0
+                    and run.get('head_sha') == source and isinstance(run.get('head_branch'), str)
+                    and run.get('event') == event and run.get('path') == GATE
+                    and run.get('repository', {}).get('id') == REPOSITORY_ID
+                    and type(run.get('run_attempt')) is int and run['run_attempt'] > 0 for run in population),
+                'MkDocs gate history contains another source or workflow')
+        runs.extend(run for run in population if run['head_branch'] == 'main')
+    require(bool(runs) and len({run['id'] for run in runs}) == len(runs), 'MkDocs gate history is empty or duplicated')
+    def capture(run):
+        jobs = observe(f"actions/runs/{run['id']}/attempts/{run['run_attempt']}/jobs?per_page=100")
+        original = (observe(f"actions/runs/{run['id']}/attempts/1/jobs?per_page=100")
+                    if run['run_attempt'] > 1 and jobs.get('total_count') == 1 else None)
+        return jobs, original
+
+    latest = None
+    for run in sorted(runs, key=lambda item: item['id'], reverse=True):
+        if run['event'] == 'workflow_dispatch':
+            dispatch_jobs, original = capture(run)
+            roles = gate_roles(dispatch_jobs, run, source, original)
+            if roles['mkdocs-unit'].get('conclusion') == 'skipped' and roles['mkdocs-unit'].get('steps') == []:
+                require(roles['consumer-publication-proof'].get('conclusion') in ('success', 'failure', 'cancelled'),
+                        'consumer dispatch outcome is unavailable')
+                continue
+        latest = run
+        break
+    require(latest is not None, 'no current-source release qualification exists')
+    if latest['event'] == 'workflow_dispatch':
+        require(latest.get('actor', {}).get('id') == OWNER_ID
+                and latest.get('triggering_actor', {}).get('id') == OWNER_ID,
+                'full-source qualification was not requested by the owner')
     require(latest.get('status') == 'completed' and latest.get('conclusion') == 'success', 'latest current-main MkDocs gate did not pass')
-    jobs = observe(f"actions/runs/{latest['id']}/attempts/{latest['run_attempt']}/jobs?per_page=100")
-    population = jobs.get('jobs')
-    require(type(jobs.get('total_count')) is int and jobs['total_count'] == 1
-            and isinstance(population, list) and len(population) == 1, 'MkDocs physical job population is incomplete')
-    job = population[0]
-    require(isinstance(job, dict) and type(job.get('id')) is int and job['id'] > 0
-            and job.get('name') == 'mkdocs-unit' and job.get('run_id') == latest['id']
-            and job.get('head_sha') == source and job.get('status') == 'completed'
-            and job.get('conclusion') == 'success', 'MkDocs physical job does not match the admitted run')
+    jobs, original = capture(latest)
+    job = gate_job(jobs, latest, source, original)
+    gate_producer(observe(f"check-runs/{job['id']}"), latest, job, source)
     # Read the mutable default reference again after the full gate census.
     final = observe('git/ref/heads/main').get('object', {})
     require(final.get('type') == 'commit' and final.get('sha') == source, 'main changed during admission')

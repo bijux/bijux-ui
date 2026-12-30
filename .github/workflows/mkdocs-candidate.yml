@@ -25,6 +25,7 @@ jobs:
     permissions:
       contents: read
       actions: read
+      checks: read
     outputs:
       image_id: ${{ steps.build.outputs.image_id }}
       profile_sha: ${{ steps.build.outputs.profile_sha }}
@@ -112,12 +113,24 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
+      actions: read
+      checks: read
       packages: write
       attestations: write
       id-token: write
     outputs:
       digest: ${{ steps.stage.outputs.digest }}
     steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.13.18'
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.21.0'
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           name: mkdocs-image-${{ github.run_id }}-${{ github.run_attempt }}
@@ -128,6 +141,10 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Recheck current source and UI qualification
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python -B -m v1.tooling.distribution.release admit
       - id: stage
         env:
           ARCHIVE_SHA: ${{ needs.build.outputs.archive_sha }}
@@ -236,6 +253,7 @@ jobs:
     permissions:
       contents: read
       actions: read
+      checks: read
       packages: write
       attestations: read
     steps:
@@ -246,6 +264,9 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: '3.13.18'
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.21.0'
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           name: mkdocs-verification-${{ github.run_id }}-${{ github.run_attempt }}

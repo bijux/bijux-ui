@@ -23,6 +23,24 @@ def advice():
 
 
 class DistributionReleaseTests(unittest.TestCase):
+    def test_release_authorization_requires_both_unit_and_required_ui_evidence(self):
+        gate = {'schema': 1, 'source': SOURCE}
+        evidence = {'schema': 1, 'source': SOURCE, 'verdict_run': 7, 'verdict_attempt': 1,
+                    'browser_run': 8, 'browser_attempt': 1}
+        with patch.object(release.admission, 'current', return_value=gate), \
+             patch.object(release.subprocess, 'run', return_value=subprocess.CompletedProcess([], 0, json.dumps(evidence).encode(), b'')):
+            self.assertEqual(release.authorize(SOURCE)['ui_verification'], evidence)
+        with patch.object(release.admission, 'current', side_effect=[gate, {**gate, 'gate_attempt': 2}]), \
+             patch.object(release.subprocess, 'run', return_value=subprocess.CompletedProcess([], 0, json.dumps(evidence).encode(), b'')), \
+             self.assertRaises(ValueError):
+            release.authorize(SOURCE)
+        for result in (subprocess.CompletedProcess([], 1, b'', b'failed'),
+                       subprocess.CompletedProcess([], 0, json.dumps({**evidence, 'source': 'b' * 40}).encode(), b''),
+                       subprocess.CompletedProcess([], 0, json.dumps({**evidence, 'schema': True}).encode(), b'')):
+            with self.subTest(result=result), patch.object(release.admission, 'current', return_value=gate), \
+                 patch.object(release.subprocess, 'run', return_value=result), self.assertRaises(ValueError):
+                release.authorize(SOURCE)
+
     def test_complete_source_profile_image_and_fresh_scopes_are_mandatory(self):
         value = advice()
         release.advisory(value, SOURCE, IMAGE_ID, NOW)
@@ -70,7 +88,7 @@ class DistributionReleaseTests(unittest.TestCase):
             return subprocess.CompletedProcess(command, 0, json.dumps({'digest': digest}).encode(), b'')
         with patch.object(release, 'native_attempt', return_value=(10, 1)), patch.object(release.catalogue, 'recovery', return_value=row), \
              patch.object(release, 'advisory') as admitted, patch.object(release.contracts, 'not_revoked'), \
-             patch.object(release.attestation, 'verify') as signed, patch.object(release.admission, 'current') as current, \
+             patch.object(release.attestation, 'verify') as signed, patch.object(release, 'authorize') as current, \
              patch.object(release.subprocess, 'run', side_effect=execute):
             self.assertEqual(release.promote(IMAGE, SOURCE, verified, recovery, advice())['image'], IMAGE)
             self.assertEqual(admitted.call_count, 2);signed.assert_called_once_with(IMAGE, SOURCE, 10, 1)
@@ -100,7 +118,7 @@ class DistributionReleaseTests(unittest.TestCase):
                 if boundary == 'main' and state['inspected']: raise ValueError('main changed during inspection')
             with self.subTest(boundary=boundary), patch.object(release, 'native_attempt', return_value=(10, 1)), \
                  patch.object(release.catalogue, 'recovery', return_value=row), patch.object(release.contracts, 'not_revoked'), \
-                 patch.object(release.attestation, 'verify'), patch.object(release.admission, 'current', side_effect=current), \
+                 patch.object(release.attestation, 'verify'), patch.object(release, 'authorize', side_effect=current), \
                  patch.object(release.subprocess, 'run', side_effect=execute), patch.object(release, 'datetime', wraps=datetime) as clock:
                 clock.now.side_effect = lambda zone: NOW + timedelta(days=2) if boundary == 'clock' and state['inspected'] else NOW
                 with self.assertRaises(ValueError): release.promote(IMAGE, SOURCE, verified, {'validation': 'passed', **row}, advice())

@@ -8,6 +8,10 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+      checks: read
     defaults:
       run:
         working-directory: v2
@@ -64,10 +68,46 @@ jobs:
         if: steps.plan.outputs.node == 'true'
         run: npm audit --omit=dev
       - name: Reconcile current engine execution
+        id: node-reconciliation
         if: always()
         env:
           BIJUX_UI_STEPS: ${{ toJSON(steps) }}
         run: node ../tooling/verification-plan.ts verify ../artifacts/verification/node.json node
+      - name: Observe required UI verification
+        id: required-observation
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 30
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BIJUX_UI_EVENT_SHA: ${{ github.sha }}
+          BIJUX_UI_HEAD_BRANCH: ${{ github.event.pull_request.head.ref || github.ref_name }}
+          BIJUX_UI_HEAD_REPOSITORY_ID: ${{ github.event.pull_request.head.repo.id || github.repository_id }}
+          BIJUX_NODE_RESULT: ${{ steps.node-reconciliation.outcome }}
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: |
+          node tooling/verification-plan.ts plan artifacts/verification/required.json
+          node --test tests/required-verdict.test.ts tests/candidate-verdict.test.ts
+          node tooling/verification/observe.ts
+      - name: Retain required UI verification observation
+        id: required-evidence
+        if: always() && steps.required-observation.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ui-required-verification-observation
+          path: artifacts/verification/required-evidence.json
+          if-no-files-found: error
+      - name: Enforce required UI verification
+        if: always()
+        env:
+          NODE_RESULT: ${{ steps.node-reconciliation.outcome }}
+          OBSERVATION_RESULT: ${{ steps.required-observation.outcome }}
+          EVIDENCE_RESULT: ${{ steps.required-evidence.outcome }}
+        run: |
+          test "$NODE_RESULT" = success
+          test "$OBSERVATION_RESULT" = success
+          test "$EVIDENCE_RESULT" = success
   integration:
     env:
       BIJUX_UI_CHECKOUT_SHA: ${{ github.sha }}

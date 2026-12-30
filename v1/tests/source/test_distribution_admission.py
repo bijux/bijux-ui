@@ -10,6 +10,22 @@ from unittest.mock import patch
 from v1.tooling.distribution import admission, contracts
 
 SOURCE = 'a' * 40
+EXECUTED_STEPS = [
+    'Run npm audit --prefix v1/tests/bijux-docs',
+    'Run npm audit --prefix v1/shared/bijux-docs/tooling/diagrams',
+    'Run npm ci --prefix v1/tests/bijux-docs',
+    'Run node --test v1/tests/bijux-docs/unit/*.test.{js,cjs}',
+    'Run python -m venv --without-pip "$GITHUB_WORKSPACE/artifacts/v1/mkdocs-python"',
+    'Run python -B v1/tests/source/generated_suite.py',
+    'Retain generated test inventory',
+    'Run python -B v1/tests/source/generated_suite.py --source',
+    'Retain source test inventory',
+    'Run bash v1/tests/source/development_clean_checkout.sh',
+    'Retain clean-checkout evidence',
+    'Run bash v1/tests/source/native_publication_installer.sh',
+    'Run set -eu',
+    'Reconcile current engine execution',
+]
 
 
 def native():
@@ -28,10 +44,19 @@ def metadata():
             'git/ref/heads/main': {'object': {'type': 'commit', 'sha': SOURCE}},
             'actions/workflows/mkdocs-unit.yml/runs?head_sha=' + SOURCE + '&event=push&per_page=100':
                 {'total_count': 1, 'workflow_runs': [{'id': 42, 'head_sha': SOURCE, 'head_branch': 'main', 'event': 'push',
-                 'path': admission.GATE, 'repository': {'id': admission.REPOSITORY_ID}, 'status': 'completed',
+                 'path': admission.GATE, 'repository': {'id': admission.REPOSITORY_ID}, 'check_suite_id': 77, 'status': 'completed',
                  'conclusion': 'success', 'run_attempt': 2}]},
-            'actions/runs/42/attempts/2/jobs?per_page=100': {'total_count': 1, 'jobs': [{'id': 84, 'name': 'mkdocs-unit',
-                 'run_id': 42, 'head_sha': SOURCE, 'status': 'completed', 'conclusion': 'success'}]}}
+            'actions/workflows/mkdocs-unit.yml/runs?head_sha=' + SOURCE + '&event=workflow_dispatch&per_page=100':
+                {'total_count': 0, 'workflow_runs': []},
+            'actions/runs/42/attempts/2/jobs?per_page=100': {'total_count': 2, 'jobs': [{'id': 84, 'name': 'mkdocs-unit',
+                 'run_id': 42, 'run_attempt': 2, 'head_sha': SOURCE, 'status': 'completed', 'conclusion': 'success',
+                 'steps': [{'name': name, 'status': 'completed', 'conclusion': 'success'}
+                           for name in EXECUTED_STEPS]},
+                {'id': 85, 'name': 'consumer-publication-proof', 'run_id': 42, 'run_attempt': 2, 'head_sha': SOURCE,
+                 'status': 'completed', 'conclusion': 'skipped', 'steps': []}]},
+            'check-runs/84': {'id': 84, 'name': 'mkdocs-unit', 'head_sha': SOURCE,
+                              'status': 'completed', 'conclusion': 'success',
+                              'app': {'id': 15368}, 'check_suite': {'id': 77}}}
 
 
 class DistributionAdmissionTests(unittest.TestCase):
@@ -76,16 +101,143 @@ class DistributionAdmissionTests(unittest.TestCase):
         with self.assertRaises(ValueError): admission.current(SOURCE, observe)
 
     def test_unknown_physical_jobs_boolean_attempts_and_inactive_jobs_refuse(self):
-        for change in ['extra', 'boolean-attempt', 'cancelled', 'wrong-run', 'boolean-job']:
+        for change in ['extra', 'boolean-attempt', 'cancelled', 'wrong-run', 'stale-attempt', 'boolean-job']:
             data = metadata()
             run = next(value for key, value in data.items() if key.startswith('actions/workflows/'))['workflow_runs'][0]
             jobs = data['actions/runs/42/attempts/2/jobs?per_page=100']
-            if change == 'extra': jobs['total_count'] = 2; jobs['jobs'].append(copy.deepcopy(jobs['jobs'][0]))
+            if change == 'extra': jobs['total_count'] = 3; jobs['jobs'].append(copy.deepcopy(jobs['jobs'][0]))
             elif change == 'boolean-attempt': run['run_attempt'] = True
             elif change == 'cancelled': jobs['jobs'][0]['conclusion'] = 'cancelled'
             elif change == 'wrong-run': jobs['jobs'][0]['run_id'] = 43
+            elif change == 'stale-attempt': jobs['jobs'][0]['run_attempt'] = 1
             else: jobs['jobs'][0]['id'] = True
             with self.subTest(change=change), self.assertRaises(ValueError): admission.current(SOURCE, data.__getitem__)
+
+    def test_targeted_unit_rerun_recovers_only_the_original_skipped_role(self):
+        data = metadata()
+        current = data['actions/runs/42/attempts/2/jobs?per_page=100']
+        original = copy.deepcopy(current)
+        for job in original['jobs']:
+            job['id'] += 10
+            job['run_attempt'] = 1
+        data['actions/runs/42/attempts/1/jobs?per_page=100'] = original
+        current['jobs'].pop()
+        current['total_count'] = 1
+        self.assertEqual(admission.current(SOURCE, data.__getitem__)['gate_job'], 84)
+        for change in ('executed-exclusion', 'wrong-attempt', 'wrong-source'):
+            altered = copy.deepcopy(data)
+            skipped = altered['actions/runs/42/attempts/1/jobs?per_page=100']['jobs'][1]
+            if change == 'executed-exclusion': skipped.update(conclusion='success', steps=[{'name': 'unexpected'}])
+            elif change == 'wrong-attempt': skipped['run_attempt'] = 2
+            else: skipped['head_sha'] = 'b' * 40
+            with self.subTest(change=change), self.assertRaises(ValueError): admission.current(SOURCE, altered.__getitem__)
+
+    def test_skipped_or_duplicate_renderer_work_cannot_qualify_a_candidate(self):
+        for change in ['skipped', 'missing', 'duplicate', 'dispatch-executed', 'dispatch-missing']:
+            data = metadata()
+            jobs = data['actions/runs/42/attempts/2/jobs?per_page=100']
+            steps = jobs['jobs'][0]['steps']
+            if change == 'skipped': steps[0]['conclusion'] = 'skipped'
+            elif change == 'missing': steps.pop(0)
+            elif change == 'duplicate': steps.append(copy.deepcopy(steps[0]))
+            elif change == 'dispatch-executed': jobs['jobs'][1]['conclusion'] = 'success'
+            else:
+                jobs['jobs'].pop(); jobs['total_count'] = 1
+                data['actions/runs/42/attempts/1/jobs?per_page=100'] = {'total_count': 0, 'jobs': []}
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                admission.current(SOURCE, data.__getitem__)
+
+    def test_observed_success_with_skipped_renderer_remains_ineligible(self):
+        # Push run 52670287828 reported a successful job without executing the renderer.
+        fixture = Path(__file__).parent / 'distribution/fixtures/skipped-renderer-push.json'
+        jobs = json.loads(fixture.read_text())
+        source = jobs['jobs'][0]['head_sha']
+        data = metadata()
+        data['git/ref/heads/main']['object']['sha'] = source
+        old_history = next(key for key in data if key.startswith('actions/workflows/'))
+        history = data.pop(old_history)
+        run = history['workflow_runs'][0]
+        run.update(id=52670287828, head_sha=source, run_attempt=1)
+        data[f'actions/workflows/mkdocs-unit.yml/runs?head_sha={source}&event=push&per_page=100'] = history
+        data[f'actions/workflows/mkdocs-unit.yml/runs?head_sha={source}&event=workflow_dispatch&per_page=100'] = {'total_count': 0, 'workflow_runs': []}
+        data['actions/runs/52670287828/attempts/1/jobs?per_page=100'] = jobs
+        with self.assertRaisesRegex(ValueError, 'required MkDocs work did not execute'):
+            admission.current(source, data.__getitem__)
+
+    def test_wrong_check_producer_or_suite_cannot_qualify_a_candidate(self):
+        for field, value in [('app', {'id': 1}), ('check_suite', {'id': 78}),
+                             ('head_sha', 'b' * 40), ('conclusion', 'failure')]:
+            data = metadata()
+            data['check-runs/84'][field] = value
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                admission.current(SOURCE, data.__getitem__)
+
+    def test_owner_can_qualify_full_current_source_without_a_selected_push(self):
+        data = metadata()
+        push_key = f'actions/workflows/mkdocs-unit.yml/runs?head_sha={SOURCE}&event=push&per_page=100'
+        dispatch_key = f'actions/workflows/mkdocs-unit.yml/runs?head_sha={SOURCE}&event=workflow_dispatch&per_page=100'
+        run = data[push_key]['workflow_runs'][0]
+        run.update(event='workflow_dispatch', actor={'id': admission.OWNER_ID},
+                   triggering_actor={'id': admission.OWNER_ID})
+        data[push_key] = {'total_count': 0, 'workflow_runs': []}
+        data[dispatch_key] = {'total_count': 1, 'workflow_runs': [run]}
+        self.assertEqual(admission.current(SOURCE, data.__getitem__)['gate_run'], 42)
+        for actor in ('actor', 'triggering_actor'):
+            changed = copy.deepcopy(data)
+            changed[dispatch_key]['workflow_runs'][0][actor]['id'] = 1
+            with self.subTest(actor=actor), self.assertRaises(ValueError):
+                admission.current(SOURCE, changed.__getitem__)
+
+    def test_dispatch_keeps_full_source_and_consumer_proofs_separate(self):
+        path = Path(__file__).resolve().parents[3] / '.github/workflows/mkdocs-unit.yml'
+        program = 'require "psych"; require "json"; puts JSON.generate(Psych.safe_load(File.read(ARGV[0]), aliases: true))'
+        document = json.loads(subprocess.check_output(['ruby', '-e', program, str(path)], text=True))
+        events = document.get('on', document.get('true'))
+        self.assertEqual(events['workflow_dispatch']['inputs']['purpose']['options'], ['consumer', 'release'])
+        jobs = document['jobs']
+        self.assertIn("inputs.purpose == 'release'", jobs['mkdocs-unit']['if'])
+        self.assertIn("inputs.purpose == 'consumer'", jobs['consumer-publication-proof']['if'])
+        self.assertIn("inputs.purpose == 'release'", jobs['mkdocs-unit']['env']['BIJUX_UI_FORCE_FULL'])
+
+    def test_newer_consumer_dispatch_does_not_replace_release_proof(self):
+        data = metadata()
+        dispatch_key = f'actions/workflows/mkdocs-unit.yml/runs?head_sha={SOURCE}&event=workflow_dispatch&per_page=100'
+        run = copy.deepcopy(data[f'actions/workflows/mkdocs-unit.yml/runs?head_sha={SOURCE}&event=push&per_page=100']['workflow_runs'][0])
+        run.update(id=43, event='workflow_dispatch', actor={'id': admission.OWNER_ID},
+                   triggering_actor={'id': admission.OWNER_ID})
+        data[dispatch_key] = {'total_count': 1, 'workflow_runs': [run]}
+        jobs = copy.deepcopy(data['actions/runs/42/attempts/2/jobs?per_page=100'])
+        for job in jobs['jobs']:
+            job['id'] += 2
+            job['run_id'] = 43
+        jobs['jobs'][0].update(conclusion='skipped', steps=[])
+        jobs['jobs'][1].update(conclusion='success', steps=[{'name': 'consumer proof'}])
+        data['actions/runs/43/attempts/2/jobs?per_page=100'] = jobs
+        self.assertEqual(admission.current(SOURCE, data.__getitem__)['gate_run'], 42)
+
+    def test_same_source_dispatch_on_another_branch_does_not_replace_main_proof(self):
+        data = metadata()
+        dispatch_key = f'actions/workflows/mkdocs-unit.yml/runs?head_sha={SOURCE}&event=workflow_dispatch&per_page=100'
+        run = copy.deepcopy(data[f'actions/workflows/mkdocs-unit.yml/runs?head_sha={SOURCE}&event=push&per_page=100']['workflow_runs'][0])
+        run.update(id=43, event='workflow_dispatch', head_branch='topic')
+        data[dispatch_key] = {'total_count': 1, 'workflow_runs': [run]}
+        self.assertEqual(admission.current(SOURCE, data.__getitem__)['gate_run'], 42)
+
+    def test_candidate_can_read_check_producer_without_write_permissions(self):
+        path = Path(__file__).resolve().parents[3] / '.github/workflows/mkdocs-candidate.yml'
+        program = 'require "psych"; require "json"; puts JSON.generate(Psych.safe_load(File.read(ARGV[0]), aliases: true))'
+        document = json.loads(subprocess.check_output(['ruby', '-e', program, str(path)], text=True))
+        self.assertEqual(document['jobs']['build']['permissions'],
+                         {'contents': 'read', 'actions': 'read', 'checks': 'read'})
+        for name in ('stage', 'promote'):
+            job = document['jobs'][name]
+            self.assertEqual(job['permissions']['actions'], 'read')
+            self.assertEqual(job['permissions']['checks'], 'read')
+            self.assertTrue(any('setup-node@' in step.get('uses', '') for step in job['steps']))
+        stage = document['jobs']['stage']['steps']
+        admission_step = next(i for i, step in enumerate(stage) if step.get('name') == 'Recheck current source and UI qualification')
+        publish_step = next(i for i, step in enumerate(stage) if step.get('id') == 'stage')
+        self.assertLess(admission_step, publish_step)
 
     def test_current_profile_and_image_labels_keep_both_lines_separate(self):
         profile, digest = contracts.profile()
