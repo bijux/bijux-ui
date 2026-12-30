@@ -85,7 +85,8 @@ def collect(stage: str, *, caller=None):
     require(isinstance(token, str) and bool(token), 'Read-only workflow token is required for recovery')
     require(isinstance(head, str) and re.fullmatch(r'[a-f0-9]{40}', head) is not None,
             'Actual full workflow source SHA is required for recovery')
-    api = collection.LINEAGE.ARTIFACTS.GitHubAPI(os.environ['GITHUB_REPOSITORY'], token)
+    deadline = 300 if stage == 'navigation' else 120
+    api = collection.LINEAGE.ARTIFACTS.GitHubAPI(os.environ['GITHUB_REPOSITORY'], token, deadline_seconds=deadline)
     def retain(record):
         folder = ARTIFACTS / 'collection'
         parent = collection._directory(folder)

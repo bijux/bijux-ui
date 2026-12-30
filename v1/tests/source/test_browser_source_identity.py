@@ -153,6 +153,9 @@ class BrowserSourceIdentityTests(unittest.TestCase):
             artifacts.verify_owner_duration(start, start, start + timedelta(seconds=600), collection.ROLES.WORKFLOW)
         with self.assertRaises(ValueError):
             artifacts.verify_owner_duration(start, start, start + timedelta(seconds=180), '.github/workflows/std.yml')
+        self.assertEqual(artifacts.GitHubAPI('bijux/bijux-ui', 'fixture', deadline_seconds=300, clock=lambda: 0).remaining(), 60)
+        with self.assertRaises(ValueError):
+            artifacts.GitHubAPI('bijux/bijux-std', 'fixture', deadline_seconds=300, clock=lambda: 0)
 
     def test_browser_runtime_uses_owned_artifacts_without_source_links(self):
         gate = self.module('browser_gate')

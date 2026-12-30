@@ -70,8 +70,9 @@ class GitHubAPI:
                 'API token is required')
         self.repository, self._token = repository, token
         self._opener = opener or build_opener(NoRedirect())
-        require(type(deadline_seconds) in (int, float) and 0 < deadline_seconds <= 120,
-                'API admission deadline must be within 120 seconds')
+        limit = 300 if repository == 'bijux/bijux-ui' else 120
+        require(type(deadline_seconds) in (int, float) and 0 < deadline_seconds <= limit,
+                f'API admission deadline must be within {limit} seconds')
         self._clock, self._deadline = clock, clock() + deadline_seconds
 
     def remaining(self) -> float:
