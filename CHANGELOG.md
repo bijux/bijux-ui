@@ -2,6 +2,11 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#170](https://github.com/bijux/bijux-ui/pull/170) — recurring MkDocs browser qualification
+
+- Bind browser evidence to the UI repository, isolate its runtime and restore source-owned workflow roles.
+- Exercise browser shards, cached reader journeys and fault controls with source-bound inventories and retained receipts.
+
 ### [#169](https://github.com/bijux/bijux-ui/pull/169) — MkDocs contributor workflow
 
 - Provide isolated setup, quick checks, browser qualification and evidence-preserving cleanup from a clean checkout.
