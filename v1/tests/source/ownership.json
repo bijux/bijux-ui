@@ -150,6 +150,29 @@
         "v1/tests/bijux-docs/reporting/aggregate.py"
       ]
     },
+    "catalogue_qualification/test_execution.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "catalogue_qualification.test_execution.CatalogueExecution.test_complete_exact_case_identity_is_accepted",
+        "catalogue_qualification.test_execution.CatalogueExecution.test_cross_group_receipt_is_rejected",
+        "catalogue_qualification.test_execution.CatalogueExecution.test_duplicate_executed_case_is_rejected",
+        "catalogue_qualification.test_execution.CatalogueExecution.test_failed_or_skipped_case_is_rejected",
+        "catalogue_qualification.test_execution.CatalogueExecution.test_groups_cover_all_maintained_cases_exactly_once",
+        "catalogue_qualification.test_execution.CatalogueExecution.test_missing_executed_case_is_rejected",
+        "catalogue_qualification.test_execution.CatalogueExecution.test_other_workflow_attempt_is_rejected",
+        "catalogue_qualification.test_execution.CatalogueExecution.test_prefix_input_identity_controls_are_mandatory",
+        "catalogue_qualification.test_execution.CatalogueExecution.test_publication_approval_is_rejected",
+        "catalogue_qualification.test_execution.CatalogueExecution.test_runtime_mutation_is_rejected",
+        "catalogue_qualification.test_execution.CatalogueExecution.test_source_mutation_is_rejected",
+        "catalogue_qualification.test_execution.CatalogueExecution.test_stale_maintained_input_count_is_rejected",
+        "catalogue_qualification.test_execution.CatalogueExecution.test_unexpected_case_is_rejected"
+      ],
+      "fixtures": [
+        "v1/tests/source/catalogue_qualification/test_execution.py",
+        "v1/tests/bijux-docs/catalogue/execution.py"
+      ]
+    },
     "publication_qualification/test_publication_security.py": {
       "owner": "ui",
       "status": "active",
