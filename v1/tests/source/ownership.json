@@ -926,6 +926,27 @@
         "v1/shared/bijux-docs/security/embedded_reports/external_runtime.py"
       ]
     },
+    "publication_qualification/test_history_renderer.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_history_renderer.HistoryRendererRecipe.test_actual_platform_mismatch_cannot_inherit_recipe_label",
+        "publication_qualification.test_history_renderer.HistoryRendererRecipe.test_changed_locked_bytes_rejected",
+        "publication_qualification.test_history_renderer.HistoryRendererRecipe.test_dependency_revisions_cannot_relabel_frozen_canon_source",
+        "publication_qualification.test_history_renderer.HistoryRendererRecipe.test_exact_candidate_recipe_has36_packages_and_never_creates_admission",
+        "publication_qualification.test_history_renderer.HistoryRendererRecipe.test_history_lock_has_recipe_ownership_outside_mutable_fixture_dependencies",
+        "publication_qualification.test_history_renderer.HistoryRendererRecipe.test_missing_package_cannot_certify_exact36_even_with_fresh_digest",
+        "publication_qualification.test_history_renderer.HistoryRendererRecipe.test_normal_renderer_keeps_current_urllib3_security_revision",
+        "publication_qualification.test_history_renderer.HistoryRendererRecipe.test_observation_cannot_claim_profile_or_source_acceptance",
+        "publication_qualification.test_history_renderer.HistoryRendererRecipe.test_old_dependency_manifest_path_cannot_claim_relocated_recipe",
+        "publication_qualification.test_history_renderer.HistoryRendererRecipe.test_recipe_or_observer_changed_after_commit_cannot_certify_source",
+        "publication_qualification.test_history_renderer.HistoryRendererRecipe.test_source_hashes_and_declared_runtime_are_exact"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_history_renderer.py",
+        "v1/tests/bijux-docs/execution/observe_history_renderer.py"
+      ]
+    },
     "publication_qualification/test_hook_inputs.py": {
       "owner": "ui",
       "status": "active",
