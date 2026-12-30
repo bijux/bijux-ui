@@ -39,9 +39,9 @@ def execute(root: Path, manifest: Path, report: Path, allow_pending: bool = Fals
                 capture_output=True, text=True, check=False,
             )
             output = proc.stdout + proc.stderr
-            count = re.search(r"^Ran (\d+) tests? in ", output, re.MULTILINE)
-            skips = re.search(r"\bskipped=([0-9]+)", output)
-            ids = re.findall(r"^\S+ \(([^)]+)\) \.\.\. ok$", output, re.MULTILINE)
+            count = re.search(r"^Ran (\d+) tests? in ", proc.stderr, re.MULTILINE)
+            skips = re.search(r"\bskipped=([0-9]+)", proc.stderr)
+            ids = re.findall(r"^\S+ \(([^)]+)\) \.\.\. ok$", proc.stderr, re.MULTILINE)
             passed = (proc.returncode == 0 and count is not None and int(count.group(1)) > 0
                       and not skips and len(ids) == len(set(ids)) == int(count.group(1)))
             result["modules"].append({"path": name, "status": "passed" if passed else "failed", "tests": int(count.group(1)) if count else 0, "ids": ids, "output": output})

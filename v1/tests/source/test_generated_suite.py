@@ -27,7 +27,7 @@ class GeneratedSuiteTests(unittest.TestCase):
     def test_nested_module_runs_and_missing_or_unknown_module_fails(self):
         nested = self.suite / "nested"
         nested.mkdir()
-        (nested / "test_case.py").write_text("import unittest\nclass Example(unittest.TestCase):\n def test_case(self): pass\n")
+        (nested / "test_case.py").write_text("import unittest\nclass Example(unittest.TestCase):\n def test_case(self): print('Ran 999 tests in 0.0s')\n")
         self.declaration({"nested/test_case.py": {"owner": "ui", "status": "active"}})
         self.assertEqual(execute(self.suite, self.manifest, self.report), 0)
         self.assertEqual(json.loads(self.report.read_text())["modules"][0]["tests"], 1)
