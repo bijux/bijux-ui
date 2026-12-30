@@ -297,6 +297,26 @@
         "v1/shared/bijux-docs/security/redirects.py"
       ]
     },
+    "publication_qualification/test_renderer_bytecode_links.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_renderer_bytecode_links.BytecodeSourceLinkTests.test_base_interpreter_link_cache_matches_exact_owned_source",
+        "publication_qualification.test_renderer_bytecode_links.BytecodeSourceLinkTests.test_bytecode_link_remains_forbidden",
+        "publication_qualification.test_renderer_bytecode_links.BytecodeSourceLinkTests.test_external_other_module_link_is_rejected",
+        "publication_qualification.test_renderer_bytecode_links.BytecodeSourceLinkTests.test_external_typed_startup_cache_matches_exact_linked_source",
+        "publication_qualification.test_renderer_bytecode_links.BytecodeSourceLinkTests.test_linked_source_change_invalidates_executable_cache",
+        "publication_qualification.test_renderer_bytecode_links.BytecodeSourceLinkTests.test_mutated_cache_invalidates_unchanged_linked_source",
+        "publication_qualification.test_renderer_bytecode_links.BytecodeSourceLinkTests.test_nested_external_startup_link_is_rejected",
+        "publication_qualification.test_renderer_bytecode_links.BytecodeSourceLinkTests.test_nonstdlib_startup_source_link_is_rejected",
+        "publication_qualification.test_renderer_bytecode_links.BytecodeSourceLinkTests.test_orphan_bytecode_names_actual_cache_and_source",
+        "publication_qualification.test_renderer_bytecode_links.BytecodeSourceLinkTests.test_unscoped_direct_bytecode_validation_cannot_admit_source_link"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_renderer_bytecode_links.py",
+        "v1/shared/bijux-docs/security/renderer_profiles.py"
+      ]
+    },
     "publication_qualification/test_renderer_cache.py": {
       "owner": "ui",
       "status": "active",
@@ -332,6 +352,26 @@
       ],
       "fixtures": [
         "v1/tests/source/publication_qualification/test_renderer_cache.py",
+        "v1/shared/bijux-docs/security/renderer_profiles.py"
+      ]
+    },
+    "publication_qualification/test_renderer_distribution_membership.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_renderer_distribution_membership.DistributionMembershipTests.test_later_capture_rechecks_changed_distribution_inventory",
+        "publication_qualification.test_renderer_distribution_membership.DistributionMembershipTests.test_later_capture_rechecks_rebound_module_path",
+        "publication_qualification.test_renderer_distribution_membership.DistributionMembershipTests.test_many_loaded_modules_resolve_each_distribution_once",
+        "publication_qualification.test_renderer_distribution_membership.DistributionMembershipTests.test_parent_traversal_inventory_cannot_admit_module",
+        "publication_qualification.test_renderer_distribution_membership.DistributionMembershipTests.test_producer_distribution_outside_installed_root_is_rejected",
+        "publication_qualification.test_renderer_distribution_membership.DistributionMembershipTests.test_reviewed_requests_alias_keeps_actual_distribution_owner",
+        "publication_qualification.test_renderer_distribution_membership.DistributionMembershipTests.test_shared_namespace_retains_all_declared_distribution_owners",
+        "publication_qualification.test_renderer_distribution_membership.DistributionMembershipTests.test_standard_library_namespace_shadow_is_rejected",
+        "publication_qualification.test_renderer_distribution_membership.DistributionMembershipTests.test_unknown_requests_alias_is_rejected",
+        "publication_qualification.test_renderer_distribution_membership.DistributionMembershipTests.test_unlisted_loaded_module_is_rejected"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_renderer_distribution_membership.py",
         "v1/shared/bijux-docs/security/renderer_profiles.py"
       ]
     },
