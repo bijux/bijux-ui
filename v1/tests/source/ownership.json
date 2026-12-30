@@ -323,7 +323,9 @@
       "owner": "ui",
       "status": "active",
       "ids": [
-        "browser_qualification.test_aggregate.BrowserAggregateTests.test_child_status_cannot_contradict_a_passing_root"
+        "browser_qualification.test_aggregate.BrowserAggregateTests.test_child_status_cannot_contradict_a_passing_root",
+        "browser_qualification.test_aggregate.BrowserAggregateTests.test_distinct_fixture_scopes_require_distinct_physical_junit_evidence",
+        "browser_qualification.test_aggregate.BrowserAggregateTests.test_invalid_scope_and_duplicate_project_contract_are_refused"
       ],
       "fixtures": [
         "v1/tests/source/browser_qualification/test_aggregate.py",

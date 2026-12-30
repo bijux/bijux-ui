@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 import math
+import os
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
@@ -15,6 +16,8 @@ def require(condition: bool, message: str) -> None:
 
 def aggregate(inventories: list[dict], reports: list[dict]) -> dict:
     require(bool(inventories) and bool(reports), "Inventory and shard evidence are required")
+    require(all(isinstance(item.get("qualification_scope"), str) and item["qualification_scope"].strip()
+                for item in inventories), "Invalid qualification scope")
     scopes = {item["qualification_scope"]: item for item in inventories}
     require(len(scopes) == len(inventories), "Duplicate inventory scope")
     source = inventories[0]["source_identity"]
@@ -22,6 +25,7 @@ def aggregate(inventories: list[dict], reports: list[dict]) -> dict:
     seen: set[tuple[str, str]] = set()
     projects_seen: set[tuple[str, str]] = set()
     versions: dict[str, str] = {}
+    junit_members: set[tuple[int, int]] = set()
     for report in reports:
         scope = report["qualification_scope"]
         require(scope in scopes, "Unexpected qualification scope")
@@ -33,6 +37,7 @@ def aggregate(inventories: list[dict], reports: list[dict]) -> dict:
         names = report["assigned_project_names"]
         require(bool(names) and len(set(names)) == len(names), "Invalid assigned projects")
         canonical = {project["name"]: project for project in inventory["canonical_projects"]}
+        require(len(canonical) == len(inventory["canonical_projects"]), "Duplicate canonical project")
         require(set(names) <= set(canonical), "Unknown assigned project")
         expected = [case for case in inventory["cases"] if case["project"] in names]
         require(report["expected_cases"] == expected, "Shard case inventory mismatch")
@@ -67,7 +72,12 @@ def aggregate(inventories: list[dict], reports: list[dict]) -> dict:
             require(engine not in versions or versions[engine] == values[0], "Engine version mismatch")
             versions[engine] = values[0]
         junit = report["junit"]
-        data = Path(junit["path"]).read_bytes()
+        with Path(junit["path"]).open("rb") as stream:
+            stat = os.fstat(stream.fileno())
+            identity = (stat.st_dev, stat.st_ino)
+            require(identity not in junit_members, "Duplicate physical JUnit evidence")
+            junit_members.add(identity)
+            data = stream.read()
         require(hashlib.sha256(data).hexdigest() == junit["sha256"], "JUnit digest mismatch")
         xml = ET.fromstring(data)
         require(xml.tag == "testsuites", "Unexpected JUnit root")
