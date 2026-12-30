@@ -106,6 +106,7 @@ const steps = ['Run npm audit --prefix v1/tests/bijux-docs', 'Run npm audit --pr
   'Run python -m venv --without-pip "$GITHUB_WORKSPACE/artifacts/v1/mkdocs-python"', 'Run python -B v1/tests/source/generated_suite.py',
   'Retain generated test inventory', 'Run python -B v1/tests/source/generated_suite.py --source', 'Retain source test inventory',
   'Run bash v1/tests/source/development_clean_checkout.sh', 'Retain clean-checkout evidence',
+  'Qualify catalogue controls', 'Retain catalogue evidence',
   'Run bash v1/tests/source/native_publication_installer.sh', 'Run set -eu', 'Reconcile current engine execution'];
 
 test('the complete verdict refuses failed unit work, omitted browser work, integration failure and an incorrect producer', () => {
@@ -137,9 +138,11 @@ test('the complete verdict refuses failed unit work, omitted browser work, integ
   retried['actions/runs/2/attempts/2/jobs?per_page=100'] = { total_count: 1, jobs: [retriedUnit] };
   retried['check-runs/24'] = checked(retriedUnit, 72);
   assert.equal(execute(retried).unit_attempt, 2);
-  for (const change of ['unit', 'browser', 'integration', 'producer']) {
+  for (const change of ['unit', 'catalogue-missing', 'catalogue-failed', 'browser', 'integration', 'producer']) {
     const changed = structuredClone(data);
     if (change === 'unit') changed['actions/runs/2/attempts/1/jobs?per_page=100'].jobs[0].conclusion = 'failure';
+    else if (change === 'catalogue-missing') changed['actions/runs/2/attempts/1/jobs?per_page=100'].jobs[0].steps = changed['actions/runs/2/attempts/1/jobs?per_page=100'].jobs[0].steps.filter((step: any) => step.name !== 'Qualify catalogue controls');
+    else if (change === 'catalogue-failed') changed['actions/runs/2/attempts/1/jobs?per_page=100'].jobs[0].steps.find((step: any) => step.name === 'Qualify catalogue controls').conclusion = 'failure';
     else if (change === 'browser') { changed['actions/runs/3/attempts/1/jobs?per_page=100'].jobs.pop(); changed['actions/runs/3/attempts/1/jobs?per_page=100'].total_count--; }
     else if (change === 'integration') changed['actions/runs/1/attempts/1/jobs?per_page=100'].jobs[0].conclusion = 'failure';
     else changed['check-runs/33'].app.id = 1;
