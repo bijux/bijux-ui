@@ -192,6 +192,21 @@
         "v1/tests/source/artifact_validation/support.py"
       ]
     },
+    "artifact_validation/test_source_layout.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "artifact_validation.test_source_layout.SourceLayoutTests.test_authored_frontend_sources_remain_allowed",
+        "artifact_validation.test_source_layout.SourceLayoutTests.test_broken_output_symlink_is_rejected",
+        "artifact_validation.test_source_layout.SourceLayoutTests.test_generated_root_paths_remain_rejected",
+        "artifact_validation.test_source_layout.SourceLayoutTests.test_material_output_is_rejected_without_root_html",
+        "artifact_validation.test_source_layout.SourceLayoutTests.test_scientific_assets_remain_intact"
+      ],
+      "fixtures": [
+        "v1/tests/source/artifact_validation/test_source_layout.py",
+        "v1/shared/bijux-docs/tooling/quality/validate_source_layout.py"
+      ]
+    },
     "browser_qualification/test_execution.py": {
       "owner": "ui",
       "status": "active",
@@ -411,6 +426,46 @@
         "v1/tests/source/publication_qualification/test_committed_links.py",
         "v1/shared/bijux-docs/security/producer_authority.py",
         "v1/shared/bijux-docs/security/build_identity.py"
+      ]
+    },
+    "publication_qualification/test_configuration_projection.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_configuration_projection.ConfigurationPreflightTests.test_check_is_read_only_and_repeated_sync_is_identical",
+        "publication_qualification.test_configuration_projection.ConfigurationPreflightTests.test_feature_is_admitted_only_when_actual_baseline_requires_it",
+        "publication_qualification.test_configuration_projection.ConfigurationPreflightTests.test_missing_root_mapping_preserves_shared",
+        "publication_qualification.test_configuration_projection.ConfigurationPreflightTests.test_root_error_preserves_both_files_before_write",
+        "publication_qualification.test_configuration_projection.ConfigurationPreflightTests.test_shared_symlink_is_rejected_without_target_write",
+        "publication_qualification.test_configuration_projection.ConfigurationPreflightTests.test_unsupported_inheritance_leaves_both_configs_unchanged",
+        "publication_qualification.test_configuration_projection.OrderedAssetsTests.test_absent_root_override_remains_absent",
+        "publication_qualification.test_configuration_projection.OrderedAssetsTests.test_asset_validator_accepts_author_modules_rejects_owned_drift",
+        "publication_qualification.test_configuration_projection.OrderedAssetsTests.test_authored_mapping_and_tags_preserved_exactly",
+        "publication_qualification.test_configuration_projection.OrderedAssetsTests.test_canonical_order_drift_requires_explicit_review",
+        "publication_qualification.test_configuration_projection.OrderedAssetsTests.test_css_and_plugins_preserve_authored_options_and_tags",
+        "publication_qualification.test_configuration_projection.OrderedAssetsTests.test_duplicate_and_quoted_fields_fail",
+        "publication_qualification.test_configuration_projection.OrderedAssetsTests.test_duplicate_owned_entry_is_rejected",
+        "publication_qualification.test_configuration_projection.OrderedAssetsTests.test_empty_override_is_populated",
+        "publication_qualification.test_configuration_projection.OrderedAssetsTests.test_existing_search_plugin_options_remain_unchanged",
+        "publication_qualification.test_configuration_projection.OrderedAssetsTests.test_final_line_without_newline_is_not_concatenated",
+        "publication_qualification.test_configuration_projection.OrderedAssetsTests.test_inconsistent_empty_list_with_children_fails",
+        "publication_qualification.test_configuration_projection.OrderedAssetsTests.test_indentless_list_is_supported",
+        "publication_qualification.test_configuration_projection.OrderedAssetsTests.test_malformed_continuation_fails",
+        "publication_qualification.test_configuration_projection.OrderedAssetsTests.test_missing_dependency_inserted_before_bootstrap_preserves_author_position",
+        "publication_qualification.test_configuration_projection.OrderedAssetsTests.test_missing_tail_inserted_after_predecessor_before_author_tail",
+        "publication_qualification.test_configuration_projection.OrderedAssetsTests.test_owned_async_attribute_is_rejected",
+        "publication_qualification.test_configuration_projection.OrderedAssetsTests.test_owned_path_only_mapping_is_preserved",
+        "publication_qualification.test_configuration_projection.OrderedAssetsTests.test_owned_retired_mapping_attributes_are_not_silently_deleted",
+        "publication_qualification.test_configuration_projection.OrderedAssetsTests.test_plugin_mapping_overrides_require_explicit_migration",
+        "publication_qualification.test_configuration_projection.OrderedAssetsTests.test_retirement_is_exact_and_preserves_comments",
+        "publication_qualification.test_configuration_projection.OrderedAssetsTests.test_scalar_alias_flow_and_tagged_shapes_fail",
+        "publication_qualification.test_configuration_projection.OrderedAssetsTests.test_single_and_double_quoted_paths_are_preserved",
+        "publication_qualification.test_configuration_projection.OrderedAssetsTests.test_unanchored_required_prefix_preserves_author_styles_override_order",
+        "publication_qualification.test_configuration_projection.OrderedAssetsTests.test_yaml_merge_keys_and_explicit_keys_require_review"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_configuration_projection.py",
+        "v1/shared/bijux-docs/tooling/scripts/sync_mkdocs_hub.py"
       ]
     },
     "publication_qualification/test_csp.py": {
