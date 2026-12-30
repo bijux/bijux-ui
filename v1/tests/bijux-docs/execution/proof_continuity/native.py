@@ -142,7 +142,7 @@ for (const suite of inputs) {
     assignments = parts.plan({suite: inventories[suite] for suite in parts.SUITES})
     reports, partition_reports = [], []
     expected_paths = set()
-    roles = load('workflow_collection.py').registry()
+    roles = load('workflow_collection.py').registry(historical=True)
     for group, suites in parts.GROUPS.items():
         for engine in parts.ENGINES:
             owners = [row for row in roles.values() if group in row.get('groups', ()) and row.get('engine') == engine]
@@ -184,7 +184,7 @@ for (const suite of inputs) {
     persisted = load('persisted_reader.py')
     cached = persisted.verify(output / 'persisted-reader', original_source=original,
                               inventory_path=output / 'inventories' / (persisted.SUITE + '.json'))
-    execution(output / 'persisted-reader', 'persisted', jobs[persisted.JOB], original['head'], declaration)
+    execution(output / 'persisted-reader', 'persisted', jobs[persisted.HISTORICAL_JOB], original['head'], declaration)
     require(complete.get('persisted_native_reader') == cached, 'Original persisted journey aggregate differs')
     faults = load('frontend_faults.py')
     qualified_faults = faults.qualify(original_source=original, output=output / 'frontend-faults',

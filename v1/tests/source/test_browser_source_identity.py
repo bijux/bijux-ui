@@ -3,22 +3,25 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
 import tempfile
 import unittest
+from unittest import mock
 
 REPOSITORY = Path(__file__).resolve().parents[3]
 EXECUTION = Path('v1/tests/bijux-docs/execution')
 REPORTING = Path('v1/tests/bijux-docs/reporting/identity.js')
 FILES = (
-    EXECUTION / 'source_identity.py', EXECUTION / 'persisted_reader.py',
+    EXECUTION / 'source_identity.py', EXECUTION / 'browser_roles.py', EXECUTION / 'persisted_reader.py',
+    EXECUTION / 'browser_gate.py', EXECUTION / 'costs/observations.py',
     EXECUTION / 'workflow_collection.py', EXECUTION / 'workflow_lineage.py',
     EXECUTION / 'workflow_artifacts.py', EXECUTION / 'workflow_jobs.py',
     EXECUTION / 'browser_partitions.py', EXECUTION / 'browser_partitions.json',
     EXECUTION / 'browser_ownership/batches.py', EXECUTION / 'browser_ownership/registry.json',
-    REPORTING,
+    REPORTING, Path('v1/tests/bijux-docs/package.json'), Path('v1/tests/bijux-docs/package-lock.json'),
 )
 
 
@@ -30,6 +33,7 @@ class BrowserSourceIdentityTests(unittest.TestCase):
         self.addCleanup(self.directory.cleanup)
         self.root = Path(self.directory.name) / 'arbitrary checkout'
         self.root.mkdir()
+        (self.root / '.gitignore').write_text('artifacts/\nnode_modules/\n')
         for relative in FILES:
             target = self.root / relative
             target.parent.mkdir(parents=True, exist_ok=True)
@@ -87,6 +91,57 @@ class BrowserSourceIdentityTests(unittest.TestCase):
         identity = json.loads(subprocess.check_output(['node', '-e', script, str(target)], text=True))
         self.assertIsNone(identity['head'])
         self.assertIn('fixture.txt', identity['files'])
+
+    def test_registry_uses_ui_roles_and_preserves_batched_logical_groups(self):
+        collection = self.module('workflow_collection')
+        roles = collection.registry()
+        self.assertEqual(collection.ROLES.WORKFLOW, '.github/workflows/mkdocs-browser.yml')
+        self.assertTrue(all(item['job_name'].startswith('mkdocs / ') for item in roles.values()))
+        browser = roles['browser-navigation-links-chromium']
+        self.assertEqual(browser['job_name'], 'mkdocs / navigation navigation-links / chromium')
+        self.assertEqual(browser['groups'], ['navigation-destinations', 'links'])
+        historical = collection.registry(historical=True)
+        self.assertEqual(historical['browser-navigation-links-chromium']['job_name'],
+                         'std / navigation navigation-links / chromium')
+        self.assertEqual(set(roles), set(historical))
+
+    def test_browser_runtime_uses_owned_artifacts_without_source_links(self):
+        gate = self.module('browser_gate')
+        self.assertEqual(gate.ARTIFACTS, self.root / 'artifacts/v1/bijux-docs')
+        package = gate.ARTIFACTS / 'node-runtime/node_modules/@playwright/test'
+        package.mkdir(parents=True)
+        (package / 'index.js').write_text('module.exports = {};')
+        competing = self.root / 'node_modules/@playwright/test'
+        competing.mkdir(parents=True)
+        (competing / 'index.js').write_text('throw new Error("wrong runtime");')
+        with mock.patch.object(gate.subprocess, 'run') as install:
+            gate.install_browser_runtime()
+        install.assert_called_once()
+        self.assertFalse((self.root / 'v1/tests/bijux-docs/node_modules').exists())
+        self.assertEqual((gate.SOURCE_VIEW / 'v1').resolve(), self.root / 'v1')
+        env = gate.environment('navigation', gate.ARTIFACTS / 'reader')
+        self.assertEqual(env['NODE_PATH'], str(gate.ARTIFACTS / 'node-runtime/node_modules'))
+        program = 'const m=require("module");console.log(m.createRequire(process.argv[1]).resolve("@playwright/test"))'
+        config = gate.VIEW_TESTS / 'playwright.config.js'
+        resolved = subprocess.check_output(['node', '-e', program, str(config)],
+                                           env={**os.environ, **env}, text=True).strip()
+        self.assertEqual(Path(resolved).resolve(), package / 'index.js')
+        reporter = gate.SOURCE_VIEW / 'v1/tests/bijux-docs/reporting/identity.js'
+        script = 'process.stdout.write(JSON.stringify(require(process.argv[1]).sourceIdentity()))'
+        identity = json.loads(subprocess.check_output(['node', '-e', script, str(reporter)],
+                                                      env={**os.environ, **env}, text=True))
+        self.assertEqual(identity, self.module('source_identity').current())
+
+    def test_browser_runtime_preserves_unowned_source_dependencies(self):
+        gate = self.module('browser_gate')
+        (gate.ARTIFACTS / 'node-runtime/node_modules').mkdir(parents=True)
+        dependency = self.root / 'v1/tests/bijux-docs/node_modules'
+        dependency.mkdir()
+        (dependency / 'keep').write_text('owned by caller')
+        with mock.patch.object(gate.subprocess, 'run'):
+            with self.assertRaisesRegex(ValueError, 'Preserve existing source dependencies'):
+                gate.install_browser_runtime()
+        self.assertEqual((dependency / 'keep').read_text(), 'owned by caller')
 
 
 if __name__ == '__main__':

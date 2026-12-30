@@ -13,11 +13,12 @@ import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[3]
 TESTS = ROOT / 'tests/bijux-docs'
-ARTIFACTS = ROOT / 'artifacts/bijux-docs'
+ARTIFACTS = ROOT.parent / 'artifacts/v1/bijux-docs'
 SUITE = 'persisted-reader-history'
 SCOPE = 'persisted_native_diagram_reader_chromium'
 PROJECTS = ('chromium-reader-narrow', 'chromium-reader-phone', 'chromium-reader-desktop')
-JOB = 'std / persisted native reader / chromium'
+JOB = 'mkdocs / persisted native reader / chromium'
+HISTORICAL_JOB = 'std / persisted native reader / chromium'
 
 
 def require(condition: bool, message: str) -> None:
@@ -158,7 +159,7 @@ def run() -> None:
     output.mkdir(parents=True, exist_ok=True)
     env = gate.environment(SUITE, output)
     env['BIJUX_UI_BROWSER_ENGINE'] = 'chromium'
-    command = [gate.playwright(), 'test', '--config', str(TESTS / f'playwright.{SUITE}.config.js')]
+    command = [gate.playwright(), 'test', '--config', str(gate.VIEW_TESTS / f'playwright.{SUITE}.config.js')]
     process = subprocess.run(command, cwd=ROOT, env=env)
     try:
         require(process.returncode == 0, 'Dedicated cached reader process was not terminal-success')

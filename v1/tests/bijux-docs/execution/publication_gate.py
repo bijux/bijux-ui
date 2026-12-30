@@ -117,7 +117,7 @@ def capture_case(test, destination: Path, facts: dict) -> None:
     facts['public_after'] = inventory(getattr(test, 'site', destination / 'missing'))
     if repo and (repo / 'artifacts').is_dir():
         shutil.copytree(repo / 'artifacts', destination / 'fixture-artifacts')
-    retained = ROOT / 'artifacts/website-delivery/renderer-command-qualification' / test._testMethodName
+    retained = ROOT.parent / 'artifacts/v1/website-delivery/renderer-command-qualification' / test._testMethodName
     if retained.is_dir():
         shutil.copytree(retained, destination / 'renderer-evidence')
     if hasattr(test, 'shared'):
@@ -324,7 +324,7 @@ def main() -> int:
     if args.operation == 'run' and args.python is None:
         parser.error('Command execution requires its selected fixture interpreter')
     output = args.output.absolute()
-    if not output.resolve().is_relative_to((ROOT / 'artifacts').resolve()):
+    if not output.resolve().is_relative_to((ROOT.parent / 'artifacts').resolve()):
         parser.error('Command outputs belong under repository artifacts/')
     try:
         if args.operation == '_execute':

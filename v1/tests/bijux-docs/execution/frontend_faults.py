@@ -14,7 +14,7 @@ import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[3]
 TESTS = ROOT / 'tests/bijux-docs'
-OUT = ROOT / 'artifacts/bijux-docs/frontend-faults'
+OUT = ROOT.parent / 'artifacts/v1/bijux-docs/frontend-faults'
 ENGINES = ('chromium', 'firefox', 'webkit')
 FAULT_CONTROLS = {
     'unmodified production ribbons and ordinary drawer input qualify': None,
@@ -113,11 +113,11 @@ def browser(engine: str):
     gate.install_browser_runtime()
     folder = OUT / engine
     before = source()
-    config = TESTS / 'playwright.frontend-faults.config.js'
+    config = gate.VIEW_TESTS / 'playwright.frontend-faults.config.js'
     commands = []
     inventory = folder / 'inventory.json'
     env = gate.environment('navigation', folder / 'inventory')
-    result = execute(['node', str(TESTS / 'reporting/inventory.js'), '--config', str(config),
+    result = execute(['node', str(gate.VIEW_TESTS / 'reporting/inventory.js'), '--config', str(config),
                       '--output', str(inventory)], folder / 'inventory.log', env)
     commands.append(result)
     if result['exit']:

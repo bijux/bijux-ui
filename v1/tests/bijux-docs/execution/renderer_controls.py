@@ -17,11 +17,14 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[3]
 TESTS = ROOT / 'tests/bijux-docs'
-NODE_TEST_COUNT = 541
+ARTIFACTS = ROOT.parent / 'artifacts/v1/bijux-docs'
+NODE_TEST_COUNT = 547
+HISTORICAL_NODE_TEST_COUNT = 541
 NODE_VERSION = 'v24.21.0'
-GROUPS = ('renderer', 'passive-reader', 'interactive-reports',
-          'interactive-make-dispatch', 'interactive-make-refusal',
-          'interactive-make-docs', 'interactive-make-docs-check')
+_ROLES_SPEC = importlib.util.spec_from_file_location('bijux_browser_roles', Path(__file__).with_name('browser_roles.py'))
+_ROLES = importlib.util.module_from_spec(_ROLES_SPEC)
+_ROLES_SPEC.loader.exec_module(_ROLES)
+GROUPS = _ROLES.RENDERER_GROUPS
 PASSIVE_READER_ID = ('test_standalone_reader_renderer.StandaloneRendererTests.'
                      'test_committed_passive_reader_and_native_search_reconstruct_together')
 SCIENTIFIC_DOWNLOAD_TESTS = (
@@ -132,16 +135,16 @@ def node_identity(node: Path) -> dict:
     version = subprocess.check_output([str(node), '--version'], text=True).strip()
     if version != NODE_VERSION:
         raise ValueError('Renderer controls require the admitted Node version')
-    modules = ROOT / 'artifacts/bijux-docs/node-runtime/node_modules'
+    modules = ARTIFACTS / 'node-runtime/node_modules'
     if not modules.is_dir() or modules.is_symlink():
         raise ValueError('Renderer controls require their own installed Node dependencies')
     return {'version': version, 'executable': str(node.absolute()),
             'executable_sha256': HELPERS.digest(node.resolve()),
             'package_lock_sha256': HELPERS.digest(TESTS / 'package-lock.json'),
             'modules': node_modules_identity(modules),
-            'package_manifests': {name: (ROOT / 'artifacts/bijux-docs/node-runtime' / name / 'package.json').read_text()
+            'package_manifests': {name: (ARTIFACTS / 'node-runtime' / name / 'package.json').read_text()
                                   for name in source_node_packages()
-                                  if (ROOT / 'artifacts/bijux-docs/node-runtime' / name / 'package.json').is_file()}}
+                                  if (ARTIFACTS / 'node-runtime' / name / 'package.json').is_file()}}
 
 
 def node_modules_identity(root: Path) -> dict:
@@ -166,7 +169,8 @@ def source_node_packages() -> dict:
 def node_environment(node: Path) -> dict:
     # Unit adapters and compiler subprocesses resolve only this owned installation.
     return dict(os.environ, PYTHONDONTWRITEBYTECODE='1',
-                NODE_PATH=str(ROOT / 'artifacts/bijux-docs/node-runtime/node_modules'),
+                NODE_PATH=str(ARTIFACTS / 'node-runtime/node_modules'),
+                NODE_OPTIONS=(os.environ.get('NODE_OPTIONS', '') + ' --preserve-symlinks --preserve-symlinks-main').strip(),
                 PATH=str(node.absolute().parent) + os.pathsep + os.environ.get('PATH', ''))
 
 
@@ -302,11 +306,12 @@ def node_cases(path: Path, files: list[Path], expected_count: int | None = None,
         data = event['data']
         if (event['type'] != 'test:pass' or data.get('skip') or data.get('todo')
                 or data.get('details', {}).get('type') != 'test'
-                or (original_source is None and data.get('file') not in expected_files) or data.get('entryFile') != data.get('file')
+                or not isinstance(data.get('file'), str)
+                or (original_source is None and str(Path(data.get('file', '')).resolve()) not in expected_files) or data.get('entryFile') != data.get('file')
                 or type(data.get('line')) is not int or type(data.get('column')) is not int
                 or not isinstance(data.get('name'), str) or not data['name']):
             raise ValueError('Unowned, skipped or nonpassing Node case')
-        relative = str(Path(data['file']).relative_to(ROOT)) if original_source is None else original_source.native_relative(data['file'], files)
+        relative = str(Path(data['file']).resolve().relative_to(ROOT)) if original_source is None else original_source.native_relative(data['file'], files)
         records.append({'id': [relative, data['line'], data['column'], data['name']],
                         'status': 'passed', 'seconds': data['details']['duration_ms'] / 1000})
     ids = [json.dumps(row['id']) for row in records]
@@ -352,9 +357,11 @@ def execute(output: Path, node: Path, group: str | None = None) -> dict:
     files = node_files() if group_node_count(group) else []
     node_exit = 0
     if files:
+        view = ARTIFACTS / 'source-view/v1/tests/bijux-docs'
+        view_files = [view / file.relative_to(TESTS) for file in files]
         with (output / 'node-events.jsonl').open('w') as stdout, (output / 'node-stderr.log').open('w') as stderr:
             child = subprocess.run([str(node), '--test', '--test-reporter=' + str(Path(__file__).with_name('node_events.cjs')),
-                                    *map(str, files)], cwd=ROOT, stdout=stdout, stderr=stderr, env=node_environment(node))
+                                    *map(str, view_files)], cwd=ROOT, stdout=stdout, stderr=stderr, env=node_environment(node))
         node_exit = child.returncode
     # Retain independent interactive source/reference bytes inside this job's
     # uploaded evidence root so successful assertions remain physically reviewable.
@@ -396,10 +403,10 @@ def verify_receipt(output: Path, current_source: dict | None = None, workflow: d
             or sorted(case['id'] for case in cases) != expected
             or any(case.get('status') != 'passed' or case.get('errors') for case in cases)):
         raise ValueError('Renderer Python execution accounting is incomplete or nonpassing')
-    count = group_node_count(group)
+    count = (HISTORICAL_NODE_TEST_COUNT if group in (None, 'renderer') else 0) if original_source is not None else group_node_count(group)
     if not count and any((output / name).exists() for name in ('node-events.jsonl', 'node-stderr.log')):
         raise ValueError('Python-only renderer group cannot substitute unrelated Node execution')
-    node = node_cases(output / 'node-events.jsonl', node_files(), original_source=original_source) if count else []
+    node = node_cases(output / 'node-events.jsonl', node_files(), expected_count=count, original_source=original_source) if count else []
     if receipt.get('node_cases') != node or receipt.get('node_executed') != count:
         raise ValueError('Renderer Node case accounting differs from its native events')
     before = receipt.get('runtime_before', {})
@@ -442,11 +449,12 @@ def verify_groups(output: Path, current_source: dict | None = None, workflow: di
     python_ids = [case['id'] for receipt in receipts.values() for case in receipt['python_cases']]
     if sorted(python_ids) != expected_python_ids() or len(python_ids) != len(set(python_ids)):
         raise ValueError('Renderer group union does not execute every Python source case exactly once')
-    if sum(receipt['node_executed'] for receipt in receipts.values()) != NODE_TEST_COUNT:
+    expected_node = HISTORICAL_NODE_TEST_COUNT if original_source is not None else NODE_TEST_COUNT
+    if sum(receipt['node_executed'] for receipt in receipts.values()) != expected_node:
         raise ValueError('Renderer group union omitted native Node execution')
     result = {'schema': 2, 'status': 'passed', 'verification_only': True, 'publication_approval': False,
             'source_before': source, 'source_after': source, 'workflow': identity, 'groups': receipts,
-            'python_executed': len(python_ids), 'node_executed': NODE_TEST_COUNT}
+            'python_executed': len(python_ids), 'node_executed': expected_node}
     if workflows is not None:
         result['input_workflows'] = workflows
     return result
@@ -492,7 +500,7 @@ def main() -> int:
     if args.operation == 'run' and (args.python is None or args.node is None):
         parser.error('Renderer execution requires selected Python and Node interpreters')
     output = args.output.absolute()
-    if not output.resolve().is_relative_to((ROOT / 'artifacts').resolve()):
+    if not output.resolve().is_relative_to((ROOT.parent / 'artifacts').resolve()):
         parser.error('Renderer control evidence belongs under repository artifacts/')
     try:
         if args.operation == '_execute':

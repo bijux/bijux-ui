@@ -76,6 +76,9 @@
       "ids": [
         "test_browser_source_identity.BrowserSourceIdentityTests.test_archive_without_its_own_git_root_keeps_file_identity",
         "test_browser_source_identity.BrowserSourceIdentityTests.test_browser_collectors_agree_on_the_actual_repository_and_shared_inputs",
+        "test_browser_source_identity.BrowserSourceIdentityTests.test_browser_runtime_preserves_unowned_source_dependencies",
+        "test_browser_source_identity.BrowserSourceIdentityTests.test_browser_runtime_uses_owned_artifacts_without_source_links",
+        "test_browser_source_identity.BrowserSourceIdentityTests.test_registry_uses_ui_roles_and_preserves_batched_logical_groups",
         "test_browser_source_identity.BrowserSourceIdentityTests.test_shared_input_changes_are_bound_and_dirty_collection_is_rejected"
       ],
       "fixtures": [

@@ -31,7 +31,7 @@ function sourceInventory() {
   try {
     owner = cp.execFileSync("git", ["rev-parse", "--show-toplevel"], { cwd: root, encoding: "utf8" }).trim();
   } catch { /* Artifact archives have no owned Git history; file identities remain authoritative. */ }
-  if (owner && path.resolve(owner, "v1") === root) {
+  if (owner && fs.existsSync(path.join(owner, "v1")) && fs.realpathSync(path.join(owner, "v1")) === fs.realpathSync(root)) {
     const helper = path.join(root, "tests/bijux-docs/execution/source_identity.py");
     return JSON.parse(cp.execFileSync(process.env.BIJUX_UI_PYTHON || "python3", ["-B", helper], { cwd: root, encoding: "utf8" }));
   }

@@ -94,7 +94,7 @@ def completed_frame_key(repository, identity, attempt):
 def capture(api, identity, pages, *, fetch=None, caller=None, names=None, _completed_frames=None):
     """Complete bounded attempt frames, canonical executions and untouched aliases."""
     require(type(identity['attempt']) is int and 1 <= identity['attempt'] <= MAX_ATTEMPTS, 'Physical attempt capture exceeds finite bound')
-    require(caller is None or isinstance(caller, str) and caller.startswith('std / '), 'Caller must be a source-owned workflow role')
+    require(caller is None or isinstance(caller, str) and caller.startswith(('mkdocs / ', 'std / ')), 'Caller must be a source-owned workflow role')
     if names is not None:
         require(isinstance(names, (list, tuple)) and 0 < len(names) <= 128
                 and all(isinstance(name, str) and name for name in names)

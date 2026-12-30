@@ -18,7 +18,7 @@ import sys
 from types import ModuleType
 
 ROOT = Path(__file__).resolve().parents[3]
-ARTIFACTS = ROOT / 'artifacts/bijux-docs'
+ARTIFACTS = ROOT.parent / 'artifacts/v1/bijux-docs'
 
 
 def require(condition: bool, message: str) -> None:

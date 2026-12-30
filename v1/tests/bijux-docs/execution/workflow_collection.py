@@ -5,7 +5,6 @@ are declarations until compared with independently admitted API owners and bytes
 """
 from __future__ import annotations
 
-import ast
 import copy
 import hashlib
 import json
@@ -21,23 +20,24 @@ EXECUTION = Path(__file__).resolve().parent
 LINEAGE = ModuleType('bijux_collection_lineage')
 LINEAGE.__file__ = str(EXECUTION / 'workflow_lineage.py')
 exec(compile(Path(LINEAGE.__file__).read_bytes(), LINEAGE.__file__, 'exec'), LINEAGE.__dict__)
+ROLES = ModuleType('bijux_browser_roles')
+ROLES.__file__ = str(EXECUTION / 'browser_roles.py')
+exec(compile(Path(ROLES.__file__).read_bytes(), ROLES.__file__, 'exec'), ROLES.__dict__)
 require = LINEAGE.require
 _CREATED = object()
 
 
-def registry() -> dict:
+def registry(*, historical: bool = False) -> dict:
     """The checked-in partition declarations own the complete finite role set."""
+    require(type(historical) is bool, 'Explicit historical role choice is required')
+    job = (lambda name: 'std / ' + name) if historical else ROLES.job
     partitions = ModuleType('bijux_collection_partitions')
     partitions.__file__ = str(EXECUTION / 'browser_partitions.py')
     exec(compile(Path(partitions.__file__).read_bytes(), partitions.__file__, 'exec'), partitions.__dict__)
     batches = ModuleType('bijux_collection_browser_batches')
     batches.__file__ = str(EXECUTION / 'browser_ownership/batches.py')
     exec(compile(Path(batches.__file__).read_bytes(), batches.__file__, 'exec'), batches.__dict__)
-    tree = ast.parse((EXECUTION / 'renderer_controls.py').read_bytes())
-    declarations = [node.value for node in tree.body if isinstance(node, ast.Assign)
-                    and any(isinstance(target, ast.Name) and target.id == 'GROUPS' for target in node.targets)]
-    require(len(declarations) == 1, 'Exact renderer group declaration is required')
-    renderers = ast.literal_eval(declarations[0])
+    renderers = ROLES.RENDERER_GROUPS
     require(isinstance(renderers, tuple) and bool(renderers) and len(set(renderers)) == len(renderers)
             and all(re.fullmatch(r'[a-z][a-z0-9-]*', group) for group in renderers), 'Invalid renderer groups')
     roles = {}
@@ -45,25 +45,25 @@ def registry() -> dict:
         require(role not in roles, 'Duplicate collection role')
         roles[role] = {'job_name': job, 'artifact_prefix': prefix, 'upload_step': upload,
                        'destination': destination, 'subtree': subtree}
-    add('producer', 'std / navigation fixtures', 'docs-navigation-fixtures',
+    add('producer', job('navigation fixtures'), 'docs-navigation-fixtures',
         'Retain source-bound fixtures and canonical case inventory', '')
     for batch, groups in batches.registry(partitions.GROUPS).items():
         for engine in partitions.ENGINES:
             owner = batch + '-' + engine
-            add('browser-' + owner, f'std / navigation {batch} / {engine}', 'docs-navigation-' + owner,
+            add('browser-' + owner, job(f'navigation {batch} / {engine}'), 'docs-navigation-' + owner,
                 'Retain exact shard receipts and failure diagnostics', 'shards', groups[0] + '-' + engine if len(groups) == 1 else None)
             roles['browser-' + owner].update(groups=list(groups), engine=engine)
     for group in renderers:
-        add('renderer-' + group, 'std / renderer controls / ' + group, 'docs-renderer-controls-' + group,
+        add('renderer-' + group, job('renderer controls / ' + group), 'docs-renderer-controls-' + group,
             'Retain native unit events and physical runtime receipts', 'renderer-controls', group)
-    add('commands', 'std / publication commands', 'docs-publication-commands',
+    add('commands', job('publication commands'), 'docs-publication-commands',
         'Retain command receipts and mutation witnesses', 'publication-commands')
-    add('persisted', 'std / persisted native reader / chromium', 'docs-persisted-native-reader',
+    add('persisted', job('persisted native reader / chromium'), 'docs-persisted-native-reader',
         'Retain native cached reader evidence and failures', 'persisted-reader')
     for engine in partitions.ENGINES:
-        add('fault-' + engine, 'std / frontend fault controls / ' + engine, 'docs-frontend-faults-browser-' + engine,
+        add('fault-' + engine, job('frontend fault controls / ' + engine), 'docs-frontend-faults-browser-' + engine,
             'Retain intentional failure reports and clean controls', 'frontend-faults', engine)
-    add('fault-public', 'std / frontend public artifact fault controls', 'docs-frontend-faults-public',
+    add('fault-public', job('frontend public artifact fault controls'), 'docs-frontend-faults-public',
         'Retain real public fixture and mutated artifact receipts', 'frontend-faults/public')
     require(len(roles) <= LINEAGE.ARTIFACTS.MAX_ROLES
             and len({spec['job_name'] for spec in roles.values()}) == len(roles), 'Invalid collection ownership union')
@@ -75,7 +75,8 @@ def checkout_state() -> dict:
     git = lambda *args: subprocess.check_output(['git', *args], cwd=REPOSITORY, text=True).strip()
     require(Path(git('rev-parse', '--show-toplevel')).resolve() == REPOSITORY.resolve(), 'Actual Git root differs from execution source')
     require(not git('status', '--porcelain', '--untracked-files=no'), 'Tracked checkout is dirty')
-    closure = [str(path.relative_to(REPOSITORY)) for path in (Path(__file__), EXECUTION / 'workflow_lineage.py',
+    closure = [str(path.relative_to(REPOSITORY)) for path in (Path(__file__), EXECUTION / 'browser_roles.py',
+               EXECUTION / 'source_identity.py', EXECUTION / 'workflow_lineage.py',
                EXECUTION / 'workflow_artifacts.py', EXECUTION / 'workflow_jobs.py', EXECUTION / 'browser_partitions.py', EXECUTION / 'browser_partitions.json',
                EXECUTION / 'browser_ownership/batches.py', EXECUTION / 'browser_ownership/registry.json')]
     git('ls-files', '--error-unmatch', '--', *closure)
@@ -87,7 +88,7 @@ def context_from_environment(api, workflow_head: str) -> dict:
     require(os.environ.get('GITHUB_REPOSITORY') == api.repository, 'Runner repository differs from API owner')
     run_id, attempt = int(os.environ['GITHUB_RUN_ID']), int(os.environ['GITHUB_RUN_ATTEMPT'])
     run = api.json('repos/' + api.repository + '/actions/runs/' + str(run_id))
-    require(run.get('path') == '.github/workflows/bijux-std.yml', 'Collection requires the source-owned frontend workflow')
+    require(run.get('path') == ROLES.WORKFLOW, 'Collection requires the source-owned UI browser workflow')
     state = checkout_state()
     checkout, source_tree = state['checkout_sha'], state['source_tree']
     require(os.environ.get('GITHUB_SHA') == checkout, 'Runner checkout differs from declared Git SHA')
@@ -292,15 +293,15 @@ def collect(api, identity: dict, stage: str, output: Path, *, audit=None, caller
     source, collection, status = None, None, "failed"
     try:
         require(stage in ('producer', 'navigation'), 'Unknown collection stage')
-        require(identity.get('workflow_path') == '.github/workflows/bijux-std.yml',
-                'Collection requires the source-owned frontend workflow')
+        require(identity.get('workflow_path') == ROLES.WORKFLOW,
+                'Collection requires the source-owned UI browser workflow')
         roles = registry()
         caller_name = None
         if reconcile:
             require((stage == 'navigation' and caller == 'navigation')
                     or (stage == 'producer' and caller in roles and caller != 'producer'),
                     'Exact source-owned collector caller is required')
-            caller_name = 'std / navigation' if caller == 'navigation' else roles[caller]['job_name']
+            caller_name = ROLES.job('navigation') if caller == 'navigation' else roles[caller]['job_name']
         if stage == 'producer':
             roles = {'producer': roles['producer']}
         before = checkout_state()
