@@ -630,6 +630,22 @@
         "v1/shared/bijux-docs/security/runtime"
       ]
     },
+    "publication_qualification/test_embedded_navigation.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_embedded_navigation.SourceMetadata.test_forged_table_hash_and_shape_cannot_supply_source_ownership",
+        "publication_qualification.test_embedded_navigation.SourceMetadata.test_metadata_and_static_target_share_the_same_verified_partition",
+        "publication_qualification.test_embedded_navigation.SourceMetadata.test_own_parent_metadata_declares_exact_initial_policy",
+        "publication_qualification.test_embedded_navigation.SourceMetadata.test_source_cannot_predeclare_an_admitted_metadata_node",
+        "publication_qualification.test_embedded_navigation.SourceMetadata.test_stale_partition_source_does_not_reuse_old_metadata",
+        "publication_qualification.test_embedded_navigation.SourceMetadata.test_unambiguous_source_routes_and_bounded_table_are_required"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_embedded_navigation.py",
+        "v1/shared/bijux-docs/security/csp.py"
+      ]
+    },
     "publication_qualification/test_embedded_reports.py": {
       "owner": "ui",
       "status": "active",
@@ -673,6 +689,21 @@
         "v1/tests/source/publication_qualification/test_embedded_reports.py",
         "v1/shared/bijux-docs/security/csp.py",
         "v1/shared/bijux-docs/security/publication.py"
+      ]
+    },
+    "publication_qualification/test_external_links.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_external_links.ExternalLinkProjectionTests.test_authored_consumer_file_cannot_be_claimed_as_legacy_generated",
+        "publication_qualification.test_external_links.ExternalLinkProjectionTests.test_generated_fixture_has_no_authored_producer_substitute",
+        "publication_qualification.test_external_links.ExternalLinkProjectionTests.test_historical_counterfactual_is_the_exact_reviewed_consumer_source",
+        "publication_qualification.test_external_links.ExternalLinkProjectionTests.test_missing_producer_is_rejected_before_any_projection_write",
+        "publication_qualification.test_external_links.ExternalLinkProjectionTests.test_required_external_asset_has_exactly_one_canonical_producer"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_external_links.py",
+        "v1/shared/bijux-docs/tooling/scripts/project_bijux_docs.py"
       ]
     },
     "publication_qualification/test_external_runtime.py": {
@@ -719,6 +750,27 @@
       "fixtures": [
         "v1/tests/source/publication_qualification/test_managed_assets.py",
         "v1/shared/bijux-docs/tooling/configuration/prior_assets.py"
+      ]
+    },
+    "publication_qualification/test_native_presentations.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_native_presentations.NativePresentations.test_another_repository_cannot_borrow_native_presentations",
+        "publication_qualification.test_native_presentations.NativePresentations.test_canonical_checkout_origin_spellings_admit_original_presentations",
+        "publication_qualification.test_native_presentations.NativePresentations.test_changed_native_producer_cannot_reuse_original_nordic_output",
+        "publication_qualification.test_native_presentations.NativePresentations.test_chart_data_changes_and_unowned_json_are_refused",
+        "publication_qualification.test_native_presentations.NativePresentations.test_chart_source_script_bootstrap_provider_and_recipe_changes_refuse",
+        "publication_qualification.test_native_presentations.NativePresentations.test_generic_interactive_reports_still_require_bootstrap_and_slots",
+        "publication_qualification.test_native_presentations.NativePresentations.test_nearby_origins_cannot_borrow_original_presentations",
+        "publication_qualification.test_native_presentations.NativePresentations.test_nearby_oversized_sources_do_not_borrow_the_nordic_cap",
+        "publication_qualification.test_native_presentations.NativePresentations.test_original_nordic_document_controller_and_resource_closure_pass",
+        "publication_qualification.test_native_presentations.NativePresentations.test_original_swedish_chart_has_an_exact_bootstrap_free_recipe",
+        "publication_qualification.test_native_presentations.NativePresentations.test_unknown_documents_retain_the_default_size_budget"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_native_presentations.py",
+        "v1/shared/bijux-docs/security/csp.py"
       ]
     },
     "publication_qualification/test_publication_security.py": {
@@ -893,6 +945,31 @@
       "fixtures": [
         "v1/tests/source/publication_qualification/test_renderer_source_observation.py",
         "v1/shared/bijux-docs/tooling/security/renderer_fingerprints.py"
+      ]
+    },
+    "publication_qualification/test_retained_template.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_retained_template.RetainedTemplateTests.test_checked_source_receipt_revalidation_retains_storage_identity",
+        "publication_qualification.test_retained_template.RetainedTemplateTests.test_commit_identity_does_not_peel_tags_or_accept_blob",
+        "publication_qualification.test_retained_template.RetainedTemplateTests.test_default_recipe_and_input_admission_remain_current_physical",
+        "publication_qualification.test_retained_template.RetainedTemplateTests.test_duplicate_and_ordinary_producer_aliases_refuse_before_deduplication",
+        "publication_qualification.test_retained_template.RetainedTemplateTests.test_explicit_git_storage_does_not_need_or_restore_current_file",
+        "publication_qualification.test_retained_template.RetainedTemplateTests.test_historical_revision_must_be_ancestor_of_selected_commit",
+        "publication_qualification.test_retained_template.RetainedTemplateTests.test_identical_ordinary_producers_still_deduplicate",
+        "publication_qualification.test_retained_template.RetainedTemplateTests.test_link_mode_cannot_be_presented_as_template_blob",
+        "publication_qualification.test_retained_template.RetainedTemplateTests.test_non_template_pointer_shape_stays_closed",
+        "publication_qualification.test_retained_template.RetainedTemplateTests.test_non_template_roles_cannot_borrow_git_storage",
+        "publication_qualification.test_retained_template.RetainedTemplateTests.test_old_template_is_selected_despite_different_current_body",
+        "publication_qualification.test_retained_template.RetainedTemplateTests.test_ordinary_physical_drift_and_untracked_source_still_refuse",
+        "publication_qualification.test_retained_template.RetainedTemplateTests.test_repeated_plan_input_gates_receive_same_descriptor_and_source",
+        "publication_qualification.test_retained_template.RetainedTemplateTests.test_required_exact_identity_fields_reject_tampering",
+        "publication_qualification.test_retained_template.RetainedTemplateTests.test_same_canonical_path_must_exist_in_historical_tree"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_retained_template.py",
+        "v1/shared/bijux-docs/security/csp.py"
       ]
     },
     "publication_qualification/test_revision_history.py": {
