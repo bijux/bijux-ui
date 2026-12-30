@@ -947,6 +947,31 @@
         "v1/shared/bijux-docs/tooling/security/renderer_fingerprints.py"
       ]
     },
+    "publication_qualification/test_retained_assets.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_retained_assets.ReviewedLegacyBaselineTests.test_complete_literal_review_does_not_admit_authored_execution_changes",
+        "publication_qualification.test_retained_assets.ReviewedLegacyBaselineTests.test_core_committed_predecessor_requires_its_exact_twelve_sources",
+        "publication_qualification.test_retained_assets.ReviewedLegacyBaselineTests.test_core_missing_record_does_not_reuse_other_reviewed_predecessor",
+        "publication_qualification.test_retained_assets.ReviewedLegacyBaselineTests.test_core_plain_review_preserves_rejection_of_authored_execution_changes",
+        "publication_qualification.test_retained_assets.ReviewedLegacyBaselineTests.test_core_source_evidence_type_and_digest_mismatches_fail_closed",
+        "publication_qualification.test_retained_assets.ReviewedLegacyBaselineTests.test_empty_evidence_and_invalid_source_paths_rejected",
+        "publication_qualification.test_retained_assets.ReviewedLegacyBaselineTests.test_local_verification_cannot_use_accepted_legacy_review",
+        "publication_qualification.test_retained_assets.ReviewedLegacyBaselineTests.test_missing_registry_leaves_configuration_and_assets_unchanged",
+        "publication_qualification.test_retained_assets.ReviewedLegacyBaselineTests.test_predecessor_source_digest_change_rejected",
+        "publication_qualification.test_retained_assets.ReviewedLegacyBaselineTests.test_registry_malformed_shapes_and_unreviewed_records_rejected",
+        "publication_qualification.test_retained_assets.ReviewedLegacyBaselineTests.test_registry_missing_wrong_or_extra_predecessor_rejected",
+        "publication_qualification.test_retained_assets.ReviewedLegacyBaselineTests.test_reviewed_plain_list_requires_all_bound_predecessor_sources",
+        "publication_qualification.test_retained_assets.ReviewedLegacyBaselineTests.test_symlink_registry_rejected",
+        "publication_qualification.test_retained_assets.ReviewedLegacyBaselineTests.test_unavailable_predecessor_evidence_never_falls_back",
+        "publication_qualification.test_retained_assets.ReviewedLegacyBaselineTests.test_untracked_or_changed_registry_cannot_supply_review"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_retained_assets.py",
+        "v1/tests/source/publication_qualification/test_managed_assets.py"
+      ]
+    },
     "publication_qualification/test_retained_template.py": {
       "owner": "ui",
       "status": "active",
@@ -1096,6 +1121,32 @@
         "v1/tests/source/publication_qualification/test_source_capture.py",
         "v1/shared/bijux-docs/security/producer_authority.py",
         "v1/shared/bijux-docs/security/report_provenance.py"
+      ]
+    },
+    "publication_qualification/test_standalone_readers.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_standalone_readers.StandaloneReaderTests.test_changed_sitemap_after_preflight_preserves_all_html",
+        "publication_qualification.test_standalone_readers.StandaloneReaderTests.test_fake_material_report_configuration_is_rejected",
+        "publication_qualification.test_standalone_readers.StandaloneReaderTests.test_final_dead_reader_link_or_canonical_sitemap_change_rejects_rehashed_bundle",
+        "publication_qualification.test_standalone_readers.StandaloneReaderTests.test_mutated_report_or_purpose_cannot_rehash_into_committed_source",
+        "publication_qualification.test_standalone_readers.StandaloneReaderTests.test_native_documentation_filenames_preserve_exact_reader_destinations",
+        "publication_qualification.test_standalone_readers.StandaloneReaderTests.test_nested_index_report_cannot_rehash_a_file_canonical_into_authority",
+        "publication_qualification.test_standalone_readers.StandaloneReaderTests.test_nested_index_report_canonical_sitemap_and_reconstruction_agree",
+        "publication_qualification.test_standalone_readers.StandaloneReaderTests.test_omitted_extra_foreign_duplicate_or_different_gzip_sitemap_rejects",
+        "publication_qualification.test_standalone_readers.StandaloneReaderTests.test_reader_documentation_target_needs_real_delivered_native_controls",
+        "publication_qualification.test_standalone_readers.StandaloneReaderTests.test_reader_site_identity_cannot_be_rewritten_in_retained_evidence",
+        "publication_qualification.test_standalone_readers.StandaloneReaderTests.test_source_owned_reader_return_search_sitemap_and_csp_compose",
+        "publication_qualification.test_standalone_readers.StandaloneReaderTests.test_unknown_or_dead_documentation_purpose_rejects_before_write",
+        "publication_qualification.test_standalone_readers.StandaloneReaderTests.test_unrelated_route_cannot_gain_standalone_search_exemption",
+        "publication_qualification.test_standalone_readers.StandaloneReaderTests.test_unverified_report_still_requires_material_search",
+        "publication_qualification.test_standalone_readers.StandaloneReaderTests.test_valid_gzip_with_unexpected_large_payload_is_not_equivalent",
+        "publication_qualification.test_standalone_readers.StandaloneReaderTests.test_wrong_source_identity_cannot_supply_standalone_exemption"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_standalone_readers.py",
+        "v1/tests/source/publication_qualification/test_embedded_reports.py"
       ]
     },
     "test_browser_source_identity.py": {
