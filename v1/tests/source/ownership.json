@@ -96,6 +96,21 @@
         "v1/tests/bijux-docs/execution/frontend_faults.py"
       ]
     },
+    "browser_qualification/test_inventories.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "browser_qualification.test_inventories.BrowserInventoryTests.test_compiler_cache_is_owned_by_each_inventory_and_executor_output",
+        "browser_qualification.test_inventories.BrowserInventoryTests.test_distinct_suites_run_once_with_bounded_concurrency",
+        "browser_qualification.test_inventories.BrowserInventoryTests.test_duplicate_suite_is_refused_before_execution",
+        "browser_qualification.test_inventories.BrowserInventoryTests.test_inventory_failure_prevents_plan_and_fixture_admission",
+        "browser_qualification.test_inventories.BrowserInventoryTests.test_single_cpu_still_runs_every_inventory"
+      ],
+      "fixtures": [
+        "v1/tests/source/browser_qualification/test_inventories.py",
+        "v1/tests/bijux-docs/execution/browser_gate.py"
+      ]
+    },
     "browser_qualification/test_partitions.py": {
       "owner": "ui",
       "status": "active",
