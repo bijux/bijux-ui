@@ -17,8 +17,11 @@ EXECUTED_STEPS = [
     'Run node --test v1/tests/bijux-docs/unit/*.test.{js,cjs}',
     'Run python -m venv --without-pip "$GITHUB_WORKSPACE/artifacts/v1/mkdocs-python"',
     'Run python -B v1/tests/source/generated_suite.py',
+    'Retain generated test inventory',
     'Run python -B v1/tests/source/generated_suite.py --source',
+    'Retain source test inventory',
     'Run bash v1/tests/source/development_clean_checkout.sh',
+    'Retain clean-checkout evidence',
     'Run bash v1/tests/source/native_publication_installer.sh',
     'Run set -eu',
     'Reconcile current engine execution',
@@ -41,14 +44,17 @@ def metadata():
             'git/ref/heads/main': {'object': {'type': 'commit', 'sha': SOURCE}},
             'actions/workflows/mkdocs-unit.yml/runs?head_sha=' + SOURCE + '&event=push&per_page=100':
                 {'total_count': 1, 'workflow_runs': [{'id': 42, 'head_sha': SOURCE, 'head_branch': 'main', 'event': 'push',
-                 'path': admission.GATE, 'repository': {'id': admission.REPOSITORY_ID}, 'status': 'completed',
+                 'path': admission.GATE, 'repository': {'id': admission.REPOSITORY_ID}, 'check_suite_id': 77, 'status': 'completed',
                  'conclusion': 'success', 'run_attempt': 2}]},
             'actions/runs/42/attempts/2/jobs?per_page=100': {'total_count': 2, 'jobs': [{'id': 84, 'name': 'mkdocs-unit',
                  'run_id': 42, 'head_sha': SOURCE, 'status': 'completed', 'conclusion': 'success',
                  'steps': [{'name': name, 'status': 'completed', 'conclusion': 'success'}
                            for name in EXECUTED_STEPS]},
                 {'id': 85, 'name': 'consumer-publication-proof', 'run_id': 42, 'head_sha': SOURCE,
-                 'status': 'completed', 'conclusion': 'skipped', 'steps': []}]}}
+                 'status': 'completed', 'conclusion': 'skipped', 'steps': []}]},
+            'check-runs/84': {'id': 84, 'name': 'mkdocs-unit', 'head_sha': SOURCE,
+                              'status': 'completed', 'conclusion': 'success',
+                              'app': {'id': 15368}, 'check_suite': {'id': 77}}}
 
 
 class DistributionAdmissionTests(unittest.TestCase):
@@ -132,6 +138,14 @@ class DistributionAdmissionTests(unittest.TestCase):
         data['actions/runs/52670287828/attempts/1/jobs?per_page=100'] = jobs
         with self.assertRaisesRegex(ValueError, 'required MkDocs work did not execute'):
             admission.current(source, data.__getitem__)
+
+    def test_wrong_check_producer_or_suite_cannot_qualify_a_candidate(self):
+        for field, value in [('app', {'id': 1}), ('check_suite', {'id': 78}),
+                             ('head_sha', 'b' * 40), ('conclusion', 'failure')]:
+            data = metadata()
+            data['check-runs/84'][field] = value
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                admission.current(SOURCE, data.__getitem__)
 
     def test_current_profile_and_image_labels_keep_both_lines_separate(self):
         profile, digest = contracts.profile()
