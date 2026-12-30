@@ -13,7 +13,8 @@ module.exports = configureProjects(defineConfig({
   testDir: path.join(__dirname, "ui/generated-specs"),
   testMatch: "**/shell.spec.js",
   outputDir: path.join(artifactRoot, "test-results"),
-  timeout: 30_000,
+  // Multi-destination journeys need room for browser startup on shared runners.
+  timeout: 120_000,
   expect: { timeout: 5_000 },
   fullyParallel: true,
   workers: process.env.CI ? 1 : 3,

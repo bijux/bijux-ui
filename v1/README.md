@@ -39,7 +39,8 @@ focused Python controls. `browser` builds a source snapshot and runs one real
 Chromium search journey. It prints the evidence directory, which retains its
 source identity and JUnit report. `full` runs the current generated and source
 Python inventories and the complete nine-project generated-shell matrix. The
-broader browser programme, image publication and deployed-site verification have
+matrix allows two minutes per journey while retaining five-second assertions and
+no retries. The broader browser programme, image publication and deployed-site verification have
 separate qualification requirements; this command does not claim those results.
 
 `clean` removes only unchanged, regenerable sites from successful reader or qualification runs
