@@ -22,6 +22,18 @@ discovery of that nested module. Other imported test families and each supported
 consumer require their own qualification. The generated shell browser matrix
 is separately qualified as described below.
 
+The generated Python modules have an explicit ownership inventory in
+`tests/bijux-docs/generated/ownership.json`. With the generated test lock and
+the documented Node runtime installed, run
+`python -B v1/tests/source/generated_suite.py` from the repository root.
+The command writes a per-module report under `artifacts/v1/generated-tests/`;
+it refuses missing or unclassified modules, empty or skipped suites and test
+failures. Its default exit status is nonzero while any module remains pending.
+`--allow-pending` is available for partial local execution and still reports
+qualification as incomplete. It is not a release or CI qualification. The eight
+mixed-boundary modules above remain pending until their fixtures and owners are
+resolved; this inventory does not claim their assertions have passed.
+
 ## Local browser comparison
 
 The pinned Std snapshot and UI candidate each passed 162 generated-shell

@@ -2,6 +2,11 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#166](https://github.com/bijux/bijux-ui/pull/166) — generated MkDocs test inventory
+
+- Discover and execute portable generated Python test modules with explicit ownership and per-test evidence.
+- Report eight mixed-boundary modules as pending; complete test and hosted qualification remain open.
+
 ### [#138](https://github.com/bijux/bijux-ui/pull/138) — nonblocking diagnostic sampling
 
 - Run process observation asynchronously so slow sampling cannot delay diagnostic timeouts or output collection.
