@@ -1199,6 +1199,21 @@
         "v1/shared/bijux-docs/security/producer_authority.py"
       ]
     },
+    "publication_qualification/test_publication_pin.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_publication_pin.PublicationPin.test_legacy_runtime_checkpoint_retains_exact_authority",
+        "publication_qualification.test_publication_pin.PublicationPin.test_missing_publication_pointer_cannot_fall_back_to_runtime",
+        "publication_qualification.test_publication_pin.PublicationPin.test_pin_path_cannot_be_rewritten_to_arbitrary_tracked_file",
+        "publication_qualification.test_publication_pin.PublicationPin.test_publication_selects_its_tracked_exact_pointer_independently",
+        "publication_qualification.test_publication_pin.PublicationPin.test_unknown_pointer_selector_cannot_supply_a_path_or_commit"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_publication_pin.py",
+        "v1/tests/source/publication_qualification/test_qualified_manifest.py"
+      ]
+    },
     "publication_qualification/test_publication_security.py": {
       "owner": "ui",
       "status": "active",
