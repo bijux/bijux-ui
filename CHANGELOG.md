@@ -2,6 +2,11 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#167](https://github.com/bijux/bijux-ui/pull/167) — UI-owned renderer test fixtures
+
+- Restore Material Make, public-origin and renderer receipt suites using UI-owned fixtures.
+- Five transferred mixed-boundary modules remain pending; local fixture checks do not establish remote source authority.
+
 ### [#166](https://github.com/bijux/bijux-ui/pull/166) — generated MkDocs test inventory
 
 - Discover and execute portable generated Python test modules with explicit ownership and per-test evidence.
