@@ -467,6 +467,40 @@
         "v1/tests/bijux-docs/execution/workflow_jobs.py"
       ]
     },
+    "browser_qualification/test_workflow_lineage.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "browser_qualification.test_workflow_lineage.WorkflowCollectionObservationTests.test_compressed_union_and_expanded_union_are_bounded_before_any_input_admission",
+        "browser_qualification.test_workflow_lineage.WorkflowCollectionObservationTests.test_current_report_lifecycle_can_evolve_but_new_owner_and_artifact_roles_cannot",
+        "browser_qualification.test_workflow_lineage.WorkflowCollectionObservationTests.test_exact_needed_artifact_metadata_is_parallel_and_cached_before_pin_verification",
+        "browser_qualification.test_workflow_lineage.WorkflowCollectionObservationTests.test_unrelated_lifecycle_transition_preserves_identity_without_qualifying_changed_needed_owner",
+        "browser_qualification.test_workflow_lineage.WorkflowInputLineageTests.test_api_created_capabilities_cannot_be_recreated_from_audit_records",
+        "browser_qualification.test_workflow_lineage.WorkflowInputLineageTests.test_authoritative_jobs_are_bounded_concurrent_cached_and_history_preserving",
+        "browser_qualification.test_workflow_lineage.WorkflowInputLineageTests.test_authoritative_per_job_source_change_and_missing_latest_owner_refuse",
+        "browser_qualification.test_workflow_lineage.WorkflowInputLineageTests.test_changed_member_missing_extra_receipt_or_pointer_cannot_be_admitted",
+        "browser_qualification.test_workflow_lineage.WorkflowInputLineageTests.test_changed_receipt_attempt_or_source_in_an_owned_artifact_is_not_qualified",
+        "browser_qualification.test_workflow_lineage.WorkflowInputLineageTests.test_changed_zip_digest_expiry_or_strict_job_budget_rejects_before_body_use",
+        "browser_qualification.test_workflow_lineage.WorkflowInputLineageTests.test_duplicate_role_alias_and_changed_source_owner_cannot_supply_inputs",
+        "browser_qualification.test_workflow_lineage.WorkflowInputLineageTests.test_explicit_older_latest_producer_is_admitted_without_rewriting_attempt",
+        "browser_qualification.test_workflow_lineage.WorkflowInputLineageTests.test_input_pointer_is_independent_of_later_collector_attempt",
+        "browser_qualification.test_workflow_lineage.WorkflowInputLineageTests.test_latest_failed_cancelled_or_pending_owner_never_falls_back_to_old_success",
+        "browser_qualification.test_workflow_lineage.WorkflowInputLineageTests.test_mixed_owner_attempts_and_failed_history_remain_distinct",
+        "browser_qualification.test_workflow_lineage.WorkflowInputLineageTests.test_new_owner_after_cached_verification_cannot_survive_reuse",
+        "browser_qualification.test_workflow_lineage.WorkflowInputLineageTests.test_new_run_or_latest_owner_during_body_transport_refuses_entire_admission",
+        "browser_qualification.test_workflow_lineage.WorkflowInputLineageTests.test_one_admission_reuses_verified_body_without_repeated_transport",
+        "browser_qualification.test_workflow_lineage.WorkflowInputLineageTests.test_ordinary_resolver_still_refuses_retained_input_without_lineage",
+        "browser_qualification.test_workflow_lineage.WorkflowInputLineageTests.test_refresh_history_is_bounded_and_never_discards_failed_frames",
+        "browser_qualification.test_workflow_lineage.WorkflowInputLineageTests.test_same_attempt_metadata_and_complete_body_admission_retains_owner_identity",
+        "browser_qualification.test_workflow_lineage.WorkflowInputLineageTests.test_unchanged_renderer_receipt_keeps_nested_workflow_and_both_source_fences",
+        "browser_qualification.test_workflow_lineage.WorkflowInputLineageTests.test_wrong_run_head_ref_tree_workflow_and_future_attempt_refuse_at_factory"
+      ],
+      "fixtures": [
+        "v1/tests/source/browser_qualification/test_workflow_lineage.py",
+        "v1/tests/bijux-docs/execution/workflow_lineage.py",
+        "v1/tests/source/browser_qualification/test_workflow_artifacts.py"
+      ]
+    },
     "catalogue_qualification/test_execution.py": {
       "owner": "ui",
       "status": "active",
