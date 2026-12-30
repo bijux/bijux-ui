@@ -2,6 +2,12 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#171](https://github.com/bijux/bijux-ui/pull/171) — UI verification and MkDocs candidate admission
+
+- Reconcile MkDocs candidate jobs, executed steps and trusted check producers, with a separate full-source qualification route.
+- Plan browser work from the complete change and observe the required verdict across Node, integration and MkDocs evidence.
+- Required-verdict enforcement and hosted full-source qualification remain to be verified.
+
 ### [#170](https://github.com/bijux/bijux-ui/pull/170) — recurring MkDocs browser qualification
 
 - Bind browser evidence to the UI repository, isolate its runtime and restore source-owned workflow roles.
