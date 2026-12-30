@@ -421,6 +421,34 @@
         "v1/tests/bijux-docs/execution/workflow_artifacts.py"
       ]
     },
+    "browser_qualification/test_workflow_collection.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "browser_qualification.test_workflow_collection.WorkflowCollectionTests.test_batch_runtime_diagnosis_is_byte_bound_to_its_group_and_cannot_cross_namespaces",
+        "browser_qualification.test_workflow_collection.WorkflowCollectionTests.test_changed_source_before_materialization_refuses_without_output_writes",
+        "browser_qualification.test_workflow_collection.WorkflowCollectionTests.test_complete_producer_body_materializes_and_identical_producer_reuse_is_explicit",
+        "browser_qualification.test_workflow_collection.WorkflowCollectionTests.test_complete_source_registry_collects_disjoint_body_union_and_retains_original_attempts",
+        "browser_qualification.test_workflow_collection.WorkflowCollectionTests.test_dirty_wrong_root_or_untracked_source_closure_cannot_consume_git_authority",
+        "browser_qualification.test_workflow_collection.WorkflowCollectionTests.test_exact_actual_owner_and_producer_and_native_body_declarations_are_verified",
+        "browser_qualification.test_workflow_collection.WorkflowCollectionTests.test_executor_requires_canonical_current_authoritative_inprogress_owner",
+        "browser_qualification.test_workflow_collection.WorkflowCollectionTests.test_existing_output_collision_symlink_or_changed_producer_preserves_previous_bytes",
+        "browser_qualification.test_workflow_collection.WorkflowCollectionTests.test_failed_refresh_retains_actual_superseding_api_frame_without_admission",
+        "browser_qualification.test_workflow_collection.WorkflowCollectionTests.test_missing_or_unowned_producer_inventory_refuses_complete_output_plan",
+        "browser_qualification.test_workflow_collection.WorkflowCollectionTests.test_owned_forged_executor_producer_and_missing_extra_body_records_refuse",
+        "browser_qualification.test_workflow_collection.WorkflowCollectionTests.test_parallel_workflow_cannot_adopt_canonical_roles_or_context",
+        "browser_qualification.test_workflow_collection.WorkflowCollectionTests.test_registry_derives_exact_all_browser_renderer_and_fixed_roles",
+        "browser_qualification.test_workflow_collection.WorkflowCollectionTests.test_retained_producer_attempt_is_preserved_in_actual_native_input_declaration",
+        "browser_qualification.test_workflow_collection.WorkflowCollectionTests.test_successful_collection_audit_retains_original_executor_and_physical_plan",
+        "browser_qualification.test_workflow_collection.WorkflowCollectionTests.test_unknown_stage_and_serialized_capability_are_refused",
+        "browser_qualification.test_workflow_collection.WorkflowCollectionTests.test_wrong_namespace_and_same_bytes_cross_owner_collision_refuse_before_writes"
+      ],
+      "fixtures": [
+        "v1/tests/source/browser_qualification/test_workflow_collection.py",
+        "v1/tests/bijux-docs/execution/workflow_collection.py",
+        "v1/tests/source/browser_qualification/test_workflow_artifacts.py"
+      ]
+    },
     "browser_qualification/test_workflow_jobs.py": {
       "owner": "ui",
       "status": "active",
