@@ -1,0 +1,101 @@
+{
+  "schema": 1,
+  "modules": {
+    "commands/test_publication_renderer_commands.py": {
+      "owner": "ui",
+      "status": "pending",
+      "reason": "Missing transferred site-verification fixture."
+    },
+    "test_common_renderer_admission.py": {
+      "owner": "ui",
+      "status": "pending",
+      "reason": "Imports Std-owned common and Rust Make entrypoints."
+    },
+    "test_fixture_configuration.py": {
+      "owner": "ui",
+      "status": "active"
+    },
+    "test_history_configuration.py": {
+      "owner": "ui",
+      "status": "active"
+    },
+    "test_interactive_report_make.py": {
+      "owner": "ui",
+      "status": "pending",
+      "reason": "Depends on the missing publication-command fixture and historical Make path."
+    },
+    "test_interactive_report_renderer.py": {
+      "owner": "ui",
+      "status": "pending",
+      "reason": "Depends on the missing publication-command fixture."
+    },
+    "test_material_fragment_runtime.py": {
+      "owner": "ui",
+      "status": "active"
+    },
+    "test_material_make_admission.py": {
+      "owner": "ui",
+      "status": "pending",
+      "reason": "Uses a missing historical Python Make profile."
+    },
+    "test_material_runtime.py": {
+      "owner": "ui",
+      "status": "active"
+    },
+    "test_navigation_aliases.py": {
+      "owner": "ui",
+      "status": "active"
+    },
+    "test_navigation_destinations.py": {
+      "owner": "ui",
+      "status": "active"
+    },
+    "test_navigation_projection.py": {
+      "owner": "ui",
+      "status": "active"
+    },
+    "test_public_origin_make.py": {
+      "owner": "ui",
+      "status": "pending",
+      "reason": "Missing transferred public-origin fixture."
+    },
+    "test_publication_redirects.py": {
+      "owner": "ui",
+      "status": "active"
+    },
+    "test_publication_renderer_receipts.py": {
+      "owner": "ui",
+      "status": "pending",
+      "reason": "Missing transferred publication-security fixture."
+    },
+    "test_renderer_dependencies.py": {
+      "owner": "ui",
+      "status": "active"
+    },
+    "test_renderer_errors.py": {
+      "owner": "ui",
+      "status": "active"
+    },
+    "test_repository_facts.py": {
+      "owner": "ui",
+      "status": "active"
+    },
+    "test_search_scope.py": {
+      "owner": "ui",
+      "status": "active"
+    },
+    "test_shell_configuration.py": {
+      "owner": "ui",
+      "status": "active"
+    },
+    "test_standalone_reader_renderer.py": {
+      "owner": "ui",
+      "status": "pending",
+      "reason": "Depends on the missing publication-command fixture."
+    },
+    "test_template_extensions.py": {
+      "owner": "ui",
+      "status": "active"
+    }
+  }
+}
