@@ -37,13 +37,14 @@ function qualify(label, mutate = () => {}) {
 }
 test("complete disjoint engine evidence qualifies", () => assert.equal(qualify("complete").status, 0));
 const negatives = {
-  "missing engine": input => input.reports.pop(),
+  "missing WebKit phone": input => input.reports.pop(),
   "missing case": input => input.reports[0].results.pop(),
   "failed case": input => input.reports[0].results[0].status = "failed",
   "skipped case": input => input.reports[0].results[0].status = "skipped",
   "retried case": input => input.reports[0].results[0].retry = 1,
   "duplicate shard": input => input.reports.push(input.reports[0]),
   "duplicate execution": input => input.reports[0].results.push(input.reports[0].results[0]),
+  "duplicate inventory ID": input => input.inventory.cases[1].id = input.inventory.cases[0].id,
   "wrong source": input => input.reports[0].source_identity = { head: "d".repeat(40) },
   "wrong bundle": input => input.reports[0].fixture_identity = { manifest_sha256: "d".repeat(64) },
   "missing version": input => input.reports[0].results[0].annotations = [],

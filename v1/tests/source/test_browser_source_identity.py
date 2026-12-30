@@ -16,12 +16,20 @@ EXECUTION = Path('v1/tests/bijux-docs/execution')
 REPORTING = Path('v1/tests/bijux-docs/reporting/identity.js')
 FILES = (
     EXECUTION / 'source_identity.py', EXECUTION / 'browser_roles.py', EXECUTION / 'persisted_reader.py',
-    EXECUTION / 'browser_gate.py', EXECUTION / 'costs/observations.py',
+    EXECUTION / 'browser_gate.py', EXECUTION / 'frontend_faults.py', EXECUTION / 'costs/observations.py',
     EXECUTION / 'workflow_collection.py', EXECUTION / 'workflow_lineage.py',
     EXECUTION / 'workflow_artifacts.py', EXECUTION / 'workflow_jobs.py',
+    EXECUTION / 'workflow_controllers.py', EXECUTION / 'ci_context.py',
     EXECUTION / 'browser_partitions.py', EXECUTION / 'browser_partitions.json',
     EXECUTION / 'browser_ownership/batches.py', EXECUTION / 'browser_ownership/registry.json',
-    REPORTING, Path('v1/tests/bijux-docs/package.json'), Path('v1/tests/bijux-docs/package-lock.json'),
+    REPORTING, Path('v1/tests/bijux-docs/reporting/aggregate.py'),
+    Path('v1/tests/bijux-docs/generated/source_ownership.py'),
+    Path('v1/tests/bijux-docs/generated/build.py'),
+    Path('v1/tests/bijux-docs/generated/requirements.lock.txt'),
+    Path('v1/shared/bijux-docs/tooling/security/renderer_fingerprints.py'),
+    Path('v1/shared/bijux-docs/tooling/security/runtime_fingerprints.py'),
+    Path('v1/makes/bijux-docs.mk'), Path('.github/workflows/mkdocs-browser.yml'),
+    Path('v1/tests/bijux-docs/package.json'), Path('v1/tests/bijux-docs/package-lock.json'),
 )
 
 
@@ -38,7 +46,8 @@ class BrowserSourceIdentityTests(unittest.TestCase):
             target = self.root / relative
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(REPOSITORY / relative, target)
-        for relative in ('.github/workflows/mkdocs-unit.yml', 'tooling/verification-plan.ts'):
+        for relative in ('.github/workflows/mkdocs-unit.yml', 'tooling/verification-plan.ts',
+                         'v1/shared/bijux-docs/fixture.css'):
             target = self.root / relative
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text('first source\n')
@@ -100,9 +109,11 @@ class BrowserSourceIdentityTests(unittest.TestCase):
         browser = roles['browser-navigation-links-chromium']
         self.assertEqual(browser['job_name'], 'mkdocs / navigation navigation-links / chromium')
         self.assertEqual(browser['groups'], ['navigation-destinations', 'links'])
+        self.assertEqual(browser['artifact_prefix'], 'docs-browser-shard-navigation-links-chromium')
         historical = collection.registry(historical=True)
         self.assertEqual(historical['browser-navigation-links-chromium']['job_name'],
                          'std / navigation navigation-links / chromium')
+        self.assertEqual(historical['producer']['artifact_prefix'], 'docs-navigation-fixtures')
         self.assertEqual(set(roles), set(historical))
 
     def test_browser_runtime_uses_owned_artifacts_without_source_links(self):
@@ -142,6 +153,60 @@ class BrowserSourceIdentityTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'Preserve existing source dependencies'):
                 gate.install_browser_runtime()
         self.assertEqual((dependency / 'keep').read_text(), 'owned by caller')
+
+    def test_fixture_provenance_distinguishes_checkout_from_copied_sources(self):
+        path = self.root / 'v1/tests/bijux-docs/generated/source_ownership.py'
+        spec = importlib.util.spec_from_file_location('fixture_source_ownership', path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        shared = self.root / 'v1/shared/bijux-docs'
+        actual = module.observe(self.root / 'v1', shared)
+        self.assertEqual(actual['source_sha'], self.git('rev-parse', 'HEAD'))
+        self.assertFalse(actual['source_tree_dirty'])
+        (shared / 'fixture.css').write_text('changed source')
+        self.assertTrue(module.observe(self.root / 'v1', shared)['source_tree_dirty'])
+        copied = self.root / 'artifacts/copied/v1/shared/bijux-docs'
+        copied.mkdir(parents=True)
+        self.assertIsNone(module.observe(copied.parents[1], copied)['source_sha'])
+
+    def test_public_fixture_rejects_changed_or_wrong_source(self):
+        faults = self.module('frontend_faults')
+        identity = {'head': 'a' * 40, 'files': {'v1/shared/bijux-docs/asset.css': 'b' * 64}}
+        manifest = {'source_sha': 'a' * 40, 'source_files': {'asset.css': 'b' * 64}}
+        faults.validate_public_source(manifest, identity)
+        for bad in ({**manifest, 'source_sha': 'c' * 40},
+                    {**manifest, 'source_files': {'asset.css': 'd' * 64}},
+                    {**manifest, 'source_files': {}}):
+            with self.subTest(manifest=bad), self.assertRaisesRegex(ValueError, 'does not bind'):
+                faults.validate_public_source(bad, identity)
+
+    def test_ui_rerun_recovery_is_not_enabled_for_unrelated_repositories(self):
+        controllers = self.module('workflow_controllers')
+        with mock.patch.dict(os.environ, {'GITHUB_REPOSITORY': 'bijux/bijux-ui', 'GITHUB_RUN_ATTEMPT': '2'}, clear=True):
+            self.assertTrue(controllers.recovery())
+        with mock.patch.dict(os.environ, {'GITHUB_REPOSITORY': 'bijux/bijux-std', 'GITHUB_RUN_ATTEMPT': '2'}, clear=True):
+            self.assertFalse(controllers.recovery())
+
+    def test_failed_fault_owner_makes_browser_aggregate_fail(self):
+        gate = self.module('browser_gate')
+        gate.ARTIFACTS.mkdir(parents=True)
+        with mock.patch.dict(os.environ, {'FAULT_PUBLIC_RESULT': 'failure'}, clear=True):
+            with self.assertRaisesRegex(ValueError, 'failed or was cancelled'):
+                gate.aggregate()
+        receipt = json.loads((gate.ARTIFACTS / 'navigation-qualification.json').read_text())
+        self.assertEqual(receipt['status'], 'failed')
+
+    def test_renderer_observation_binds_the_ui_workflow_and_clean_source(self):
+        path = self.root / 'v1/shared/bijux-docs/tooling/security/renderer_fingerprints.py'
+        spec = importlib.util.spec_from_file_location('renderer_observer_fixture', path)
+        observer = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(observer)
+        result = observer.source_snapshot(self.root)
+        self.assertEqual(result['sha'], self.git('rev-parse', 'HEAD'))
+        self.assertIn('.github/workflows/mkdocs-browser.yml', {item['path'] for item in result['files']})
+        (self.root / '.github/workflows/mkdocs-browser.yml').write_text('changed workflow')
+        with self.assertRaisesRegex(ValueError, 'Tracked source must be clean'):
+            observer.source_snapshot(self.root)
 
 
 if __name__ == '__main__':

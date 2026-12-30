@@ -319,7 +319,7 @@ def aggregate(collection=None) -> None:
     actual = [(path.parent.parent.name, path.parent.name) for path in reports]
     output = ARTIFACTS / 'navigation-qualification.json'
     try:
-        if collection is None and any(os.environ.get(name, 'success') != 'success' for name in ('FIXTURE_RESULT', 'BROWSER_RESULT', 'COMMAND_RESULT', 'RENDERER_RESULT', 'PERSISTED_RESULT')):
+        if collection is None and any(os.environ.get(name, 'success') != 'success' for name in ('FIXTURE_RESULT', 'BROWSER_RESULT', 'COMMAND_RESULT', 'RENDERER_RESULT', 'PERSISTED_RESULT', 'FAULT_BROWSER_RESULT', 'FAULT_PUBLIC_RESULT')):
             raise ValueError('A required fixture/browser job or publication command job failed or was cancelled')
         if len(actual) != len(expected) or set(actual) != expected:
             raise ValueError('Missing, duplicate or unexpected browser shard receipt')
@@ -359,6 +359,8 @@ def aggregate(collection=None) -> None:
                 workflows={group: collection.inputs['renderer-' + group].workflow_identity() for group in controls.GROUPS})
         persisted = persisted_reader()
         cached = persisted.verify(ARTIFACTS / 'persisted-reader')
+        faults = load_module(TESTS / 'execution/frontend_faults.py', 'browser_fault_controls')
+        result['frontend_faults'] = faults.qualify(collection)
         if collection is not None:
             controllers.verify_execution(collection, 'persisted', ARTIFACTS / 'persisted-reader')
         if cached['source_identity'] != result['source_identity']:

@@ -18,7 +18,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[3]
 TESTS = ROOT / 'tests/bijux-docs'
 ARTIFACTS = ROOT.parent / 'artifacts/v1/bijux-docs'
-NODE_TEST_COUNT = 547
+NODE_TEST_COUNT = 549
 HISTORICAL_NODE_TEST_COUNT = 541
 NODE_VERSION = 'v24.21.0'
 _ROLES_SPEC = importlib.util.spec_from_file_location('bijux_browser_roles', Path(__file__).with_name('browser_roles.py'))

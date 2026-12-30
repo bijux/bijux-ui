@@ -53,7 +53,7 @@ def recovery() -> bool:
     if context.gitlab():
         context.execution_identity()
         return False
-    if os.environ.get('GITHUB_REPOSITORY') != 'bijux/bijux-std':
+    if os.environ.get('GITHUB_REPOSITORY') != 'bijux/bijux-ui':
         return False
     attempt = os.environ.get('GITHUB_RUN_ATTEMPT', '1')
     require(re.fullmatch(r'[1-9][0-9]*', attempt) is not None, 'Actual positive workflow attempt is required')

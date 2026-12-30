@@ -45,12 +45,12 @@ def registry(*, historical: bool = False) -> dict:
         require(role not in roles, 'Duplicate collection role')
         roles[role] = {'job_name': job, 'artifact_prefix': prefix, 'upload_step': upload,
                        'destination': destination, 'subtree': subtree}
-    add('producer', job('navigation fixtures'), 'docs-navigation-fixtures',
+    add('producer', job('navigation fixtures'), 'docs-navigation-fixtures' if historical else 'docs-browser-fixtures',
         'Retain source-bound fixtures and canonical case inventory', '')
     for batch, groups in batches.registry(partitions.GROUPS).items():
         for engine in partitions.ENGINES:
             owner = batch + '-' + engine
-            add('browser-' + owner, job(f'navigation {batch} / {engine}'), 'docs-navigation-' + owner,
+            add('browser-' + owner, job(f'navigation {batch} / {engine}'), ('docs-navigation-' if historical else 'docs-browser-shard-') + owner,
                 'Retain exact shard receipts and failure diagnostics', 'shards', groups[0] + '-' + engine if len(groups) == 1 else None)
             roles['browser-' + owner].update(groups=list(groups), engine=engine)
     for group in renderers:
