@@ -212,6 +212,30 @@
         "v1/tests/bijux-docs/generated/requirements.lock.txt"
       ]
     },
+    "publication_qualification/test_csp.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_csp.StaticPolicyTests.test_arbitrary_inline_code_cannot_launder_its_hash",
+        "publication_qualification.test_csp.StaticPolicyTests.test_changed_redirect_and_missing_route_are_rejected_before_any_write",
+        "publication_qualification.test_csp.StaticPolicyTests.test_charset_after_script_is_not_early_enforcement",
+        "publication_qualification.test_csp.StaticPolicyTests.test_duplicate_script_attribute_and_existing_policy_are_rejected",
+        "publication_qualification.test_csp.StaticPolicyTests.test_json_data_is_not_treated_as_executable_admission",
+        "publication_qualification.test_csp.StaticPolicyTests.test_late_rejection_preserves_every_page",
+        "publication_qualification.test_csp.StaticPolicyTests.test_normalized_redirect_gets_early_route_specific_policy",
+        "publication_qualification.test_csp.StaticPolicyTests.test_policy_precedes_scripts_and_hashes_exact_admitted_bytes",
+        "publication_qualification.test_csp.StaticPolicyTests.test_redirect_script_is_not_admitted_on_an_ordinary_page",
+        "publication_qualification.test_csp.StaticPolicyTests.test_same_origin_prefetch_retains_explicit_resource_boundaries",
+        "publication_qualification.test_csp.StaticPolicyTests.test_scope_variants_are_exact_and_local",
+        "publication_qualification.test_csp.StaticPolicyTests.test_self_consistent_unreviewed_redirect_script_cannot_launder_admission",
+        "publication_qualification.test_csp.StaticPolicyTests.test_valid_redirect_and_late_unadmitted_page_leave_all_bytes_intact",
+        "publication_qualification.test_csp.StaticPolicyTests.test_workflow_badge_images_are_confined_to_bijux_namespace"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_csp.py",
+        "v1/shared/bijux-docs/security/csp.py"
+      ]
+    },
     "publication_qualification/test_publication_security.py": {
       "owner": "ui",
       "status": "active",
@@ -241,6 +265,18 @@
         "v1/tests/source/publication_qualification/test_publication_security.py",
         "v1/shared/bijux-docs/security/publication.py",
         "v1/shared/bijux-docs/security/policy.json"
+      ]
+    },
+    "publication_qualification/test_redirect_targets.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_redirect_targets.RedirectTargets.test_actual_mkdocs_root_representations_bind_only_root_destination",
+        "publication_qualification.test_redirect_targets.RedirectTargets.test_other_urls_keep_the_relative_product_boundary"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_redirect_targets.py",
+        "v1/shared/bijux-docs/security/redirects.py"
       ]
     },
     "test_browser_source_identity.py": {
