@@ -21,6 +21,17 @@ test('only the required observer job receives Actions and checks read permission
   assert.equal(document.jobs.integration.permissions, undefined);
 });
 
+test('the stable verify job enforces both the observed result and retained evidence', () => {
+  const parser = 'require "psych"; require "json"; puts JSON.generate(Psych.safe_load(File.read(ARGV[0]), aliases: true))';
+  const document = JSON.parse(execFileSync('ruby', ['-e', parser, '.github/workflows/verify.yml'], { encoding: 'utf8' }));
+  const step = document.jobs.verify.steps.find((item: any) => item.name === 'Enforce required UI verification');
+  assert.equal(step.if, 'always()');
+  assert.equal(step.env.NODE_RESULT, '${{ steps.node-reconciliation.outcome }}');
+  assert.equal(step.env.OBSERVATION_RESULT, '${{ steps.required-observation.outcome }}');
+  assert.equal(step.env.EVIDENCE_RESULT, '${{ steps.required-evidence.outcome }}');
+  for (const name of ['NODE_RESULT', 'OBSERVATION_RESULT', 'EVIDENCE_RESULT']) assert.match(step.run, new RegExp(`\\$${name}.*success`));
+});
+
 test('selects only the latest completed matching workflow', () => {
   const history = { total_count: 1, workflow_runs: [run()] };
   const choose = (input: any) => selectedRun(input, head, 'feature', 'pull_request', '.github/workflows/mkdocs-browser.yml', 1494041149);
