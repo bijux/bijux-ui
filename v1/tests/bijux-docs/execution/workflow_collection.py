@@ -16,6 +16,7 @@ import subprocess
 from types import ModuleType
 
 ROOT = Path(__file__).resolve().parents[3]
+REPOSITORY = ROOT.parent
 EXECUTION = Path(__file__).resolve().parent
 LINEAGE = ModuleType('bijux_collection_lineage')
 LINEAGE.__file__ = str(EXECUTION / 'workflow_lineage.py')
@@ -71,10 +72,10 @@ def registry() -> dict:
 
 def checkout_state() -> dict:
     """Only the actual clean tracked checkout can consume API tree authority."""
-    git = lambda *args: subprocess.check_output(['git', *args], cwd=ROOT, text=True).strip()
-    require(Path(git('rev-parse', '--show-toplevel')).resolve() == ROOT.resolve(), 'Actual Git root differs from execution source')
+    git = lambda *args: subprocess.check_output(['git', *args], cwd=REPOSITORY, text=True).strip()
+    require(Path(git('rev-parse', '--show-toplevel')).resolve() == REPOSITORY.resolve(), 'Actual Git root differs from execution source')
     require(not git('status', '--porcelain', '--untracked-files=no'), 'Tracked checkout is dirty')
-    closure = [str(path.relative_to(ROOT)) for path in (Path(__file__), EXECUTION / 'workflow_lineage.py',
+    closure = [str(path.relative_to(REPOSITORY)) for path in (Path(__file__), EXECUTION / 'workflow_lineage.py',
                EXECUTION / 'workflow_artifacts.py', EXECUTION / 'workflow_jobs.py', EXECUTION / 'browser_partitions.py', EXECUTION / 'browser_partitions.json',
                EXECUTION / 'browser_ownership/batches.py', EXECUTION / 'browser_ownership/registry.json')]
     git('ls-files', '--error-unmatch', '--', *closure)

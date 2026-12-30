@@ -319,11 +319,8 @@ def aggregate(collection=None) -> None:
             partition_reports.append((path.parent.parent.name, path.parent.name, report))
         PARTITIONS.verify_reports(assignments, partition_reports)
         result = module.aggregate([json.loads(path.read_text()) for path in inventories], evidence)
-        head = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
-        files = subprocess.check_output(['git', 'ls-files', '-z'], cwd=ROOT).decode().split('\0')
-        hashes = {name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest() for name in sorted(filter(None, files))}
-        tree_digest = hashlib.sha256(json.dumps(hashes, separators=(',', ':'), ensure_ascii=False).encode()).hexdigest()
-        if result['source_identity'] != {'head': head, 'tree_sha256': tree_digest, 'files': hashes}:
+        current_source = load_module(TESTS / 'execution/source_identity.py', 'browser_source_identity').current(ROOT)
+        if result['source_identity'] != current_source:
             raise ValueError('Browser receipts do not qualify this Git candidate')
         commands_spec = importlib.util.spec_from_file_location('publication_commands', TESTS / 'execution/publication_gate.py')
         commands = importlib.util.module_from_spec(commands_spec)

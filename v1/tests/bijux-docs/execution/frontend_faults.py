@@ -48,11 +48,7 @@ def hashes(root: Path):
 
 
 def source():
-    names = subprocess.check_output(['git', 'ls-files', '-z'], cwd=ROOT).decode().split('\0')
-    files = {name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest()
-             for name in sorted(filter(None, names))}
-    return {'head': subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip(),
-            'files': files, 'tree_sha256': hashlib.sha256(json.dumps(files, separators=(',', ':'), ensure_ascii=False).encode()).hexdigest()}
+    return load(TESTS / 'execution/source_identity.py', 'fault_source_identity').current(ROOT)
 
 
 def execute(argv, output: Path, env=None):

@@ -46,10 +46,11 @@ def write_json(path: Path, value: dict) -> None:
 
 @COSTS.measured('source_inventory')
 def source_identity() -> dict:
-    names = subprocess.check_output(['git', 'ls-files', '--cached', '--others', '--exclude-standard', '-z'], cwd=ROOT).decode().split('\0')
-    files = {name: digest(ROOT / name) for name in sorted(set(filter(None, names)))}
-    return {'head': subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip(),
-            'tree_sha256': hashlib.sha256(json.dumps(files, separators=(',', ':'), ensure_ascii=False).encode()).hexdigest(), 'files': files}
+    source = Path(__file__).with_name('source_identity.py')
+    module = ModuleType('publication_source_identity')
+    module.__file__ = str(source)
+    exec(compile(source.read_bytes(), str(source), 'exec'), module.__dict__)
+    return module.current(ROOT)
 
 
 def workflow_identity() -> dict:

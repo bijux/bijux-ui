@@ -107,13 +107,7 @@ def qualify_journey(result: dict) -> dict:
 
 
 def current_source_identity() -> dict:
-    owner = subprocess.check_output(['git', 'rev-parse', '--show-toplevel'], cwd=ROOT, text=True).strip()
-    require(Path(owner) == ROOT, 'Dedicated cached reader source must own its Git root')
-    head = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
-    names = subprocess.check_output(['git', 'ls-files', '-z'], cwd=ROOT, text=True).split('\0')
-    hashes = {name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest() for name in sorted(filter(None, names))}
-    tree = hashlib.sha256(json.dumps(hashes, separators=(',', ':'), ensure_ascii=False).encode()).hexdigest()
-    return {'head': head, 'tree_sha256': tree, 'files': hashes}
+    return load(TESTS / 'execution/source_identity.py', 'cached_reader_source_identity').current(ROOT)
 
 
 def derive(output: Path, inventory_path: Path, original_source=None) -> dict:
