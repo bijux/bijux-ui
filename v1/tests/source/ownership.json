@@ -795,6 +795,34 @@
         "v1/shared/bijux-docs/security/producer_authority.py"
       ]
     },
+    "publication_qualification/test_hub_content.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_hub_content.SharedDocsHubTests.test_configuration_projection_keeps_diagram_and_branding_ownership_separate",
+        "publication_qualification.test_hub_content.SharedDocsHubTests.test_contract_rejects_authored_reinclusion_after_implementation_boundary",
+        "publication_qualification.test_hub_content.SharedDocsHubTests.test_effective_configuration_can_own_plugins_in_root_config",
+        "publication_qualification.test_hub_content.SharedDocsHubTests.test_invalid_root_exclusion_fails_before_shared_or_root_mutation",
+        "publication_qualification.test_hub_content.SharedDocsHubTests.test_projected_vendor_digest_rejects_altered_renderer",
+        "publication_qualification.test_hub_content.SharedDocsHubTests.test_sync_preserves_authored_exclusions_and_closes_root_reinclusion",
+        "publication_qualification.test_hub_content.SharedDocsHubTests.test_sync_projects_single_owner_diagram_contract_from_legacy_configuration",
+        "publication_qualification.test_hub_content.SharedDocsHubTests.test_sync_writes_canonical_shared_hub_idempotently",
+        "publication_qualification.test_hub_content.SharedDocsHubTests.test_templates_preserve_registry_order_without_secondary_ordering",
+        "publication_qualification.test_hub_content.SharedDocsHubTests.test_validator_accepts_product_extensions_to_mkdocs_baseline",
+        "publication_qualification.test_hub_content.SharedDocsHubTests.test_validator_accepts_shared_hub_and_root_identity",
+        "publication_qualification.test_hub_content.SharedDocsHubTests.test_validator_rejects_eager_diagram_vendor",
+        "publication_qualification.test_hub_content.SharedDocsHubTests.test_validator_rejects_mapping_form_eager_vendor",
+        "publication_qualification.test_hub_content.SharedDocsHubTests.test_validator_rejects_material_intercepted_diagram_fence",
+        "publication_qualification.test_hub_content.SharedDocsHubTests.test_validator_rejects_missing_common_mkdocs_feature",
+        "publication_qualification.test_hub_content.SharedDocsHubTests.test_validator_rejects_root_hub_duplication",
+        "publication_qualification.test_hub_content.SharedDocsHubTests.test_validator_rejects_second_material_owned_mermaid_fence",
+        "publication_qualification.test_hub_content.SharedDocsHubTests.test_validator_rejects_shared_hub_drift"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_hub_content.py",
+        "v1/shared/bijux-docs/tooling/scripts/sync_mkdocs_hub.py"
+      ]
+    },
     "publication_qualification/test_managed_assets.py": {
       "owner": "ui",
       "status": "active",
