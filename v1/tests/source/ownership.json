@@ -151,6 +151,43 @@
         "v1/tests/source/artifact_validation/support.py"
       ]
     },
+    "browser_qualification/test_fixture_archive.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "browser_qualification.test_fixture_archive.FixtureArchiveTests.test_additional_owned_fixture_root_does_not_require_hardcoded_totals",
+        "browser_qualification.test_fixture_archive.FixtureArchiveTests.test_archive_digest_corruption_rejects_before_destination",
+        "browser_qualification.test_fixture_archive.FixtureArchiveTests.test_changed_effective_digest_cannot_be_hidden_by_site_inventory",
+        "browser_qualification.test_fixture_archive.FixtureArchiveTests.test_cold_reconstruction_retains_metadata_without_private_config_inputs",
+        "browser_qualification.test_fixture_archive.FixtureArchiveTests.test_conflicting_object_sizes_and_invalid_scalar_types_reject",
+        "browser_qualification.test_fixture_archive.FixtureArchiveTests.test_duplicate_json_key_rejects",
+        "browser_qualification.test_fixture_archive.FixtureArchiveTests.test_duplicate_member_rejects",
+        "browser_qualification.test_fixture_archive.FixtureArchiveTests.test_existing_downloaded_build_logs_are_preserved",
+        "browser_qualification.test_fixture_archive.FixtureArchiveTests.test_file_path_escape_and_aliases_reject",
+        "browser_qualification.test_fixture_archive.FixtureArchiveTests.test_incomplete_file_map_rejects_against_original_manifest",
+        "browser_qualification.test_fixture_archive.FixtureArchiveTests.test_links_and_special_files_reject",
+        "browser_qualification.test_fixture_archive.FixtureArchiveTests.test_member_after_tar_terminator_rejects",
+        "browser_qualification.test_fixture_archive.FixtureArchiveTests.test_missing_configuration_metadata_rejects_pack_and_preserves_archive",
+        "browser_qualification.test_fixture_archive.FixtureArchiveTests.test_missing_object_rejects",
+        "browser_qualification.test_fixture_archive.FixtureArchiveTests.test_nonmanifest_file_rejects",
+        "browser_qualification.test_fixture_archive.FixtureArchiveTests.test_object_corruption_rejects_even_with_recomputed_archive_digest",
+        "browser_qualification.test_fixture_archive.FixtureArchiveTests.test_oversized_header_rejects_without_reading_declared_body",
+        "browser_qualification.test_fixture_archive.FixtureArchiveTests.test_preserves_existing_destination_and_rejects_directory_links",
+        "browser_qualification.test_fixture_archive.FixtureArchiveTests.test_producer_rejects_missing_extra_corrupt_and_nonregular_outputs",
+        "browser_qualification.test_fixture_archive.FixtureArchiveTests.test_producer_rejects_source_directory_link",
+        "browser_qualification.test_fixture_archive.FixtureArchiveTests.test_reconstructs_every_exact_manifest_and_regular_site_file",
+        "browser_qualification.test_fixture_archive.FixtureArchiveTests.test_root_ownership_mismatch_rejects",
+        "browser_qualification.test_fixture_archive.FixtureArchiveTests.test_transports_identical_content_once_and_is_deterministic",
+        "browser_qualification.test_fixture_archive.FixtureArchiveTests.test_truncation_and_gzip_crc_reject",
+        "browser_qualification.test_fixture_archive.FixtureArchiveTests.test_undeclared_object_rejects",
+        "browser_qualification.test_fixture_archive.FixtureArchiveTests.test_unexpected_tar_path_rejects",
+        "browser_qualification.test_fixture_archive.FixtureArchiveTests.test_unique_content_and_member_limits_reject"
+      ],
+      "fixtures": [
+        "v1/tests/source/browser_qualification/test_fixture_archive.py",
+        "v1/tests/bijux-docs/execution/fixture_archive.py"
+      ]
+    },
     "browser_qualification/test_frontend_faults.py": {
       "owner": "ui",
       "status": "active",
