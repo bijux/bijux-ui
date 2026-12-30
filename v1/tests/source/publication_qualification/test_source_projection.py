@@ -173,13 +173,32 @@ class DocsSourceProjectionTests(unittest.TestCase):
         return {'mode': 'accepted-github', 'sha': 'a' * 40,
                 'origin': 'https://github.com/bijux/bijux-std.git', 'authority': 'controlled-authority'}
 
-    def prior_readme_bytes(self, context, sha, source):
+    def prior_readme_bytes(self, context, sha, source, origin=None):
         if sha == 'b' * 40 and source in {'bijux-docs/styles/README.md', 'bijux-docs/scripts/README.md'}:
             return b'Prior accepted guide'
         self.assertEqual(sha, 'a' * 40)
         return (self.shared.parent / source).read_bytes()
 
 
+
+    def test_changed_generated_readmes_retire_from_exact_committed_prior_source(self):
+        context = self.legacy_readme_context()
+        with mock.patch.object(projection, 'published_bytes', side_effect=self.prior_readme_bytes) as published:
+            projection.apply(self.repo, self.shared, context=context)
+        self.assertFalse((self.repo / 'docs/assets/styles/README.md').exists())
+        self.assertFalse((self.repo / 'docs/assets/javascripts/shell/README.md').exists())
+        self.assertIn(mock.call(context, 'b' * 40, 'bijux-docs/styles/README.md', context['origin']), published.call_args_list)
+        self.assertIn(mock.call(context, 'b' * 40, 'bijux-docs/scripts/README.md', context['origin']), published.call_args_list)
+
+    def test_authored_readme_still_blocks_every_projection_before_mutation(self):
+        context = self.legacy_readme_context()
+        target = self.repo / 'docs/assets/styles/README.md'
+        target.write_text('Authored guide')
+        before = self.snapshot()
+        with mock.patch.object(projection, 'published_bytes', side_effect=self.prior_readme_bytes), \
+                self.assertRaisesRegex(RuntimeError, 'Preserve modified author documentation'):
+            projection.apply(self.repo, self.shared, context=context)
+        self.assertEqual(self.snapshot(), before)
 
     def test_local_mode_cannot_infer_prior_readme_ownership(self):
         self.legacy_readme_context()
@@ -571,6 +590,22 @@ class DocsSourceProjectionTests(unittest.TestCase):
         self.assertEqual(self.snapshot(),before)
 
 
+
+    def test_dedicated_docs_pin_keeps_historical_asset_authority_separate(self):
+        standard = self.repo / '.github/standards/bijux-std.sha'
+        docs = standard.with_name('bijux-docs.sha')
+        standard.parent.mkdir(parents=True)
+        standard.write_text('a' * 40 + '\n')
+        self.commit()
+        docs.write_text('b' * 40 + '\n')
+        git = lambda root, *args: self.git(*args).stdout.strip()
+        self.assertEqual(projection.committed_prior_pin(self.repo, {'sha': 'b' * 40, 'origin': projection.STD_ORIGINS[0]}, git), 'a' * 40)
+        self.commit()
+        docs.write_text('c' * 40 + '\n')
+        self.assertEqual(projection.committed_prior_pin(self.repo, {'sha': 'c' * 40, 'origin': projection.STD_ORIGINS[0]}, git), 'b' * 40)
+        self.assertEqual(standard.read_text().strip(), 'a' * 40)
+        with self.assertRaisesRegex(RuntimeError, 'differs'):
+            projection.committed_prior_pin(self.repo, {'sha': 'a' * 40, 'origin': projection.STD_ORIGINS[0]}, git)
 
     def test_docs_source_override_or_missing_pointer_refuses_before_projection(self):
         self.prepare_sync()
