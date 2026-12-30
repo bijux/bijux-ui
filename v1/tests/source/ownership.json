@@ -173,6 +173,30 @@
         "v1/tests/bijux-docs/catalogue/execution.py"
       ]
     },
+    "publication_qualification/test_command_receipts.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_command_receipts.PublicationExecutionTests.test_changed_current_source_and_workflow_cannot_reuse_passing_receipt",
+        "publication_qualification.test_command_receipts.PublicationExecutionTests.test_corrupt_case_receipt_and_escaping_receipt_path_are_rejected",
+        "publication_qualification.test_command_receipts.PublicationExecutionTests.test_evidence_symlinks_are_rejected",
+        "publication_qualification.test_command_receipts.PublicationExecutionTests.test_exact_parser_fixture_qualifies_only_verification_scope",
+        "publication_qualification.test_command_receipts.PublicationExecutionTests.test_existing_run_evidence_is_preserved",
+        "publication_qualification.test_command_receipts.PublicationExecutionTests.test_incomplete_accounting_failed_child_and_skips_are_rejected",
+        "publication_qualification.test_command_receipts.PublicationExecutionTests.test_missing_case_and_duplicate_identity_are_rejected",
+        "publication_qualification.test_command_receipts.PublicationExecutionTests.test_missing_corrupt_and_unexpected_artifacts_are_rejected",
+        "publication_qualification.test_command_receipts.PublicationExecutionTests.test_rehashed_false_publication_success_on_unsupported_profile_is_rejected",
+        "publication_qualification.test_command_receipts.PublicationExecutionTests.test_rehashed_other_renderer_failure_is_not_accepted_as_unsupported",
+        "publication_qualification.test_command_receipts.PublicationExecutionTests.test_rehashed_unsupported_public_mutation_is_still_rejected",
+        "publication_qualification.test_command_receipts.PublicationExecutionTests.test_runtime_drift_and_false_approval_are_rejected",
+        "publication_qualification.test_command_receipts.PublicationExecutionTests.test_unittest_expected_failure_skip_and_subtest_failure_remain_nonpassing"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_command_receipts.py",
+        "v1/tests/bijux-docs/execution/publication_gate.py",
+        "v1/tests/bijux-docs/generated/requirements.lock.txt"
+      ]
+    },
     "publication_qualification/test_publication_security.py": {
       "owner": "ui",
       "status": "active",
