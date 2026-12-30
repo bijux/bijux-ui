@@ -2,6 +2,11 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#172](https://github.com/bijux/bijux-ui/pull/172) — MkDocs regression coverage
+
+- Restore recurring browser partition, cached reader, frontend fault and publication bundle regression controls using UI-owned implementations.
+- Historical coverage reconciliation and hosted qualification remain in progress.
+
 ### [#171](https://github.com/bijux/bijux-ui/pull/171) — UI verification and MkDocs candidate admission
 
 - Reconcile the required Node, integration and MkDocs verdict with source-bound browser and unit evidence.
