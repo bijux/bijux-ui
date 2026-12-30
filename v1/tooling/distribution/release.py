@@ -25,6 +25,7 @@ def authorize(source: str) -> dict:
             and all(type(evidence.get(name)) is int and evidence[name] > 0
                     for name in ('verdict_run', 'verdict_attempt', 'browser_run', 'browser_attempt')),
             'required UI qualification identity differs')
+    require(admission.current(source) == gate, 'MkDocs qualification changed during release authorization')
     return {**gate, 'ui_verification': evidence}
 
 
