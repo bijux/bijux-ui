@@ -567,6 +567,37 @@
         "v1/shared/bijux-docs/security/producer_capabilities.py"
       ]
     },
+    "publication_qualification/test_runtime.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_runtime.PublicationRuntime.test_absolute_standard_outside_owner_is_rejected",
+        "publication_qualification.test_runtime.PublicationRuntime.test_admission_cannot_inherit_an_owner_from_ambient_environment",
+        "publication_qualification.test_runtime.PublicationRuntime.test_admission_verifies_exact_source_artifact_before_publisher",
+        "publication_qualification.test_runtime.PublicationRuntime.test_artifact_paths_reject_escape_normalization_and_absolute_owners",
+        "publication_qualification.test_runtime.PublicationRuntime.test_capture_requires_independent_accepted_source",
+        "publication_qualification.test_runtime.PublicationRuntime.test_capture_retains_exact_commands_as_data_and_source_recipe",
+        "publication_qualification.test_runtime.PublicationRuntime.test_dispatched_source_mismatch_refuses_before_artifact_verification",
+        "publication_qualification.test_runtime.PublicationRuntime.test_existing_renderer_is_preserved",
+        "publication_qualification.test_runtime.PublicationRuntime.test_failed_source_artifact_verification_never_reaches_publisher",
+        "publication_qualification.test_runtime.PublicationRuntime.test_interactive_admission_forwards_explicit_owner_and_exact_head",
+        "publication_qualification.test_runtime.PublicationRuntime.test_linked_local_cache_refuses_normalization",
+        "publication_qualification.test_runtime.PublicationRuntime.test_local_cache_record_tampering_refuses_normalization",
+        "publication_qualification.test_runtime.PublicationRuntime.test_local_wheel_clock_bookkeeping_is_removed_without_changing_package_bytes",
+        "publication_qualification.test_runtime.PublicationRuntime.test_mixed_owner_admission_refuses_before_any_artifact_verification",
+        "publication_qualification.test_runtime.PublicationRuntime.test_pinned_installer_accepts_its_observed_platform_build_metadata",
+        "publication_qualification.test_runtime.PublicationRuntime.test_symlink_artifact_owner_is_rejected",
+        "publication_qualification.test_runtime.PublicationRuntime.test_unknown_builder_operation_cannot_select_another_executable",
+        "publication_qualification.test_runtime.PublicationRuntime.test_unknown_local_cache_fields_refuse_normalization",
+        "publication_qualification.test_runtime.PublicationRuntime.test_verification_requires_reconstructed_qualified_manifest",
+        "publication_qualification.test_runtime.PublicationRuntime.test_wrong_installer_refuses_before_creating_destination",
+        "publication_qualification.test_runtime.PublicationRuntime.test_wrong_interpreter_refuses_before_creating_destination"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_runtime.py",
+        "v1/shared/bijux-docs"
+      ]
+    },
     "test_browser_source_identity.py": {
       "owner": "ui",
       "status": "active",
