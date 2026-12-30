@@ -113,6 +113,7 @@ class BrowserWorkflowTests(unittest.TestCase):
         document = workflow()
         events = document.get('on', document.get('true'))
         self.assertIn('pull_request', events)
+        self.assertFalse(events['pull_request'])
         self.assertNotIn('paths', events['push'])
         jobs = document['jobs']
         self.assertEqual(jobs['plan']['outputs']['mkdocs'], '${{ steps.ownership.outputs.mkdocs }}')
