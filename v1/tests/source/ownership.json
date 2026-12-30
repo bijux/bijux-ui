@@ -293,6 +293,24 @@
         "v1/tests/bijux-docs/execution/frontend_faults.py"
       ]
     },
+    "browser_qualification/test_input_planning.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "browser_qualification.test_input_planning.InputPlanningMutationTests.test_actual_cli_uses_current_source_bytes_despite_forged_unchecked_bytecode",
+        "browser_qualification.test_input_planning.InputPlanningMutationTests.test_explicit_qualification_requires_immutable_official_main_and_unchanged_mode",
+        "browser_qualification.test_input_planning.InputPlanningMutationTests.test_independent_baseline_and_foreign_remote_missing_plan_or_merge_context_refuse_narrowing",
+        "browser_qualification.test_input_planning.InputPlanningMutationTests.test_known_governance_change_runs_source_and_security_without_claiming_browser_execution",
+        "browser_qualification.test_input_planning.InputPlanningMutationTests.test_real_unknown_rename_delete_and_planner_changes_cannot_select_less_coverage",
+        "browser_qualification.test_input_planning.InputPlanningMutationTests.test_render_test_lock_shell_diagram_native_publication_workflow_inputs_select_full_closure",
+        "browser_qualification.test_input_planning.InputPlanningMutationTests.test_tampered_selection_changed_baseline_and_any_missing_or_skipped_selected_context_fail",
+        "browser_qualification.test_input_planning.InputPlanningMutationTests.test_unsafe_ambiguous_or_nonregular_inputs_and_dirty_checkout_force_full_verification"
+      ],
+      "fixtures": [
+        "v1/tests/source/browser_qualification/test_input_planning.py",
+        "v1/tests/bijux-docs/execution/input_planning"
+      ]
+    },
     "browser_qualification/test_inventories.py": {
       "owner": "ui",
       "status": "active",
@@ -647,6 +665,17 @@
       "fixtures": [
         "v1/tests/source/publication_qualification/test_dependency_security.py",
         "v1/shared/bijux-docs/security/runtime"
+      ]
+    },
+    "publication_qualification/test_diagram_identity.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_diagram_identity.DiagramQualificationIdentityTests.test_qualified_identity_and_mutations"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_diagram_identity.py",
+        "v1/shared/bijux-docs/tooling/diagrams/verify_qualified.py"
       ]
     },
     "publication_qualification/test_embedded_navigation.py": {
