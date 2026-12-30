@@ -31,7 +31,8 @@ class DistributionReleaseTests(unittest.TestCase):
              patch.object(release.subprocess, 'run', return_value=subprocess.CompletedProcess([], 0, json.dumps(evidence).encode(), b'')):
             self.assertEqual(release.authorize(SOURCE)['ui_verification'], evidence)
         for result in (subprocess.CompletedProcess([], 1, b'', b'failed'),
-                       subprocess.CompletedProcess([], 0, json.dumps({**evidence, 'source': 'b' * 40}).encode(), b'')):
+                       subprocess.CompletedProcess([], 0, json.dumps({**evidence, 'source': 'b' * 40}).encode(), b''),
+                       subprocess.CompletedProcess([], 0, json.dumps({**evidence, 'schema': True}).encode(), b'')):
             with self.subTest(result=result), patch.object(release.admission, 'current', return_value=gate), \
                  patch.object(release.subprocess, 'run', return_value=result), self.assertRaises(ValueError):
                 release.authorize(SOURCE)

@@ -20,7 +20,8 @@ def authorize(source: str) -> dict:
     result = subprocess.run(command, cwd=contracts.ROOT.parent, capture_output=True, timeout=180, check=False)
     require(result.returncode == 0 and len(result.stdout) <= 1024 * 1024, 'required UI qualification is unavailable')
     evidence = json.loads(result.stdout)
-    require(isinstance(evidence, dict) and evidence.get('schema') == 1 and evidence.get('source') == source
+    require(isinstance(evidence, dict) and type(evidence.get('schema')) is int and evidence['schema'] == 1
+            and evidence.get('source') == source
             and all(type(evidence.get(name)) is int and evidence[name] > 0
                     for name in ('verdict_run', 'verdict_attempt', 'browser_run', 'browser_attempt')),
             'required UI qualification identity differs')
