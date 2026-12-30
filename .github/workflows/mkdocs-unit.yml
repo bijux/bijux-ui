@@ -118,7 +118,7 @@ jobs:
         if: steps.plan.outputs.mkdocs == 'true'
         with:
           python-version: '3.14.4'
-      - name: Qualify catalogue source controls
+      - name: Qualify catalogue source and renderer controls
         id: catalogue-source
         if: steps.plan.outputs.mkdocs == 'true'
         shell: bash
@@ -129,14 +129,16 @@ jobs:
           export UV_CACHE_DIR="$root/cache" TMPDIR="$root/scratch" PYTHONDONTWRITEBYTECODE=1
           python -m venv --without-pip "$root/python"
           uv pip sync --python "$root/python/bin/python" --require-hashes v1/tests/bijux-docs/catalogue/requirements.lock.txt
-          "$root/python/bin/python" -B v1/tests/bijux-docs/catalogue/execution.py run --python "$root/python/bin/python" --group source --output "$root/reports/source"
-          "$root/python/bin/python" -B v1/tests/bijux-docs/catalogue/execution.py verify --group source --output "$root/reports/source"
-      - name: Retain catalogue source evidence
+          for group in source renderer; do
+            "$root/python/bin/python" -B v1/tests/bijux-docs/catalogue/execution.py run --python "$root/python/bin/python" --group "$group" --output "$root/reports/$group"
+            "$root/python/bin/python" -B v1/tests/bijux-docs/catalogue/execution.py verify --group "$group" --output "$root/reports/$group"
+          done
+      - name: Retain catalogue evidence
         if: always() && steps.catalogue-source.outcome != 'skipped' && steps.catalogue-source.outcome != ''
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: mkdocs-catalogue-source-evidence
-          path: artifacts/catalogue-ci/reports/source/
+          name: mkdocs-catalogue-evidence
+          path: artifacts/catalogue-ci/reports/
           if-no-files-found: error
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         if: steps.plan.outputs.mkdocs == 'true'

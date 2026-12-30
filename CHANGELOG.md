@@ -5,7 +5,7 @@ Repository changes are recorded by pull request, newest merge first.
 ### [#172](https://github.com/bijux/bijux-ui/pull/172) — MkDocs regression coverage
 
 - Restore recurring browser, cached reader, publication and renderer integrity controls using UI-owned implementations.
-- Run catalogue source and input-identity controls in MkDocs CI with source-bound receipts; other catalogue groups and historical coverage reconciliation remain open.
+- Run catalogue source, input-identity and renderer controls in MkDocs CI with source-bound receipts; entrypoint coverage and historical reconciliation remain open.
 
 ### [#171](https://github.com/bijux/bijux-ui/pull/171) — UI verification and MkDocs candidate admission
 

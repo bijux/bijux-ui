@@ -22,8 +22,8 @@ EXECUTED_STEPS = [
     'Retain source test inventory',
     'Run bash v1/tests/source/development_clean_checkout.sh',
     'Retain clean-checkout evidence',
-    'Qualify catalogue source controls',
-    'Retain catalogue source evidence',
+    'Qualify catalogue source and renderer controls',
+    'Retain catalogue evidence',
     'Run bash v1/tests/source/native_publication_installer.sh',
     'Run set -eu',
     'Reconcile current engine execution',
@@ -150,7 +150,7 @@ class DistributionAdmissionTests(unittest.TestCase):
                 admission.current(SOURCE, data.__getitem__)
 
     def test_missing_or_skipped_catalogue_evidence_cannot_qualify_a_candidate(self):
-        for name in ('Qualify catalogue source controls', 'Retain catalogue source evidence'):
+        for name in ('Qualify catalogue source and renderer controls', 'Retain catalogue evidence'):
             for change in ('missing', 'skipped'):
                 data = metadata()
                 steps = data['actions/runs/42/attempts/2/jobs?per_page=100']['jobs'][0]['steps']

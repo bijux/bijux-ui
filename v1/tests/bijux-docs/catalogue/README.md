@@ -26,11 +26,11 @@ they never create an actual accepted standard or publication profile. Renderer
 entrypoint and actual consumer reconstruction receipts remain separate evidence.
 
 
-The MkDocs unit workflow executes the 46 source, checkpoint and input-identity
-controls in an independent hash-locked CPython 3.14.4 verification environment.
-The 23 native/renderer controls and two renderer-entrypoint cases remain
+The MkDocs unit workflow executes 46 source, checkpoint and input-identity
+controls and 23 native/renderer controls in an independent hash-locked CPython
+3.14.4 verification environment. The two renderer-entrypoint cases remain
 available as separate bounded groups; their recurring UI CI execution is not
-established by the source-control receipt. The normal 32-package browser
+established by those receipts. The normal 32-package browser
 renderer and retained historical recipes stay independent.
 
 ```sh
