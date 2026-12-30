@@ -518,6 +518,42 @@
         "v1/tests/source/browser_qualification/test_workflow_artifacts.py"
       ]
     },
+    "browser_qualification/test_workflow_controllers.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "browser_qualification.test_workflow_controllers.AdmittedControllerInputsTests.test_captured_byte_factory_types_keep_actual_admission_and_physical_checks",
+        "browser_qualification.test_workflow_controllers.AdmittedControllerInputsTests.test_changed_materialized_native_body_cannot_hide_behind_api_admission",
+        "browser_qualification.test_workflow_controllers.AdmittedControllerInputsTests.test_changed_physical_declaration_cannot_choose_another_execution",
+        "browser_qualification.test_workflow_controllers.AdmittedControllerInputsTests.test_semantically_identical_whitespace_or_duplicate_key_cannot_change_owned_record_bytes",
+        "browser_qualification.test_workflow_controllers.ExecutionDeclarationTests.test_changed_physical_producer_cannot_hide_behind_retained_mapping",
+        "browser_qualification.test_workflow_controllers.ExecutionDeclarationTests.test_existing_declaration_is_preserved",
+        "browser_qualification.test_workflow_controllers.ExecutionDeclarationTests.test_foreign_source_run_or_newer_producer_refuses_before_output",
+        "browser_qualification.test_workflow_controllers.ExecutionDeclarationTests.test_invalid_execution_run_or_attempt_refuses_before_output",
+        "browser_qualification.test_workflow_controllers.ExecutionDeclarationTests.test_local_nonworkflow_runs_keep_existing_artifact_layout",
+        "browser_qualification.test_workflow_controllers.ExecutionDeclarationTests.test_ordinary_same_attempt_declaration_has_no_network_admission",
+        "browser_qualification.test_workflow_controllers.ExecutionDeclarationTests.test_original_producer_attempt_and_actual_executor_are_preserved",
+        "browser_qualification.test_workflow_controllers.ExecutionDeclarationTests.test_role_destination_cannot_traverse_an_ancestor_link",
+        "browser_qualification.test_workflow_controllers.ExecutionDeclarationTests.test_serialized_or_foreign_collection_never_grants_authority",
+        "browser_qualification.test_workflow_controllers.ExecutionDeclarationTests.test_serialized_producer_never_grants_retained_input_authority",
+        "browser_qualification.test_workflow_controllers.ExecutionDeclarationTests.test_symlinked_owned_member_is_not_a_physical_execution_body",
+        "browser_qualification.test_workflow_controllers.ExecutionDeclarationTests.test_unknown_role_and_same_count_owner_substitution_refuse",
+        "browser_qualification.test_workflow_controllers.RecoverySelectionTests.test_fresh_producer_uses_native_validation_and_retained_producer_requires_recovery",
+        "browser_qualification.test_workflow_controllers.RecoverySelectionTests.test_malformed_attempt_cannot_select_a_legacy_bypass",
+        "browser_qualification.test_workflow_controllers.RecoverySelectionTests.test_normal_local_and_consumer_paths_do_not_select_recovery",
+        "browser_qualification.test_workflow_controllers.RecoverySelectionTests.test_owning_repository_positive_later_attempt_selects_recovery",
+        "browser_qualification.test_workflow_controllers.RecoverySelectionTests.test_recovery_requires_explicit_readonly_token_and_actual_head",
+        "browser_qualification.test_workflow_controllers.RendererAttemptIdentityTests.test_missing_extra_or_wrong_typed_admitted_workflow_refuses_union",
+        "browser_qualification.test_workflow_controllers.RendererAttemptIdentityTests.test_mixed_original_renderer_attempts_keep_complete_native_union",
+        "browser_qualification.test_workflow_controllers.RendererAttemptIdentityTests.test_self_consistent_relabelled_renderer_receipt_cannot_choose_its_owner"
+      ],
+      "fixtures": [
+        "v1/tests/source/browser_qualification/test_workflow_controllers.py",
+        "v1/tests/bijux-docs/execution/workflow_controllers.py",
+        "v1/tests/source/browser_qualification/test_renderer_controls.py",
+        "v1/tests/source/browser_qualification/test_workflow_collection.py"
+      ]
+    },
     "browser_qualification/test_workflow_jobs.py": {
       "owner": "ui",
       "status": "active",
