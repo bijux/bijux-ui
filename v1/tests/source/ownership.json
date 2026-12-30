@@ -97,7 +97,10 @@
       "owner": "ui",
       "status": "active",
       "ids": [
+        "test_development_commands.DevelopmentCommandTests.test_clean_preserves_changed_output_or_changed_source",
+        "test_development_commands.DevelopmentCommandTests.test_clean_removes_only_unchanged_regenerable_site_and_keeps_evidence",
         "test_development_commands.DevelopmentCommandTests.test_missing_runtime_gives_the_setup_remedy",
+        "test_development_commands.DevelopmentCommandTests.test_operation_lock_rejects_a_concurrent_command",
         "test_development_commands.DevelopmentCommandTests.test_source_identity_detects_authored_changes_and_excludes_runtime_files"
       ],
       "fixtures": [

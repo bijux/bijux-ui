@@ -2,14 +2,39 @@
 from __future__ import annotations
 
 import hashlib
+import fcntl
 import json
 import os
 from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+from contextlib import contextmanager
 
 from . import environment, runtime
+
+
+@contextmanager
+def operation_lock(root: Path):
+    """Prevent cleanup and setup from racing active contributor commands."""
+    artifacts = root.resolve() / "artifacts/v1/development"
+    for path in (artifacts, *artifacts.parents):
+        if path.is_symlink():
+            raise environment.PrerequisiteError(f"Contributor artifacts must not traverse a symbolic link: {path}")
+    artifacts.mkdir(parents=True, exist_ok=True)
+    lock = artifacts / ".operation.lock"
+    if lock.is_symlink():
+        raise environment.PrerequisiteError("Contributor operation lock must be an ordinary file")
+    descriptor = os.open(lock, os.O_WRONLY | os.O_CREAT | os.O_NOFOLLOW, 0o600)
+    with os.fdopen(descriptor, "a") as stream:
+        try:
+            fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as error:
+            raise environment.PrerequisiteError("Another contributor command is active; retry after it finishes") from error
+        try:
+            yield
+        finally:
+            fcntl.flock(stream, fcntl.LOCK_UN)
 
 
 def source_identity(root: Path) -> str:
@@ -27,6 +52,24 @@ def source_identity(root: Path) -> str:
                 entries.append((relative, "link", os.readlink(path)))
             elif path.is_file():
                 entries.append((relative, "file", hashlib.sha256(path.read_bytes()).hexdigest()))
+    return hashlib.sha256(json.dumps(sorted(entries), separators=(",", ":"), ensure_ascii=True).encode()).hexdigest()
+
+
+def tree_identity(root: Path) -> str:
+    """Identify every output entry without following symbolic links."""
+    entries = []
+    for directory, names, files in os.walk(root, followlinks=False):
+        for name in names + files:
+            path = Path(directory) / name
+            relative = path.relative_to(root).as_posix()
+            if path.is_symlink():
+                entries.append((relative, "link", os.readlink(path)))
+            elif path.is_dir():
+                entries.append((relative, "directory", ""))
+            elif path.is_file():
+                entries.append((relative, "file", hashlib.sha256(path.read_bytes()).hexdigest()))
+            else:
+                raise environment.PrerequisiteError(f"Unsupported cleanup entry: {path}")
     return hashlib.sha256(json.dumps(sorted(entries), separators=(",", ":"), ensure_ascii=True).encode()).hexdigest()
 
 
@@ -53,12 +96,29 @@ def current(root: Path, operation: str) -> tuple[dict, dict[str, str], dict[str,
     return state, tools, env
 
 
+def capture_source(root: Path, state: dict, purpose: str) -> tuple[Path, Path]:
+    runs = root / "artifacts/v1/development/runs"
+    runs.mkdir(parents=True, exist_ok=True)
+    run = Path(tempfile.mkdtemp(prefix=purpose + "-", dir=runs))
+    source = run / "source/v1"
+    identity = source_identity(root / "v1")
+    shutil.copytree(root / "v1", source, symlinks=True,
+                    ignore=shutil.ignore_patterns("node_modules", "artifacts", "__pycache__", "*.pyc"))
+    if source_identity(root / "v1") != identity or source_identity(source) != identity:
+        raise environment.PrerequisiteError("MkDocs source changed while preparing the reader fixture; retry with stable files")
+    (run / "source.json").write_text(json.dumps({"schema": 1, "v1_sha256": identity}, indent=2) + "\n")
+    (source / "tests/bijux-docs/node_modules").symlink_to(Path(state["runtime"]) / "node/node_modules", target_is_directory=True)
+    return run, source
+
+
 def quick(root: Path) -> None:
     root = root.resolve()
     state, tools, env = current(root, "quick")
     python = Path(state["runtime"]) / "python/bin/python"
-    tests = sorted((root / "v1/tests/bijux-docs/unit").glob("*.test.js"))
-    tests += sorted((root / "v1/tests/bijux-docs/unit").glob("*.test.cjs"))
+    run, source = capture_source(root, state, "quick")
+    print("Quick-check evidence:", run, flush=True)
+    tests = sorted((source / "tests/bijux-docs/unit").glob("*.test.js"))
+    tests += sorted((source / "tests/bijux-docs/unit").glob("*.test.cjs"))
     if not tests:
         raise environment.PrerequisiteError("Reader unit tests are missing; restore the checkout")
     subprocess.run([tools["node"], "--test", *(str(path) for path in tests)], cwd=root, env=env, check=True)
@@ -81,19 +141,8 @@ def browser(root: Path) -> None:
     browsers = Path(env["PLAYWRIGHT_BROWSERS_PATH"])
     if not browsers.is_dir() or not any(browsers.iterdir()):
         raise environment.PrerequisiteError("Browser binaries are missing; run the contributor install-browsers command")
-    artifacts = root / "artifacts/v1/development"
-    runs = artifacts / "runs"
-    runs.mkdir(parents=True, exist_ok=True)
-    run = Path(tempfile.mkdtemp(prefix="reader-", dir=runs))
+    run, source = capture_source(root, state, "reader")
     generated = run / "generated"
-    source = run / "source/v1"
-    identity = source_identity(root / "v1")
-    shutil.copytree(root / "v1", source, symlinks=True,
-                    ignore=shutil.ignore_patterns("node_modules", "artifacts", "__pycache__", "*.pyc"))
-    if source_identity(root / "v1") != identity or source_identity(source) != identity:
-        raise environment.PrerequisiteError("MkDocs source changed while preparing the reader fixture; retry with stable files")
-    (run / "source.json").write_text(json.dumps({"schema": 1, "v1_sha256": identity}, indent=2) + "\n")
-    (source / "tests/bijux-docs/node_modules").symlink_to(Path(state["runtime"]) / "node/node_modules", target_is_directory=True)
     env.update(BIJUX_GENERATED_ROOT=str(generated), BIJUX_UI_ARTIFACT_ROOT=str(run / "browser"))
     print("Reader evidence:", run, flush=True)
     python = Path(state["runtime"]) / "python/bin/python"
@@ -103,3 +152,33 @@ def browser(root: Path) -> None:
     subprocess.run([tools["node"], str(playwright), "test", "--config",
                     str(source / "tests/bijux-docs/playwright.development.config.cjs")],
                    cwd=root, env=env, check=True)
+    (run / "cleanup.json").write_text(json.dumps({"schema": 1, "generated_sha256": tree_identity(generated)}, indent=2) + "\n")
+
+
+def clean(root: Path) -> tuple[int, int]:
+    """Remove unchanged regenerable reader sites while retaining evidence."""
+    root = root.resolve()
+    runs = root / "artifacts/v1/development/runs"
+    if not runs.is_dir():
+        return 0, 0
+    source = source_identity(root / "v1")
+    removed = preserved = 0
+    for run in sorted(runs.iterdir()):
+        if not run.is_dir() or run.is_symlink() or not run.name.startswith("reader-"):
+            continue
+        generated = run / "generated"
+        if not generated.is_dir() or generated.is_symlink():
+            continue
+        try:
+            capture = json.loads((run / "source.json").read_text())
+            record = json.loads((run / "cleanup.json").read_text())
+            eligible = (capture.get("schema") == 1 and capture.get("v1_sha256") == source
+                        and record.get("schema") == 1 and record.get("generated_sha256") == tree_identity(generated))
+        except (OSError, ValueError, TypeError, environment.PrerequisiteError):
+            eligible = False
+        if not eligible:
+            preserved += 1
+            continue
+        shutil.rmtree(generated)
+        removed += 1
+    return removed, preserved
