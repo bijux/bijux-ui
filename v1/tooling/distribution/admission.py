@@ -61,7 +61,7 @@ def read(path: str) -> dict:
     return value
 
 
-def gate_job(jobs: dict, run: dict, source: str) -> dict:
+def gate_roles(jobs: dict, run: dict, source: str) -> dict:
     population = jobs.get('jobs')
     require(type(jobs.get('total_count')) is int and jobs['total_count'] == 2
             and isinstance(population, list) and len(population) == 2, 'MkDocs physical job population is incomplete')
@@ -71,12 +71,16 @@ def gate_job(jobs: dict, run: dict, source: str) -> dict:
     require(len({item['id'] for item in population}) == 2
             and {item.get('name') for item in population} == {'mkdocs-unit', 'consumer-publication-proof'},
             'MkDocs physical job roles differ')
-    roles = {item['name']: item for item in population}
+    return {item['name']: item for item in population}
+
+
+def gate_job(jobs: dict, run: dict, source: str) -> dict:
+    roles = gate_roles(jobs, run, source)
     job = roles['mkdocs-unit']
     require(job.get('conclusion') == 'success', 'MkDocs physical job did not pass')
     dispatch = roles['consumer-publication-proof']
     require(dispatch.get('conclusion') == 'skipped' and dispatch.get('steps') == [],
-            'consumer dispatch role is not excluded from push qualification')
+            'consumer dispatch role is not excluded from release qualification')
     steps = job.get('steps')
     require(isinstance(steps, list) and all(isinstance(step, dict) for step in steps), 'MkDocs steps are unavailable')
     for name in REQUIRED_GATE_STEPS:
@@ -104,17 +108,37 @@ def current(source: str, observe=read) -> dict:
     reference = observe('git/ref/heads/main')
     require(reference.get('object', {}).get('type') == 'commit'
             and reference.get('object', {}).get('sha') == source, 'candidate is not current main')
-    history = observe('actions/workflows/mkdocs-unit.yml/runs?head_sha=' + source + '&event=push&per_page=100')
-    runs = history.get('workflow_runs')
-    require(isinstance(runs, list) and type(history.get('total_count')) is int
-            and 0 < history['total_count'] <= 100 and len(runs) == history['total_count'], 'MkDocs gate history is incomplete')
-    require(all(isinstance(run, dict) and type(run.get('id')) is int and run['id'] > 0 for run in runs), 'gate run identity is invalid')
-    require(all(run.get('head_sha') == source and run.get('head_branch') == 'main'
-                and run.get('event') == 'push' and run.get('path') == GATE
-                and run.get('repository', {}).get('id') == REPOSITORY_ID
-                and type(run.get('run_attempt')) is int and run['run_attempt'] > 0 for run in runs),
-            'MkDocs gate history contains another source or workflow')
-    latest = max(runs, key=lambda run: run['id'])
+    runs = []
+    for event in ('push', 'workflow_dispatch'):
+        history = observe('actions/workflows/mkdocs-unit.yml/runs?head_sha=' + source + '&event=' + event + '&per_page=100')
+        population = history.get('workflow_runs')
+        require(isinstance(population, list) and type(history.get('total_count')) is int
+                and 0 <= history['total_count'] <= 100 and len(population) == history['total_count'],
+                'MkDocs gate history is incomplete')
+        require(all(isinstance(run, dict) and type(run.get('id')) is int and run['id'] > 0
+                    and run.get('head_sha') == source and run.get('head_branch') == 'main'
+                    and run.get('event') == event and run.get('path') == GATE
+                    and run.get('repository', {}).get('id') == REPOSITORY_ID
+                    and type(run.get('run_attempt')) is int and run['run_attempt'] > 0 for run in population),
+                'MkDocs gate history contains another source or workflow')
+        runs.extend(population)
+    require(bool(runs) and len({run['id'] for run in runs}) == len(runs), 'MkDocs gate history is empty or duplicated')
+    latest = None
+    for run in sorted(runs, key=lambda item: item['id'], reverse=True):
+        if run['event'] == 'workflow_dispatch':
+            dispatch_jobs = observe(f"actions/runs/{run['id']}/attempts/{run['run_attempt']}/jobs?per_page=100")
+            roles = gate_roles(dispatch_jobs, run, source)
+            if roles['mkdocs-unit'].get('conclusion') == 'skipped' and roles['mkdocs-unit'].get('steps') == []:
+                require(roles['consumer-publication-proof'].get('conclusion') in ('success', 'failure', 'cancelled'),
+                        'consumer dispatch outcome is unavailable')
+                continue
+        latest = run
+        break
+    require(latest is not None, 'no current-source release qualification exists')
+    if latest['event'] == 'workflow_dispatch':
+        require(latest.get('actor', {}).get('id') == OWNER_ID
+                and latest.get('triggering_actor', {}).get('id') == OWNER_ID,
+                'full-source qualification was not requested by the owner')
     require(latest.get('status') == 'completed' and latest.get('conclusion') == 'success', 'latest current-main MkDocs gate did not pass')
     jobs = observe(f"actions/runs/{latest['id']}/attempts/{latest['run_attempt']}/jobs?per_page=100")
     job = gate_job(jobs, latest, source)

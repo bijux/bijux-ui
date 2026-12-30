@@ -46,6 +46,8 @@ def metadata():
                 {'total_count': 1, 'workflow_runs': [{'id': 42, 'head_sha': SOURCE, 'head_branch': 'main', 'event': 'push',
                  'path': admission.GATE, 'repository': {'id': admission.REPOSITORY_ID}, 'check_suite_id': 77, 'status': 'completed',
                  'conclusion': 'success', 'run_attempt': 2}]},
+            'actions/workflows/mkdocs-unit.yml/runs?head_sha=' + SOURCE + '&event=workflow_dispatch&per_page=100':
+                {'total_count': 0, 'workflow_runs': []},
             'actions/runs/42/attempts/2/jobs?per_page=100': {'total_count': 2, 'jobs': [{'id': 84, 'name': 'mkdocs-unit',
                  'run_id': 42, 'head_sha': SOURCE, 'status': 'completed', 'conclusion': 'success',
                  'steps': [{'name': name, 'status': 'completed', 'conclusion': 'success'}
@@ -135,6 +137,7 @@ class DistributionAdmissionTests(unittest.TestCase):
         run = history['workflow_runs'][0]
         run.update(id=52670287828, head_sha=source, run_attempt=1)
         data[f'actions/workflows/mkdocs-unit.yml/runs?head_sha={source}&event=push&per_page=100'] = history
+        data[f'actions/workflows/mkdocs-unit.yml/runs?head_sha={source}&event=workflow_dispatch&per_page=100'] = {'total_count': 0, 'workflow_runs': []}
         data['actions/runs/52670287828/attempts/1/jobs?per_page=100'] = jobs
         with self.assertRaisesRegex(ValueError, 'required MkDocs work did not execute'):
             admission.current(source, data.__getitem__)
@@ -146,6 +149,56 @@ class DistributionAdmissionTests(unittest.TestCase):
             data['check-runs/84'][field] = value
             with self.subTest(field=field), self.assertRaises(ValueError):
                 admission.current(SOURCE, data.__getitem__)
+
+    def test_owner_can_qualify_full_current_source_without_a_selected_push(self):
+        data = metadata()
+        push_key = f'actions/workflows/mkdocs-unit.yml/runs?head_sha={SOURCE}&event=push&per_page=100'
+        dispatch_key = f'actions/workflows/mkdocs-unit.yml/runs?head_sha={SOURCE}&event=workflow_dispatch&per_page=100'
+        run = data[push_key]['workflow_runs'][0]
+        run.update(event='workflow_dispatch', actor={'id': admission.OWNER_ID},
+                   triggering_actor={'id': admission.OWNER_ID})
+        data[push_key] = {'total_count': 0, 'workflow_runs': []}
+        data[dispatch_key] = {'total_count': 1, 'workflow_runs': [run]}
+        self.assertEqual(admission.current(SOURCE, data.__getitem__)['gate_run'], 42)
+        for actor in ('actor', 'triggering_actor'):
+            changed = copy.deepcopy(data)
+            changed[dispatch_key]['workflow_runs'][0][actor]['id'] = 1
+            with self.subTest(actor=actor), self.assertRaises(ValueError):
+                admission.current(SOURCE, changed.__getitem__)
+
+    def test_dispatch_keeps_full_source_and_consumer_proofs_separate(self):
+        path = Path(__file__).resolve().parents[3] / '.github/workflows/mkdocs-unit.yml'
+        program = 'require "psych"; require "json"; puts JSON.generate(Psych.safe_load(File.read(ARGV[0]), aliases: true))'
+        document = json.loads(subprocess.check_output(['ruby', '-e', program, str(path)], text=True))
+        events = document.get('on', document.get('true'))
+        self.assertEqual(events['workflow_dispatch']['inputs']['purpose']['options'], ['consumer', 'release'])
+        jobs = document['jobs']
+        self.assertIn("inputs.purpose == 'release'", jobs['mkdocs-unit']['if'])
+        self.assertIn("inputs.purpose == 'consumer'", jobs['consumer-publication-proof']['if'])
+        self.assertIn("inputs.purpose == 'release'", jobs['mkdocs-unit']['env']['BIJUX_UI_FORCE_FULL'])
+
+    def test_newer_consumer_dispatch_does_not_replace_release_proof(self):
+        data = metadata()
+        dispatch_key = f'actions/workflows/mkdocs-unit.yml/runs?head_sha={SOURCE}&event=workflow_dispatch&per_page=100'
+        run = copy.deepcopy(data[f'actions/workflows/mkdocs-unit.yml/runs?head_sha={SOURCE}&event=push&per_page=100']['workflow_runs'][0])
+        run.update(id=43, event='workflow_dispatch', actor={'id': admission.OWNER_ID},
+                   triggering_actor={'id': admission.OWNER_ID})
+        data[dispatch_key] = {'total_count': 1, 'workflow_runs': [run]}
+        jobs = copy.deepcopy(data['actions/runs/42/attempts/2/jobs?per_page=100'])
+        for job in jobs['jobs']:
+            job['id'] += 2
+            job['run_id'] = 43
+        jobs['jobs'][0].update(conclusion='skipped', steps=[])
+        jobs['jobs'][1].update(conclusion='success', steps=[{'name': 'consumer proof'}])
+        data['actions/runs/43/attempts/2/jobs?per_page=100'] = jobs
+        self.assertEqual(admission.current(SOURCE, data.__getitem__)['gate_run'], 42)
+
+    def test_candidate_can_read_check_producer_without_write_permissions(self):
+        path = Path(__file__).resolve().parents[3] / '.github/workflows/mkdocs-candidate.yml'
+        program = 'require "psych"; require "json"; puts JSON.generate(Psych.safe_load(File.read(ARGV[0]), aliases: true))'
+        document = json.loads(subprocess.check_output(['ruby', '-e', program, str(path)], text=True))
+        self.assertEqual(document['jobs']['build']['permissions'],
+                         {'contents': 'read', 'actions': 'read', 'checks': 'read'})
 
     def test_current_profile_and_image_labels_keep_both_lines_separate(self):
         profile, digest = contracts.profile()

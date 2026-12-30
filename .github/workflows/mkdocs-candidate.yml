@@ -25,6 +25,7 @@ jobs:
     permissions:
       contents: read
       actions: read
+      checks: read
     outputs:
       image_id: ${{ steps.build.outputs.image_id }}
       profile_sha: ${{ steps.build.outputs.profile_sha }}
