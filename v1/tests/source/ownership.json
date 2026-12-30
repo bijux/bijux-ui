@@ -1230,6 +1230,35 @@
         "v1/shared/bijux-docs/security/policy.json"
       ]
     },
+    "publication_qualification/test_qualified_manifest.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_qualified_manifest.QualifiedPublicationTests.test_broadened_or_late_csp_cannot_reuse_matching_policy_receipt",
+        "publication_qualification.test_qualified_manifest.QualifiedPublicationTests.test_build_clock_cannot_diverge_from_bound_source_clock",
+        "publication_qualification.test_qualified_manifest.QualifiedPublicationTests.test_changed_accepted_checkout_rejected_even_when_consumer_clean",
+        "publication_qualification.test_qualified_manifest.QualifiedPublicationTests.test_changed_installed_policy_templates_and_canonical_hashes_rejected",
+        "publication_qualification.test_qualified_manifest.QualifiedPublicationTests.test_declared_redirect_receipt_binds_exact_page_and_actual_plugin",
+        "publication_qualification.test_qualified_manifest.QualifiedPublicationTests.test_dirty_tracked_or_untracked_source_cannot_be_laundered",
+        "publication_qualification.test_qualified_manifest.QualifiedPublicationTests.test_guard_python_cannot_supply_missing_actual_renderer_identity",
+        "publication_qualification.test_qualified_manifest.QualifiedPublicationTests.test_ignored_standard_inputs_cannot_claim_accepted_git_identity",
+        "publication_qualification.test_qualified_manifest.QualifiedPublicationTests.test_local_embedded_candidate_receipt_cannot_bypass_independent_producer",
+        "publication_qualification.test_qualified_manifest.QualifiedPublicationTests.test_mechanical_checks_and_source_authority_cannot_be_replaced_by_pass_flag",
+        "publication_qualification.test_qualified_manifest.QualifiedPublicationTests.test_missing_or_forged_source_clock_cannot_launder_matching_receipts",
+        "publication_qualification.test_qualified_manifest.QualifiedPublicationTests.test_redirect_final_page_cannot_add_scripts_with_same_policy_receipt",
+        "publication_qualification.test_qualified_manifest.QualifiedPublicationTests.test_redirect_forgery_cannot_launder_matching_bundle_receipts",
+        "publication_qualification.test_qualified_manifest.QualifiedPublicationTests.test_redirect_hash_is_not_global_script_permission",
+        "publication_qualification.test_qualified_manifest.QualifiedPublicationTests.test_scoped_receipts_bind_real_clean_source_and_exact_standard",
+        "publication_qualification.test_qualified_manifest.QualifiedPublicationTests.test_stale_receipts_wrong_scope_and_candidate_flags_rejected",
+        "publication_qualification.test_qualified_manifest.QualifiedPublicationTests.test_wrong_fetched_object_rejected",
+        "publication_qualification.test_qualified_manifest.QualifiedPublicationTests.test_wrong_source_commit_rejected"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_qualified_manifest.py",
+        "v1/tests/source/publication_qualification/test_publication_security.py",
+        "v1/shared/bijux-docs/security/publication.py"
+      ]
+    },
     "publication_qualification/test_redirect_targets.py": {
       "owner": "ui",
       "status": "active",
