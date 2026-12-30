@@ -415,6 +415,29 @@
         "v1/shared/bijux-docs/security/redirects.py"
       ]
     },
+    "publication_qualification/test_external_runtime.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_external_runtime.ExternalRuntimeTests.test_alias_controller_source_refuses",
+        "publication_qualification.test_external_runtime.ExternalRuntimeTests.test_annotated_literal_requires_a_direct_name_target",
+        "publication_qualification.test_external_runtime.ExternalRuntimeTests.test_duplicate_dynamic_nested_and_reassigned_literal_authority_refuse",
+        "publication_qualification.test_external_runtime.ExternalRuntimeTests.test_external_provider_drift_is_inspected_after_source_reconstruction",
+        "publication_qualification.test_external_runtime.ExternalRuntimeTests.test_extra_json_node_and_duplicate_non_script_identity_refuse",
+        "publication_qualification.test_external_runtime.ExternalRuntimeTests.test_factory_expression_and_multiple_target_assignments_refuse",
+        "publication_qualification.test_external_runtime.ExternalRuntimeTests.test_helper_scope_and_cross_script_slot_disagreement_refuse",
+        "publication_qualification.test_external_runtime.ExternalRuntimeTests.test_json_parameter_repeated_across_code_and_node_must_agree",
+        "publication_qualification.test_external_runtime.ExternalRuntimeTests.test_loader_and_json_population_mutation_refuse",
+        "publication_qualification.test_external_runtime.ExternalRuntimeTests.test_missing_aliased_and_changed_runtime_bytes_refuse",
+        "publication_qualification.test_external_runtime.ExternalRuntimeTests.test_rehashed_changed_runtime_still_requires_original_source_recipe",
+        "publication_qualification.test_external_runtime.ExternalRuntimeTests.test_runtime_sri_name_controller_and_graph_tampering_refuse",
+        "publication_qualification.test_external_runtime.ExternalRuntimeTests.test_selected_source_reconstruction_and_external_provider_audit_pass"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_external_runtime.py",
+        "v1/shared/bijux-docs/security/embedded_reports/external_runtime.py"
+      ]
+    },
     "publication_qualification/test_publication_security.py": {
       "owner": "ui",
       "status": "active",
@@ -638,6 +661,19 @@
         "v1/tests/source/publication_qualification/test_runtime.py",
         "v1/shared/bijux-docs/tooling/security/install_publication_renderer.py",
         "v1/shared/bijux-docs/tooling/security/publication_builder.py"
+      ]
+    },
+    "publication_qualification/test_runtime_graph.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_runtime_graph.RuntimeGraphTests.test_finite_transport_population_passes_without_interpreting_scientific_fields",
+        "publication_qualification.test_runtime_graph.RuntimeGraphTests.test_original_initial_total_and_member_budgets_include_fixed_bindings",
+        "publication_qualification.test_runtime_graph.RuntimeGraphTests.test_table_row_scope_hash_byte_payload_and_key_mutations_refuse"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_runtime_graph.py",
+        "v1/shared/bijux-docs/security/embedded_reports/runtime_graph.py"
       ]
     },
     "test_browser_source_identity.py": {
