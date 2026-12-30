@@ -79,7 +79,7 @@ jobs:
           path: artifacts/v1/generated-tests/inventory.json
           if-no-files-found: error
       - id: python-source
-        if: steps.plan.outputs.mkdocs == 'true'
+        if: always() && steps.plan.outputs.mkdocs == 'true' && steps.python-restored-install.outcome == 'success'
         run: python -B v1/tests/source/generated_suite.py --source
         env:
           PYTHONDONTWRITEBYTECODE: '1'
