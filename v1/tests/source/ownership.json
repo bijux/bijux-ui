@@ -485,6 +485,32 @@
         "v1/shared/bijux-docs/tooling/quality/performance/payloads.py"
       ]
     },
+    "publication_qualification/test_branding.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_branding.BrandingPreflightTests.test_authored_root_logo_override_is_migrated_with_identity_present",
+        "publication_qualification.test_branding.BrandingPreflightTests.test_check_only_detects_retirement_without_writes",
+        "publication_qualification.test_branding.BrandingPreflightTests.test_custom_shared_and_root_branding_is_preserved",
+        "publication_qualification.test_branding.BrandingPreflightTests.test_late_duplicate_root_leaves_all_configurations_unchanged",
+        "publication_qualification.test_branding.BrandingPreflightTests.test_minimal_root_identity_limitation_is_retained",
+        "publication_qualification.test_branding.BrandingPreflightTests.test_real_pipeline_migrates_shared_and_preserves_absent_root_branding",
+        "publication_qualification.test_branding.BrandingTests.test_absent_theme_logo_and_minimal_inherit_remain_absent",
+        "publication_qualification.test_branding.BrandingTests.test_ambiguous_theme_shapes_and_literal_children_require_review",
+        "publication_qualification.test_branding.BrandingTests.test_custom_paths_icons_options_and_unrelated_text_remain_exact",
+        "publication_qualification.test_branding.BrandingTests.test_duplicate_theme_or_logo_quoted_keys_and_merge_fail_closed",
+        "publication_qualification.test_branding.BrandingTests.test_dynamic_and_multiline_custom_logos_remain_authored",
+        "publication_qualification.test_branding.BrandingTests.test_invalid_retirement_policies_fail_before_projection",
+        "publication_qualification.test_branding.BrandingTests.test_literal_migration_preserves_each_quote_comments_and_newlines",
+        "publication_qualification.test_branding.BrandingTests.test_missing_final_newline_is_preserved",
+        "publication_qualification.test_branding.BrandingTests.test_nested_icon_logo_is_never_migrated",
+        "publication_qualification.test_branding.BrandingTests.test_only_exact_decoded_literal_is_retired"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_branding.py",
+        "v1/shared/bijux-docs/tooling/configuration/branding.py"
+      ]
+    },
     "publication_qualification/test_command_receipts.py": {
       "owner": "ui",
       "status": "active",
@@ -670,6 +696,29 @@
       "fixtures": [
         "v1/tests/source/publication_qualification/test_external_runtime.py",
         "v1/shared/bijux-docs/security/embedded_reports/external_runtime.py"
+      ]
+    },
+    "publication_qualification/test_managed_assets.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_managed_assets.ManagedAssetAdoptionTests.test_actual_prior_ten_entry_default_reorders_and_adds_current_dependencies",
+        "publication_qualification.test_managed_assets.ManagedAssetAdoptionTests.test_all_config_projection_preserves_authored_capabilities_and_is_repeatable",
+        "publication_qualification.test_managed_assets.ManagedAssetAdoptionTests.test_committed_symlink_directory_or_missing_pin_cannot_prove_old_ownership",
+        "publication_qualification.test_managed_assets.ManagedAssetAdoptionTests.test_custom_order_and_attributes_and_comments_are_never_legacy_adoption",
+        "publication_qualification.test_managed_assets.ManagedAssetAdoptionTests.test_dirty_wrong_head_and_wrong_origin_authorities_rejected",
+        "publication_qualification.test_managed_assets.ManagedAssetAdoptionTests.test_local_source_mode_cannot_admit_legacy_order",
+        "publication_qualification.test_managed_assets.ManagedAssetAdoptionTests.test_malformed_committed_prior_pin_rejected",
+        "publication_qualification.test_managed_assets.ManagedAssetAdoptionTests.test_malformed_prior_baseline_rejected",
+        "publication_qualification.test_managed_assets.ManagedAssetAdoptionTests.test_missing_prior_source_leaves_all_config_and_asset_bytes_unchanged",
+        "publication_qualification.test_managed_assets.ManagedAssetAdoptionTests.test_same_committed_pin_cannot_explain_authored_current_order_drift",
+        "publication_qualification.test_managed_assets.ManagedAssetAdoptionTests.test_tampered_current_baseline_not_admitted_by_old_list_match",
+        "publication_qualification.test_managed_assets.ManagedAssetAdoptionTests.test_untracked_receipt_or_override_cannot_supply_committed_prior_pin",
+        "publication_qualification.test_managed_assets.ManagedAssetAdoptionTests.test_working_pin_mismatch_and_symlink_are_rejected"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_managed_assets.py",
+        "v1/shared/bijux-docs/tooling/configuration/prior_assets.py"
       ]
     },
     "publication_qualification/test_publication_security.py": {
@@ -908,6 +957,34 @@
       "fixtures": [
         "v1/tests/source/publication_qualification/test_runtime_graph.py",
         "v1/shared/bijux-docs/security/embedded_reports/runtime_graph.py"
+      ]
+    },
+    "publication_qualification/test_shell_schema.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_shell_schema.ShellSchemaTests.test_absolute_url_requires_actual_network_location",
+        "publication_qualification.test_shell_schema.ShellSchemaTests.test_duplicate_registry_key_has_entry_and_key_diagnostic",
+        "publication_qualification.test_shell_schema.ShellSchemaTests.test_effective_input_cannot_hide_missing_product_identity",
+        "publication_qualification.test_shell_schema.ShellSchemaTests.test_hook_shapes_do_not_execute_or_discard_authored_hooks",
+        "publication_qualification.test_shell_schema.ShellSchemaTests.test_interactive_owner_cannot_be_shared_product_authority",
+        "publication_qualification.test_shell_schema.ShellSchemaTests.test_interactive_owner_requires_bounded_authored_json_path",
+        "publication_qualification.test_shell_schema.ShellSchemaTests.test_invalid_namespace_shapes_report_source_and_field",
+        "publication_qualification.test_shell_schema.ShellSchemaTests.test_missing_and_nonstring_repository_are_rejected",
+        "publication_qualification.test_shell_schema.ShellSchemaTests.test_missing_canonical_destination_identifies_required_key",
+        "publication_qualification.test_shell_schema.ShellSchemaTests.test_product_capabilities_and_unknown_options_remain_byte_equivalent_objects",
+        "publication_qualification.test_shell_schema.ShellSchemaTests.test_product_identity_need_not_be_registry_membership",
+        "publication_qualification.test_shell_schema.ShellSchemaTests.test_registry_order_and_values_cannot_drift",
+        "publication_qualification.test_shell_schema.ShellSchemaTests.test_registry_shape_and_required_fields_are_diagnosed",
+        "publication_qualification.test_shell_schema.ShellSchemaTests.test_repository_facts_accepts_only_real_booleans",
+        "publication_qualification.test_shell_schema.ShellSchemaTests.test_root_registry_duplication_remains_prohibited",
+        "publication_qualification.test_shell_schema.ShellSchemaTests.test_shared_policy_fields_are_required_without_root_defaults",
+        "publication_qualification.test_shell_schema.ShellSchemaTests.test_unknown_mode_and_storage_key_are_rejected",
+        "publication_qualification.test_shell_schema.ShellSchemaTests.test_unknown_validation_role_is_programmer_error"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_shell_schema.py",
+        "v1/shared/bijux-docs/tooling/configuration/shell_contract.py"
       ]
     },
     "publication_qualification/test_source_capture.py": {
