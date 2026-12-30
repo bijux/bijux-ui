@@ -97,6 +97,8 @@
       "owner": "ui",
       "status": "active",
       "ids": [
+        "test_development_commands.DevelopmentCommandTests.test_browser_installer_can_select_one_engine_and_system_dependencies",
+        "test_development_commands.DevelopmentCommandTests.test_capture_keeps_read_only_authored_tree_and_writes_only_the_copy",
         "test_development_commands.DevelopmentCommandTests.test_clean_preserves_changed_output_or_changed_source",
         "test_development_commands.DevelopmentCommandTests.test_clean_removes_only_unchanged_regenerable_site_and_keeps_evidence",
         "test_development_commands.DevelopmentCommandTests.test_full_reader_requires_every_browser_engine",
@@ -129,6 +131,8 @@
       "ids": [
         "test_development_runtime.DevelopmentRuntimeTests.test_changed_lock_builds_another_runtime_without_deleting_the_previous_one",
         "test_development_runtime.DevelopmentRuntimeTests.test_failed_install_does_not_publish_a_runtime",
+        "test_development_runtime.DevelopmentRuntimeTests.test_invalid_state_is_preserved_with_a_clear_error",
+        "test_development_runtime.DevelopmentRuntimeTests.test_linked_cache_is_refused_without_touching_its_target",
         "test_development_runtime.DevelopmentRuntimeTests.test_repeat_setup_reuses_its_runtime_and_preserves_authored_files"
       ],
       "fixtures": [

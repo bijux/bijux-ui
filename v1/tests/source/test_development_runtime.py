@@ -67,6 +67,26 @@ class DevelopmentRuntimeTests(unittest.TestCase):
         self.assertFalse((self.root / "artifacts/v1/development/runtime.json").exists())
         self.assertEqual(list((self.root / "artifacts/v1/development/runtimes").iterdir()), [])
 
+    def test_invalid_state_is_preserved_with_a_clear_error(self):
+        path = self.root / "artifacts/v1/development/runtime.json"
+        path.parent.mkdir(parents=True)
+        path.write_text("not json")
+        with mock.patch.object(runtime.environment, "check", return_value={}):
+            with self.assertRaisesRegex(runtime.environment.PrerequisiteError, "preserve and inspect"):
+                runtime.setup(self.root)
+        self.assertEqual(path.read_text(), "not json")
+
+    def test_linked_cache_is_refused_without_touching_its_target(self):
+        outside = self.root / "outside"
+        outside.mkdir()
+        cache = self.root / "artifacts/v1/development/cache"
+        cache.parent.mkdir(parents=True)
+        cache.symlink_to(outside, target_is_directory=True)
+        with mock.patch.object(runtime.environment, "check", return_value={}):
+            with self.assertRaisesRegex(runtime.environment.PrerequisiteError, "symbolic link"):
+                runtime.setup(self.root)
+        self.assertEqual(list(outside.iterdir()), [])
+
 
 if __name__ == "__main__":
     unittest.main()

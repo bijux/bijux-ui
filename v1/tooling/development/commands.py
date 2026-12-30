@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import stat
 import subprocess
 import tempfile
 from contextlib import contextmanager
@@ -78,7 +79,8 @@ def current(root: Path, operation: str) -> tuple[dict, dict[str, str], dict[str,
     tools = environment.check(operation, root)
     artifacts = root / "artifacts/v1/development"
     try:
-        state = json.loads((artifacts / "runtime.json").read_text())
+        state_path = environment.artifact_path(root, artifacts / "runtime.json")
+        state = json.loads(state_path.read_text())
         selected = Path(state["runtime"]).resolve()
         if (state["schema"] != 1 or state["locks"] != runtime.lock_identity(root)
                 or not selected.is_relative_to(artifacts / "runtimes")
@@ -87,7 +89,7 @@ def current(root: Path, operation: str) -> tuple[dict, dict[str, str], dict[str,
             raise ValueError("runtime does not match the selected locks")
     except (OSError, ValueError, KeyError, TypeError) as error:
         raise environment.PrerequisiteError("Run the contributor setup command for the current dependency locks") from error
-    scratch = artifacts / "scratch"
+    scratch = environment.artifact_path(root, artifacts / "scratch")
     scratch.mkdir(parents=True, exist_ok=True)
     env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1", "TMPDIR": str(scratch),
            "NODE_PATH": str(selected / "node/node_modules"),
@@ -97,7 +99,7 @@ def current(root: Path, operation: str) -> tuple[dict, dict[str, str], dict[str,
 
 
 def capture_source(root: Path, state: dict, purpose: str) -> tuple[Path, Path]:
-    runs = root / "artifacts/v1/development/runs"
+    runs = environment.artifact_path(root, root / "artifacts/v1/development/runs")
     runs.mkdir(parents=True, exist_ok=True)
     run = Path(tempfile.mkdtemp(prefix=purpose + "-", dir=runs))
     source = run / "source/v1"
@@ -106,6 +108,9 @@ def capture_source(root: Path, state: dict, purpose: str) -> tuple[Path, Path]:
                     ignore=shutil.ignore_patterns("node_modules", "artifacts", "__pycache__", "*.pyc"))
     if source_identity(root / "v1") != identity or source_identity(source) != identity:
         raise environment.PrerequisiteError("MkDocs source changed while preparing the reader fixture; retry with stable files")
+    for directory, _, _ in os.walk(source, followlinks=False):
+        path = Path(directory)
+        path.chmod(path.stat().st_mode | stat.S_IWUSR | stat.S_IXUSR)
     (run / "source.json").write_text(json.dumps({"schema": 1, "v1_sha256": identity}, indent=2) + "\n")
     (source / "tests/bijux-docs/node_modules").symlink_to(Path(state["runtime"]) / "node/node_modules", target_is_directory=True)
     return run, source
@@ -135,11 +140,12 @@ def quick(root: Path) -> None:
     require_stable_source(root, identity)
 
 
-def install_browsers(root: Path) -> None:
+def install_browsers(root: Path, engines: tuple[str, ...] = ("chromium", "firefox", "webkit"),
+                     *, with_dependencies: bool = False) -> None:
     root = root.resolve()
     state, tools, env = current(root, "browser")
     playwright = Path(state["runtime"]) / "node/node_modules/@playwright/test/cli.js"
-    subprocess.run([tools["node"], str(playwright), "install", "chromium", "firefox", "webkit"],
+    subprocess.run([tools["node"], str(playwright), "install", *(["--with-deps"] if with_dependencies else []), *engines],
                    cwd=root, env=env, check=True)
 
 
@@ -195,7 +201,7 @@ def full(root: Path) -> None:
 def clean(root: Path) -> tuple[int, int]:
     """Remove unchanged regenerable reader sites while retaining evidence."""
     root = root.resolve()
-    runs = root / "artifacts/v1/development/runs"
+    runs = environment.artifact_path(root, root / "artifacts/v1/development/runs")
     if not runs.is_dir():
         return 0, 0
     source = source_identity(root / "v1")

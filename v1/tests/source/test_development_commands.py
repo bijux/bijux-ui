@@ -34,6 +34,22 @@ class DevelopmentCommandTests(unittest.TestCase):
             with self.assertRaisesRegex(environment.PrerequisiteError, "contributor setup"):
                 commands.current(self.root, "quick")
 
+    def test_capture_keeps_read_only_authored_tree_and_writes_only_the_copy(self):
+        source = self.root / "v1/tests/bijux-docs"
+        source.mkdir(parents=True)
+        (source / "page.md").write_text("authored\n")
+        for path in (self.root / "v1", self.root / "v1/tests", source):
+            path.chmod(0o555)
+        try:
+            _, copied = commands.capture_source(self.root, {"runtime": str(self.root / "runtime")}, "reader")
+            self.assertTrue((copied / "tests/bijux-docs/node_modules").is_symlink())
+            self.assertEqual((source / "page.md").read_text(), "authored\n")
+            self.assertFalse((source / "node_modules").exists())
+            self.assertEqual(source.stat().st_mode & 0o777, 0o555)
+        finally:
+            for path in (self.root / "v1", self.root / "v1/tests", source):
+                path.chmod(0o755)
+
     def reader_fixture(self):
         source = self.root / "v1"
         source.mkdir(exist_ok=True)
@@ -76,6 +92,13 @@ class DevelopmentCommandTests(unittest.TestCase):
         (browsers / "chromium-1").mkdir(parents=True)
         with self.assertRaisesRegex(environment.PrerequisiteError, "install-browsers"):
             commands.reader(self.root, {}, {}, {"PLAYWRIGHT_BROWSERS_PATH": str(browsers)}, full=True)
+
+    def test_browser_installer_can_select_one_engine_and_system_dependencies(self):
+        state = {"runtime": str(self.root / "runtime")}
+        with mock.patch.object(commands, "current", return_value=(state, {"node": "/tools/node"}, {})), \
+             mock.patch.object(commands.subprocess, "run") as execute:
+            commands.install_browsers(self.root, ("chromium",), with_dependencies=True)
+        self.assertEqual(execute.call_args.args[0][-3:], ["install", "--with-deps", "chromium"])
 
     def test_full_runs_both_inventories_and_the_complete_reader_matrix(self):
         state = {"runtime": str(self.root / "runtime")}

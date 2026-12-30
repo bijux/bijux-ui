@@ -24,11 +24,17 @@ def setup(root: Path) -> dict:
     root = root.resolve()
     tools = environment.check("setup", root)
     locks = lock_identity(root)
-    artifacts = root / "artifacts/v1/development"
+    artifacts = environment.artifact_path(root, root / "artifacts/v1/development")
     artifacts.mkdir(parents=True, exist_ok=True)
     state_path = artifacts / "runtime.json"
+    environment.artifact_path(root, state_path)
     if state_path.exists():
-        state = json.loads(state_path.read_text())
+        try:
+            state = json.loads(state_path.read_text())
+            if not isinstance(state, dict) or state.get("schema") != 1 or not isinstance(state.get("runtime"), str):
+                raise ValueError("invalid runtime state")
+        except (OSError, ValueError) as error:
+            raise environment.PrerequisiteError(f"Contributor runtime state is invalid; preserve and inspect {state_path}") from error
         runtime = Path(state.get("runtime", "")).resolve()
         if (state.get("schema") == 1 and state.get("locks") == locks
                 and runtime.is_relative_to(artifacts / "runtimes")
@@ -36,7 +42,9 @@ def setup(root: Path) -> dict:
                 and (runtime / "node/node_modules/@playwright/test/package.json").is_file()):
             return state
 
-    runtimes = artifacts / "runtimes"
+    runtimes = environment.artifact_path(root, artifacts / "runtimes")
+    environment.artifact_path(root, artifacts / "cache/uv")
+    environment.artifact_path(root, artifacts / "cache/npm")
     runtimes.mkdir(parents=True, exist_ok=True)
     runtime = Path(tempfile.mkdtemp(prefix="locked-", dir=runtimes))
     python = runtime / "python/bin/python"

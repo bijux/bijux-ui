@@ -16,6 +16,19 @@ class PrerequisiteError(RuntimeError):
     """A contributor operation cannot run with the available tools."""
 
 
+def artifact_path(root: Path, path: Path) -> Path:
+    """Keep contributor outputs inside ordinary repository artifact paths."""
+    root = root.resolve()
+    if not path.is_relative_to(root / "artifacts"):
+        raise PrerequisiteError(f"Contributor output must stay under repository artifacts: {path}")
+    current = path
+    while current != root:
+        if current.is_symlink():
+            raise PrerequisiteError(f"Contributor output must not traverse a symbolic link: {current}")
+        current = current.parent
+    return path
+
+
 def executable(name: str, remedy: str) -> str:
     path = shutil.which(name)
     if path is None:
