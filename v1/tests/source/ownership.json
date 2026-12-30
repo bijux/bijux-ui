@@ -493,6 +493,51 @@
         "v1/shared/bijux-docs/security/redirects.py"
       ]
     },
+    "publication_qualification/test_embedded_reports.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_embedded_reports.EmbeddedReportCompositionTests.test_altered_registration_wrapper_or_payload_cannot_reuse_its_ownership",
+        "publication_qualification.test_embedded_reports.EmbeddedReportCompositionTests.test_artifact_descriptor_and_projection_receipt_cannot_claim_publication",
+        "publication_qualification.test_embedded_reports.EmbeddedReportCompositionTests.test_changed_processor_during_preflight_preserves_all_html",
+        "publication_qualification.test_embedded_reports.EmbeddedReportCompositionTests.test_changed_recipe_attribution_rejects_with_unchanged_served_bytes",
+        "publication_qualification.test_embedded_reports.EmbeddedReportCompositionTests.test_changed_resource_during_ordinary_preflight_preserves_all_html",
+        "publication_qualification.test_embedded_reports.EmbeddedReportCompositionTests.test_changed_tracked_producer_rejects_before_any_output_write",
+        "publication_qualification.test_embedded_reports.EmbeddedReportCompositionTests.test_empty_icon_exception_stays_exact_and_owned",
+        "publication_qualification.test_embedded_reports.EmbeddedReportCompositionTests.test_forged_capability_and_recomputed_digest_cannot_create_resource_authority",
+        "publication_qualification.test_embedded_reports.EmbeddedReportCompositionTests.test_forged_navigation_partition_cannot_survive_independent_restore",
+        "publication_qualification.test_embedded_reports.EmbeddedReportCompositionTests.test_late_unreviewed_ordinary_script_preserves_every_original_byte",
+        "publication_qualification.test_embedded_reports.EmbeddedReportCompositionTests.test_other_parent_cannot_embed_an_owned_report",
+        "publication_qualification.test_embedded_reports.EmbeddedReportCompositionTests.test_owned_report_executable_cannot_be_reused_on_an_ordinary_route",
+        "publication_qualification.test_embedded_reports.EmbeddedReportCompositionTests.test_owned_report_hash_cannot_be_laundered_into_ordinary_policy",
+        "publication_qualification.test_embedded_reports.EmbeddedReportCompositionTests.test_rehashed_uncommitted_producer_cannot_select_the_previous_source_commit",
+        "publication_qualification.test_embedded_reports.EmbeddedReportCompositionTests.test_report_policy_widening_rejects_even_with_rehashed_final_bundle",
+        "publication_qualification.test_embedded_reports.EmbeddedReportCompositionTests.test_static_reader_composes_without_bootstrap_or_executable_authority",
+        "publication_qualification.test_embedded_reports.EmbeddedReportCompositionTests.test_static_reader_external_style_authority_is_independently_rejected",
+        "publication_qualification.test_embedded_reports.EmbeddedReportCompositionTests.test_static_reader_finite_inline_notice_styles_and_navigation_compose",
+        "publication_qualification.test_embedded_reports.EmbeddedReportCompositionTests.test_static_reader_forged_script_capability_rejects_before_any_write",
+        "publication_qualification.test_embedded_reports.EmbeddedReportCompositionTests.test_static_reader_mismatched_output_preserves_bundle_before_composition",
+        "publication_qualification.test_embedded_reports.EmbeddedReportCompositionTests.test_static_reader_none_fallbacks_are_independently_verified",
+        "publication_qualification.test_embedded_reports.EmbeddedReportCompositionTests.test_static_reader_reconstructed_receipt_cannot_claim_publication",
+        "publication_qualification.test_embedded_reports.EmbeddedReportCompositionTests.test_static_reader_rejects_active_foreign_and_linked_resource_markup",
+        "publication_qualification.test_embedded_reports.EmbeddedReportCompositionTests.test_static_reader_rejects_all_script_kinds_even_reviewed_hashes",
+        "publication_qualification.test_embedded_reports.EmbeddedReportCompositionTests.test_static_reader_rejects_fetching_css_before_any_output_write",
+        "publication_qualification.test_embedded_reports.EmbeddedReportCompositionTests.test_static_reader_rejects_recipe_bootstrap_and_foreign_descriptor_members",
+        "publication_qualification.test_embedded_reports.EmbeddedReportCompositionTests.test_static_reader_rejects_resource_and_provider_authority",
+        "publication_qualification.test_embedded_reports.EmbeddedReportCompositionTests.test_static_reader_rejects_resource_attributes_and_unsupported_metadata",
+        "publication_qualification.test_embedded_reports.EmbeddedReportCompositionTests.test_static_reader_requires_explicit_finite_class",
+        "publication_qualification.test_embedded_reports.EmbeddedReportCompositionTests.test_static_reader_script_policy_widening_rejects_rehashed_final_artifact",
+        "publication_qualification.test_embedded_reports.EmbeddedReportCompositionTests.test_static_reader_uncommitted_source_cannot_rehash_into_old_commit",
+        "publication_qualification.test_embedded_reports.EmbeddedReportCompositionTests.test_tracked_report_registration_parent_and_ordinary_composition_reconstructs",
+        "publication_qualification.test_embedded_reports.EmbeddedReportCompositionTests.test_unknown_executable_resource_cannot_hide_beside_the_owned_report",
+        "publication_qualification.test_embedded_reports.EmbeddedReportCompositionTests.test_unsafe_data_url_rejects_at_actual_renderer_recipe_slot"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_embedded_reports.py",
+        "v1/shared/bijux-docs/security/csp.py",
+        "v1/shared/bijux-docs/security/publication.py"
+      ]
+    },
     "publication_qualification/test_external_runtime.py": {
       "owner": "ui",
       "status": "active",
@@ -752,6 +797,40 @@
       "fixtures": [
         "v1/tests/source/publication_qualification/test_runtime_graph.py",
         "v1/shared/bijux-docs/security/embedded_reports/runtime_graph.py"
+      ]
+    },
+    "publication_qualification/test_source_capture.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_source_capture.CommittedPublicationSourceCapture.test_assume_unchanged_cannot_hide_changed_source_bytes",
+        "publication_qualification.test_source_capture.CommittedPublicationSourceCapture.test_hidden_mutation_after_reconstruction_is_rejected",
+        "publication_qualification.test_source_capture.CommittedPublicationSourceCapture.test_index_blob_divergence_is_rejected_independently_of_status",
+        "publication_qualification.test_source_capture.CommittedPublicationSourceCapture.test_index_hidden_executable_mode_change_is_rejected",
+        "publication_qualification.test_source_capture.CommittedPublicationSourceCapture.test_ordinary_mutation_after_initial_status_cannot_be_captured",
+        "publication_qualification.test_source_capture.CommittedPublicationSourceCapture.test_skip_worktree_cannot_hide_changed_source_bytes",
+        "publication_qualification.test_source_capture.CommittedPublicationSourceCapture.test_unchanged_index_flags_preserve_exact_source_capture",
+        "publication_qualification.test_source_capture.PublicReportProjection.test_changed_public_digest_cannot_authorize_output",
+        "publication_qualification.test_source_capture.PublicReportProjection.test_changed_raw_receipt_refuses_before_projection",
+        "publication_qualification.test_source_capture.PublicReportProjection.test_duplicate_pointer_refuses",
+        "publication_qualification.test_source_capture.PublicReportProjection.test_exact_output_preserves_numeric_lexemes_and_other_values",
+        "publication_qualification.test_source_capture.PublicReportProjection.test_nonfinite_and_duplicate_json_keys_refuse",
+        "publication_qualification.test_source_capture.PublicReportProjection.test_pointer_escaping_does_not_change_string_identity",
+        "publication_qualification.test_source_capture.PublicReportProjection.test_unmapped_internal_string_refuses",
+        "publication_qualification.test_source_capture.PublicationSourceCapture.test_changed_tracked_publication_source_is_rejected",
+        "publication_qualification.test_source_capture.PublicationSourceCapture.test_committed_renderer_symlink_remains_rejected",
+        "publication_qualification.test_source_capture.PublicationSourceCapture.test_ignored_actual_renderer_input_is_still_rejected",
+        "publication_qualification.test_source_capture.PublicationSourceCapture.test_ignored_run_aliases_do_not_become_renderer_source",
+        "publication_qualification.test_source_capture.PublicationSourceCapture.test_untracked_publication_source_is_rejected",
+        "publication_qualification.test_source_capture.SourceCapture.test_generated_trees_are_pruned_before_access",
+        "publication_qualification.test_source_capture.SourceCapture.test_owned_nested_artifact_named_content_is_retained",
+        "publication_qualification.test_source_capture.SourceCapture.test_public_output_scan_keeps_artifact_named_subtree",
+        "publication_qualification.test_source_capture.SourceCapture.test_symlinked_owned_source_is_rejected"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_source_capture.py",
+        "v1/shared/bijux-docs/security/producer_authority.py",
+        "v1/shared/bijux-docs/security/report_provenance.py"
       ]
     },
     "test_browser_source_identity.py": {
