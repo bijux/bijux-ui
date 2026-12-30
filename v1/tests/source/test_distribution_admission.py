@@ -49,10 +49,10 @@ def metadata():
             'actions/workflows/mkdocs-unit.yml/runs?head_sha=' + SOURCE + '&event=workflow_dispatch&per_page=100':
                 {'total_count': 0, 'workflow_runs': []},
             'actions/runs/42/attempts/2/jobs?per_page=100': {'total_count': 2, 'jobs': [{'id': 84, 'name': 'mkdocs-unit',
-                 'run_id': 42, 'head_sha': SOURCE, 'status': 'completed', 'conclusion': 'success',
+                 'run_id': 42, 'run_attempt': 2, 'head_sha': SOURCE, 'status': 'completed', 'conclusion': 'success',
                  'steps': [{'name': name, 'status': 'completed', 'conclusion': 'success'}
                            for name in EXECUTED_STEPS]},
-                {'id': 85, 'name': 'consumer-publication-proof', 'run_id': 42, 'head_sha': SOURCE,
+                {'id': 85, 'name': 'consumer-publication-proof', 'run_id': 42, 'run_attempt': 2, 'head_sha': SOURCE,
                  'status': 'completed', 'conclusion': 'skipped', 'steps': []}]},
             'check-runs/84': {'id': 84, 'name': 'mkdocs-unit', 'head_sha': SOURCE,
                               'status': 'completed', 'conclusion': 'success',
@@ -101,7 +101,7 @@ class DistributionAdmissionTests(unittest.TestCase):
         with self.assertRaises(ValueError): admission.current(SOURCE, observe)
 
     def test_unknown_physical_jobs_boolean_attempts_and_inactive_jobs_refuse(self):
-        for change in ['extra', 'boolean-attempt', 'cancelled', 'wrong-run', 'boolean-job']:
+        for change in ['extra', 'boolean-attempt', 'cancelled', 'wrong-run', 'stale-attempt', 'boolean-job']:
             data = metadata()
             run = next(value for key, value in data.items() if key.startswith('actions/workflows/'))['workflow_runs'][0]
             jobs = data['actions/runs/42/attempts/2/jobs?per_page=100']
@@ -109,6 +109,7 @@ class DistributionAdmissionTests(unittest.TestCase):
             elif change == 'boolean-attempt': run['run_attempt'] = True
             elif change == 'cancelled': jobs['jobs'][0]['conclusion'] = 'cancelled'
             elif change == 'wrong-run': jobs['jobs'][0]['run_id'] = 43
+            elif change == 'stale-attempt': jobs['jobs'][0]['run_attempt'] = 1
             else: jobs['jobs'][0]['id'] = True
             with self.subTest(change=change), self.assertRaises(ValueError): admission.current(SOURCE, data.__getitem__)
 

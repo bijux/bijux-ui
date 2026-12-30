@@ -67,6 +67,7 @@ def gate_roles(jobs: dict, run: dict, source: str) -> dict:
             and isinstance(population, list) and len(population) == 2, 'MkDocs physical job population is incomplete')
     require(all(isinstance(item, dict) and type(item.get('id')) is int and item['id'] > 0
                 and item.get('run_id') == run['id'] and item.get('head_sha') == source
+                and item.get('run_attempt') == run['run_attempt']
                 and item.get('status') == 'completed' for item in population), 'MkDocs physical job identity differs')
     require(len({item['id'] for item in population}) == 2
             and {item.get('name') for item in population} == {'mkdocs-unit', 'consumer-publication-proof'},
