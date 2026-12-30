@@ -73,3 +73,10 @@ an unrelated engine outside the current checkout. A nested checkout may need
 a clean container or independent checkout to run this check. Keep the other
 checkout's dependencies intact. The lock and ancestor checks complement the
 separate packed-artifact and runtime-image verification.
+
+## Stylesheet cascade ownership
+
+The cascade tests check the current stylesheet contract and pinned parser. The
+contract still uses the historical `bijux-std` owner identity; passing these
+tests does not establish the UI-owned shell contract. That boundary is tracked
+in [#155](https://github.com/bijux/bijux-ui/issues/155).
