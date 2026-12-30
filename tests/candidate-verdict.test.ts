@@ -69,3 +69,13 @@ test('a targeted verdict rerun retains only the original verified push exclusion
   data['actions/runs/1/attempts/1/jobs?per_page=100'].jobs[1].conclusion = 'success';
   assert.throws(() => execute(data));
 });
+
+test('candidate admission refuses main moving during evidence collection', () => {
+  const data = fixture(); let reads = 0;
+  const read = (path: string) => {
+    if (path === 'git/ref/heads/main' && ++reads === 2) return { object: { type: 'commit', sha: 'b'.repeat(40) } };
+    return data[path];
+  };
+  assert.throws(() => qualifyCandidate(read, () => Buffer.alloc(0), source,
+    () => ({ producer: { job_name: 'mkdocs / navigation fixtures' } }), () => receipt()));
+});
