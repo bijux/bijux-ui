@@ -117,12 +117,12 @@ def current(source: str, observe=read) -> dict:
                 and 0 <= history['total_count'] <= 100 and len(population) == history['total_count'],
                 'MkDocs gate history is incomplete')
         require(all(isinstance(run, dict) and type(run.get('id')) is int and run['id'] > 0
-                    and run.get('head_sha') == source and run.get('head_branch') == 'main'
+                    and run.get('head_sha') == source and isinstance(run.get('head_branch'), str)
                     and run.get('event') == event and run.get('path') == GATE
                     and run.get('repository', {}).get('id') == REPOSITORY_ID
                     and type(run.get('run_attempt')) is int and run['run_attempt'] > 0 for run in population),
                 'MkDocs gate history contains another source or workflow')
-        runs.extend(population)
+        runs.extend(run for run in population if run['head_branch'] == 'main')
     require(bool(runs) and len({run['id'] for run in runs}) == len(runs), 'MkDocs gate history is empty or duplicated')
     latest = None
     for run in sorted(runs, key=lambda item: item['id'], reverse=True):

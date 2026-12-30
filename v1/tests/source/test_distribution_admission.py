@@ -194,6 +194,14 @@ class DistributionAdmissionTests(unittest.TestCase):
         data['actions/runs/43/attempts/2/jobs?per_page=100'] = jobs
         self.assertEqual(admission.current(SOURCE, data.__getitem__)['gate_run'], 42)
 
+    def test_same_source_dispatch_on_another_branch_does_not_replace_main_proof(self):
+        data = metadata()
+        dispatch_key = f'actions/workflows/mkdocs-unit.yml/runs?head_sha={SOURCE}&event=workflow_dispatch&per_page=100'
+        run = copy.deepcopy(data[f'actions/workflows/mkdocs-unit.yml/runs?head_sha={SOURCE}&event=push&per_page=100']['workflow_runs'][0])
+        run.update(id=43, event='workflow_dispatch', head_branch='topic')
+        data[dispatch_key] = {'total_count': 1, 'workflow_runs': [run]}
+        self.assertEqual(admission.current(SOURCE, data.__getitem__)['gate_run'], 42)
+
     def test_candidate_can_read_check_producer_without_write_permissions(self):
         path = Path(__file__).resolve().parents[3] / '.github/workflows/mkdocs-candidate.yml'
         program = 'require "psych"; require "json"; puts JSON.generate(Psych.safe_load(File.read(ARGV[0]), aliases: true))'
