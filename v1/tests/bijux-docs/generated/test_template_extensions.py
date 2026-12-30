@@ -76,7 +76,7 @@ def normalized(html):
 class TemplateExtensionTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        parent = ROOT / 'artifacts/bijux-docs/template-extension-tests'
+        parent = ROOT.parent / 'artifacts/v1/bijux-docs/template-extension-tests'
         parent.mkdir(parents=True, exist_ok=True)
         cls.directory = tempfile.TemporaryDirectory(dir=parent)
         cls.addClassCleanup(cls.directory.cleanup)

@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[3]
 
 class FixtureConfigurationTests(unittest.TestCase):
     def setUp(self):
-        parent = ROOT / "artifacts/qualification/fixture-configuration/controls"
+        parent = ROOT.parent / "artifacts/v1/qualification/fixture-configuration/controls"
         parent.mkdir(parents=True, exist_ok=True)
         scratch = tempfile.TemporaryDirectory(dir=parent)
         self.addCleanup(scratch.cleanup)

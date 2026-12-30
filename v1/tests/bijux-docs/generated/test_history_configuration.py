@@ -19,7 +19,7 @@ class ReaderHistoryConfigurationTests(unittest.TestCase):
         return subprocess.run([sys.executable, str(configuration.PATH), str(repo)], capture_output=True, text=True, timeout=15)
 
     def test_default_features_validate_without_automatic_fragment_tracking(self):
-        parent = ROOT / "artifacts/bijux-docs/history-configuration"
+        parent = ROOT.parent / "artifacts/v1/bijux-docs/history-configuration"
         parent.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(dir=parent) as directory:
             repo, effective, _ = self.fixture(directory)
@@ -28,7 +28,7 @@ class ReaderHistoryConfigurationTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_explicit_authored_tracking_remains_admitted_and_unchanged(self):
-        parent = ROOT / "artifacts/bijux-docs/history-configuration"
+        parent = ROOT.parent / "artifacts/v1/bijux-docs/history-configuration"
         parent.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(dir=parent) as directory:
             repo, effective, root = self.fixture(directory)
@@ -41,7 +41,7 @@ class ReaderHistoryConfigurationTests(unittest.TestCase):
             self.assertEqual(before, path.read_bytes())
 
     def test_authored_reader_policy_replaces_legacy_inherited_tracking(self):
-        parent = ROOT / "artifacts/bijux-docs/history-configuration"
+        parent = ROOT.parent / "artifacts/v1/bijux-docs/history-configuration"
         parent.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(dir=parent) as directory:
             repo, effective, root = self.fixture(directory)
@@ -67,7 +67,7 @@ class ReaderHistoryConfigurationTests(unittest.TestCase):
             self.assertEqual(before, authored.read_bytes())
 
     def test_inherited_tracking_is_not_silently_removed_without_authored_policy(self):
-        parent = ROOT / "artifacts/bijux-docs/history-configuration"
+        parent = ROOT.parent / "artifacts/v1/bijux-docs/history-configuration"
         parent.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(dir=parent) as directory:
             repo, effective, _ = self.fixture(directory)
@@ -83,7 +83,7 @@ class ReaderHistoryConfigurationTests(unittest.TestCase):
             self.assertEqual(before, inherited.read_bytes())
 
     def test_history_policy_retains_instant_navigation_and_toc_follow(self):
-        parent = ROOT / "artifacts/bijux-docs/history-configuration"
+        parent = ROOT.parent / "artifacts/v1/bijux-docs/history-configuration"
         parent.mkdir(parents=True, exist_ok=True)
         for feature in ("navigation.instant", "toc.follow"):
             with self.subTest(feature=feature), tempfile.TemporaryDirectory(dir=parent) as directory:
