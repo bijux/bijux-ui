@@ -1,4 +1,4 @@
-import { spawn, spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { basename } from 'node:path';
 
 interface ProcessObservation { pid: number; parent: number; state: string; elapsed: string; cpuPercent: number; waitChannel: string; command: string }
@@ -24,21 +24,53 @@ export async function runIsolated(program: string, args: string[], cwd: string, 
   let spawnError: string | undefined;
   const child = spawn(program, args, { cwd, env, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
   const samples: ProcessSample[] = [];
+  let observer: ReturnType<typeof spawn> | undefined;
+  let observerTimer: ReturnType<typeof setTimeout> | undefined;
+  let stopped = false;
+  const stopObserver = (): void => {
+    if (observerTimer) { clearTimeout(observerTimer); observerTimer = undefined; }
+    if (!observer) return;
+    if (observer.pid !== undefined) {
+      try { process.kill(-observer.pid, 'SIGKILL'); } catch { observer.kill('SIGKILL'); }
+    }
+    observer.stdout?.destroy();
+    observer.unref();
+  };
   const sample = (): void => {
-    const result = spawnSync('ps', ['-Ao', 'pid=,ppid=,pgid=,stat=,etime=,pcpu=,wchan=,comm='],
-      { encoding: 'utf8', timeout: 2_000, maxBuffer: 4_194_304, env: { ...process.env, LC_ALL: 'C' } });
-    if (result.error || result.status !== 0) {
-      samples.push({ milliseconds: Date.now() - started, processes: [], error: result.error?.message ?? 'process observation unavailable' });
-      return;
-    }
-    const processes: ProcessObservation[] = [];
-    for (const line of result.stdout.split('\n')) {
-      const match = /^\s*(\d+)\s+(\d+)\s+(\d+)\s+(\S+)\s+(\S+)\s+([\d.]+)\s+(\S+)\s+(.+?)\s*$/.exec(line);
-      if (!match || Number(match[3]) !== child.pid) continue;
-      processes.push({ pid: Number(match[1]), parent: Number(match[2]), state: match[4]!, elapsed: match[5]!,
-        cpuPercent: Number(match[6]), waitChannel: match[7]!, command: basename(match[8]!) });
-    }
-    samples.push({ milliseconds: Date.now() - started, processes });
+    if (stopped || observer) return;
+    const current = spawn('ps', ['-Ao', 'pid=,ppid=,pgid=,stat=,etime=,pcpu=,wchan=,comm='],
+      { detached: true, stdio: ['ignore', 'pipe', 'ignore'], env: { ...process.env, LC_ALL: 'C' } });
+    observer = current;
+    const output: Buffer[] = [];
+    let outputBytes = 0;
+    let failure: string | undefined;
+    observerTimer = setTimeout(() => { failure = 'process observation timed out'; stopObserver(); }, 2_000);
+    current.stdout?.on('data', (chunk: Buffer) => {
+      outputBytes += chunk.length;
+      if (outputBytes > 4_194_304) { failure = 'process observation exceeded its output limit'; stopObserver(); }
+      else output.push(chunk);
+    });
+    current.once('error', (error) => { failure = error.message; });
+    current.once('close', (status) => {
+      if (observer === current) {
+        if (observerTimer) clearTimeout(observerTimer);
+        observerTimer = undefined;
+        observer = undefined;
+      }
+      if (stopped) return;
+      if (failure || status !== 0) {
+        samples.push({ milliseconds: Date.now() - started, processes: [], error: failure ?? 'process observation unavailable' });
+        return;
+      }
+      const processes: ProcessObservation[] = [];
+      for (const line of Buffer.concat(output).toString('utf8').split('\n')) {
+        const match = /^\s*(\d+)\s+(\d+)\s+(\d+)\s+(\S+)\s+(\S+)\s+([\d.]+)\s+(\S+)\s+(.+?)\s*$/.exec(line);
+        if (!match || Number(match[3]) !== child.pid) continue;
+        processes.push({ pid: Number(match[1]), parent: Number(match[2]), state: match[4]!, elapsed: match[5]!,
+          cpuPercent: Number(match[6]), waitChannel: match[7]!, command: basename(match[8]!) });
+      }
+      samples.push({ milliseconds: Date.now() - started, processes });
+    });
   };
   const terminate = (): void => {
     if (child.pid === undefined) return;
@@ -60,7 +92,7 @@ export async function runIsolated(program: string, args: string[], cwd: string, 
   const result = await new Promise<{ exit: number | null; signal: NodeJS.Signals | null }>((done) => {
     child.once('error', (error) => { spawnError = error.message; });
     child.once('close', (exit, signal) => done({ exit, signal }));
-  }).finally(() => { clearTimeout(timer); clearInterval(sampler); process.off('SIGINT', interrupt); process.off('SIGTERM', interrupt); });
+  }).finally(() => { stopped = true; clearTimeout(timer); clearInterval(sampler); stopObserver(); process.off('SIGINT', interrupt); process.off('SIGTERM', interrupt); });
   return { status: interrupted ? 'interrupted' : timedOut ? 'timeout' : overflow ? 'output-limit' : result.exit === 0 && !spawnError ? 'passed' : 'failed',
     exit: result.exit, signal: result.signal, milliseconds: Date.now() - started,
     log: Buffer.concat([...chunks, ...(spawnError ? [Buffer.from(`\nProcess error: ${spawnError}\n`)] : [])]), samples };
