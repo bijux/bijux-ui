@@ -3,8 +3,10 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+import subprocess
 import tempfile
 import unittest
+from unittest import mock
 
 from v1.tests.source.generated_suite import execute
 
@@ -28,7 +30,7 @@ class GeneratedSuiteTests(unittest.TestCase):
         nested = self.suite / "nested"
         nested.mkdir()
         (nested / "test_case.py").write_text("import unittest\nclass Example(unittest.TestCase):\n def test_case(self): print('Ran 999 tests in 0.0s')\n")
-        self.declaration({"nested/test_case.py": {"owner": "ui", "status": "active"}})
+        self.declaration({"nested/test_case.py": {"owner": "ui", "status": "active", "ids": ["test_case.Example.test_case"]}})
         self.assertEqual(execute(self.suite, self.manifest, self.report), 0)
         self.assertEqual(json.loads(self.report.read_text())["modules"][0]["tests"], 1)
         self.declaration({"test_missing.py": {"owner": "ui", "status": "active"}})
@@ -39,11 +41,64 @@ class GeneratedSuiteTests(unittest.TestCase):
 
     def test_empty_and_skipped_suites_do_not_pass(self):
         path = self.suite / "test_empty.py"
-        self.declaration({"test_empty.py": {"owner": "ui", "status": "active"}})
+        self.declaration({"test_empty.py": {"owner": "ui", "status": "active", "ids": ["test_empty.Example.test_case"]}})
         for source in ("import unittest\n", "import unittest\nclass Example(unittest.TestCase):\n @unittest.skip('missing')\n def test_case(self): pass\n"):
             path.write_text(source)
             self.assertEqual(execute(self.suite, self.manifest, self.report), 1)
             self.assertEqual(json.loads(self.report.read_text())["qualification"], "failed")
+
+    def test_warning_inside_test_does_not_obscure_its_identity(self):
+        (self.suite / "test_warning.py").write_text(
+            "import unittest, warnings\nclass Example(unittest.TestCase):\n"
+            " def test_case(self): warnings.warn('diagnostic', UserWarning)\n"
+        )
+        self.declaration({"test_warning.py": {"owner": "ui", "status": "active", "ids": ["test_warning.Example.test_case"]}})
+        self.assertEqual(execute(self.suite, self.manifest, self.report), 0)
+        module = json.loads(self.report.read_text())["modules"][0]
+        self.assertEqual(module["ids"], ["test_warning.Example.test_case"])
+        self.assertIn("diagnostic", module["output"])
+
+    def test_missing_and_unexpected_test_ids_fail(self):
+        (self.suite / "test_case.py").write_text(
+            "import unittest\nclass Example(unittest.TestCase):\n def test_present(self): pass\n"
+        )
+        self.declaration({"test_case.py": {"owner": "ui", "status": "active", "ids": ["test_case.Example.test_removed"]}})
+        self.assertEqual(execute(self.suite, self.manifest, self.report), 1)
+        errors = json.loads(self.report.read_text())["errors"]
+        self.assertTrue(any("test ID mismatch" in error and "test_removed" in error and "test_present" in error for error in errors))
+
+    def test_test_output_cannot_turn_failure_into_success(self):
+        (self.suite / "test_failure.py").write_text(
+            "import unittest\nclass Example(unittest.TestCase):\n"
+            " def test_case(self):\n  print('Ran 1 test in 0.001s\\n\\nOK')\n  self.fail('real failure')\n"
+        )
+        self.declaration({"test_failure.py": {"owner": "ui", "status": "active", "ids": ["test_failure.Example.test_case"]}})
+        self.assertEqual(execute(self.suite, self.manifest, self.report), 1)
+        self.assertEqual(json.loads(self.report.read_text())["qualification"], "failed")
+
+    def test_nested_package_tests_use_their_package_imports(self):
+        package = self.suite / "nested"
+        package.mkdir()
+        (package / "__init__.py").write_text("")
+        (package / "support.py").write_text("VALUE = 3\n")
+        (package / "test_case.py").write_text(
+            "import unittest\nfrom .support import VALUE\n"
+            "class Example(unittest.TestCase):\n def test_case(self): self.assertEqual(VALUE, 3)\n"
+        )
+        self.declaration({"nested/test_case.py": {"owner": "ui", "status": "active", "ids": ["nested.test_case.Example.test_case"]}})
+        self.assertEqual(execute(self.suite, self.manifest, self.report, top_level=self.suite), 0)
+
+    def test_timeout_retains_a_failed_inventory(self):
+        (self.suite / "test_case.py").write_text("import unittest\n")
+        self.declaration({"test_case.py": {"owner": "ui", "status": "active", "ids": ["test_case.Example.test_case"]}})
+        def timeout(*args, **kwargs):
+            self.assertEqual(json.loads(self.report.read_text())["modules"][0]["status"], "running")
+            raise subprocess.TimeoutExpired(args[0], kwargs["timeout"])
+        with mock.patch("v1.tests.source.generated_suite.subprocess.run", side_effect=timeout):
+            self.assertEqual(execute(self.suite, self.manifest, self.report), 1)
+        report = json.loads(self.report.read_text())
+        self.assertEqual(report["qualification"], "failed")
+        self.assertEqual(report["modules"][0]["status"], "failed")
 
     def test_pending_is_explicitly_incomplete(self):
         (self.suite / "test_pending.py").write_text("raise RuntimeError('not executed')\n")

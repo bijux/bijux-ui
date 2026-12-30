@@ -1,5 +1,4 @@
 """Qualify real renderer command guards inside the admitted fixture environment."""
-import importlib.util
 import hashlib
 import json
 import os
@@ -9,17 +8,13 @@ import subprocess
 import sys
 import unittest
 
+from v1.tests.source.generated_publication_fixture import RendererFixture
+
 ROOT = Path(__file__).resolve().parents[4]
-sys.path.insert(0, str(ROOT / "tests"))
-spec = importlib.util.spec_from_file_location("bijux_publication_command_fixture", ROOT / "tests/test_docs_site_verification.py")
-fixture = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(fixture)
-
-
 class PublicationRendererCommandTests(unittest.TestCase):
-    setUp = fixture.DocsSiteVerificationTests.setUp
-    git = staticmethod(fixture.DocsSiteVerificationTests.git)
-    make_profile = fixture.DocsSiteVerificationTests.make_profile
+    setUp = RendererFixture.setUp
+    git = staticmethod(RendererFixture.git)
+    make_profile = RendererFixture.make_profile
 
     def test_runtime_admission_rejects_changed_owned_bundle_before_cleanup(self):
         python=Path(sys.executable)
@@ -33,7 +28,7 @@ class PublicationRendererCommandTests(unittest.TestCase):
         before=(self.site/'index.html').read_bytes()
         result=subprocess.run(['make','docs-check'],cwd=self.repo,env=self.env,capture_output=True,text=True)
         self.assertNotEqual(result.returncode,0)
-        self.assertIn('differs from exact admitted source',result.stderr)
+        self.assertIn('Generated docs projection differs',result.stderr)
         self.assertEqual((self.site/'index.html').read_bytes(),before)
 
     def test_actual_renderer_qualifies_supported_profile_or_rejects_unsupported_before_mutation(self):
@@ -55,20 +50,21 @@ class PublicationRendererCommandTests(unittest.TestCase):
         sync=subprocess.run([sys.executable,str(self.shared/'tooling/scripts/sync_mkdocs_hub.py'),
             str(self.repo),str(self.shared)],capture_output=True,text=True)
         self.assertEqual(sync.returncode,0,sync.stderr)
-        # These baseline entries are authored consumer assets, rather than shared mirrors.
+        # Keep UI-projected assets intact; supply an authored fallback only when absent.
         for name in ('navigation-sync.js','external-links.js'):
             asset=self.repo/'docs/assets/javascripts'/name;asset.parent.mkdir(parents=True,exist_ok=True)
-            asset.write_text('/* Public fixture-owned script; intentionally no behavior. */\n')
+            if not asset.exists():
+                asset.write_text('/* Public fixture-owned script; intentionally no behavior. */\n')
         hooks=self.repo/'docs/hooks/internal.py'
         hooks.parent.mkdir(parents=True,exist_ok=True)
         hooks.write_text('Private build implementation; never a public download')
         render_env=self.env.copy()
-        render_env.update(DOCS_PUBLICATION_FRAMEWORK='1',BIJUX_DOCS_SHARED_DIR=str(self.shared),DOCS_CHECK_SITE_URL=self.url)
+        render_env.update(DOCS_PUBLICATION_FRAMEWORK='1',BIJUX_DOCS_SHARED_DIR=str(self.ui/'v1/shared/bijux-docs'),DOCS_CHECK_SITE_URL=self.url)
         render_env.pop('PYTHONDONTWRITEBYTECODE',None)
         before_public={path.relative_to(self.site).as_posix():hashlib.sha256(path.read_bytes()).hexdigest()
                        for path in self.site.rglob('*') if path.is_file()}
         result=subprocess.run(['make','docs-check'],cwd=self.repo,env=render_env,capture_output=True,text=True)
-        report_root=ROOT/'artifacts/website-delivery/renderer-command-qualification'/self._testMethodName
+        report_root=ROOT.parent/'artifacts/v1/website-delivery/renderer-command-qualification'/self._testMethodName
         report_root.mkdir(parents=True,exist_ok=True)
         (report_root/'command.log').write_text(result.stdout+result.stderr)
         for name in ('build-identity.json','csp.json','site-verification.json'):
@@ -118,15 +114,15 @@ class PublicationRendererCommandTests(unittest.TestCase):
 
 
 class UnsupportedPublicationRendererCommandTests(unittest.TestCase):
-    setUp = fixture.DocsSiteVerificationTests.setUp
-    git = staticmethod(fixture.DocsSiteVerificationTests.git)
-    make_profile = fixture.DocsSiteVerificationTests.make_profile
+    setUp = RendererFixture.setUp
+    git = staticmethod(RendererFixture.git)
+    make_profile = RendererFixture.make_profile
 
     def test_unreviewed_profile_rejects_before_public_artifact_mutation(self):
         table = self.shared / "security/renderer-producer-admission.json"
         table.write_text(json.dumps({"schema": 2, "profiles": []}) + "\n")
         PublicationRendererCommandTests.test_actual_renderer_qualifies_supported_profile_or_rejects_unsupported_before_mutation(self)
-        result = json.loads((ROOT / "artifacts/website-delivery/renderer-command-qualification" / self._testMethodName / "profile-availability.json").read_text())
+        result = json.loads((ROOT.parent / "artifacts/v1/website-delivery/renderer-command-qualification" / self._testMethodName / "profile-availability.json").read_text())
         self.assertEqual(result["state"], "unsupported-profile-rejected-before-public-mutation")
         self.assertFalse(result["known_profile_positive_executed"])
         self.assertTrue(result["positive_qualification_pending"])

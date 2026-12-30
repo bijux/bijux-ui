@@ -2,6 +2,11 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#168](https://github.com/bijux/bijux-ui/pull/168) — transferred MkDocs Python qualification
+
+- Restore publication and report fixtures, and reconcile generated and nested source test identities in MkDocs CI.
+- Map the transferred neutral and Rust Make checks to Std and UI tests; local fixtures do not establish publication authority.
+
 ### [#167](https://github.com/bijux/bijux-ui/pull/167) — UI-owned renderer test fixtures
 
 - Restore Material Make, public-origin and renderer receipt suites using UI-owned fixtures and run them in selected MkDocs CI.

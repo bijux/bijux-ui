@@ -1,17 +1,15 @@
 # MkDocs qualification boundaries
 
-The copied renderer includes tests whose fixtures also exercise Std-owned
-Make, publication and verification interfaces. The local Python comparison
-used a pinned Std snapshot for these interfaces; it is not an independent UI
-qualification of those interfaces.
-
-| Imported test module | Mixed boundary |
-| --- | --- |
-| `generated/test_common_renderer_admission.py` | Common and Rust Make entrypoints and renderer admission. |
-| `generated/test_interactive_report_make.py` | Python Make dispatch and the interactive renderer fixture. |
-| `generated/test_interactive_report_renderer.py` | Renderer behavior and the publication command fixture. |
-| `generated/test_standalone_reader_renderer.py` | Passive reader rendering and the publication command fixture. |
-| `generated/commands/test_publication_renderer_commands.py` | Renderer command checks and Std's site-verification fixture. |
+The transferred renderer included tests for both Std-owned Make entrypoints
+and UI-owned renderer behavior. The case-by-case split is recorded in
+`tests/bijux-docs/generated/transferred-ownership.json`. Std owns the neutral
+and Rust Make admission tests in [PR #464](https://github.com/bijux/bijux-std/pull/464);
+UI owns the Material compiler and renderer tests. The Std fixture uses a
+replaceable compiler and launcher, while UI tests exercise the real renderer.
+All nine Std cases passed in the [hosted run](https://github.com/bijux/bijux-std/actions/runs/52783713104)
+at reviewed head `1d15ffb9e2d4d4df89ae39ce97ce20feef8cbd0b`, merged as
+`f3aaa610e341d7534d61bf370c8d43bb2549fb88`.
+These checks do not by themselves establish accepted consumer publication.
 
 The `commands` module supplies fixtures to other modules; the reported
 top-level Python discovery count does not by itself establish separate
@@ -22,14 +20,16 @@ is separately qualified as described below.
 The generated Python modules have an explicit ownership inventory in
 `tests/bijux-docs/generated/ownership.json`. With the generated test lock and
 the documented Node runtime installed, run
-`python -B v1/tests/source/generated_suite.py` from the repository root.
-The command writes a per-module report under `artifacts/v1/generated-tests/`;
-it refuses missing or unclassified modules, empty or skipped suites and test
-failures. Its default exit status is nonzero while any module remains pending.
+`python -B v1/tests/source/generated_suite.py` and
+`python -B v1/tests/source/generated_suite.py --source` from the repository root.
+The commands write per-module reports under `artifacts/v1/generated-tests/` and
+`artifacts/v1/source-tests/`. They reconcile the recorded test IDs, including
+nested publication and artifact-validation cases, and refuse missing or
+unclassified modules, empty or skipped suites, and test failures. Their default
+exit status is nonzero while any module remains pending.
 `--allow-pending` is available for partial local execution and still reports
-qualification as incomplete. It is not a release or CI qualification. The five
-mixed-boundary modules above remain pending until their fixtures and owners are
-resolved; this inventory does not claim their assertions have passed.
+qualification as incomplete. It is not a release or CI qualification. The
+Std-owned cases and their hosted execution are separate from the UI inventory.
 
 `generated/test_material_make_admission.py` now exercises the UI-owned Python
 Make profile with a local source-authority stub. Separate UI source and Make
@@ -40,6 +40,9 @@ MkDocs renderer and explicit source/compiler stubs. It checks origin handling;
 it does not establish source authority or qualify the production renderer.
 The renderer receipt suite reuses UI's local-Git checkpoint fixture. Its
 stubbed fetch checks receipt behavior without proving remote source acceptance.
+The command and embedded-report suites use a local projection fixture and
+UI-owned Make profile. Their source-authority stub does not establish accepted
+remote source provenance.
 
 ## Local browser comparison
 

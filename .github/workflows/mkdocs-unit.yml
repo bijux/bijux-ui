@@ -56,37 +56,44 @@ jobs:
         if: steps.plan.outputs.mkdocs == 'true'
         with:
           python-version: '3.13.18'
-      - id: python-restored-install
-        if: steps.plan.outputs.mkdocs == 'true'
-        run: |
-          python -m pip install --only-binary=:all: --no-deps -r v1/tests/bijux-docs/generated/requirements.lock.txt
-      - id: python-restored
-        if: steps.plan.outputs.mkdocs == 'true'
-        env:
-          PYTHONDONTWRITEBYTECODE: '1'
-        run: |
-          set -eu
-          for module in test_material_make_admission.py test_public_origin_make.py test_publication_renderer_receipts.py; do
-            python -B -m unittest discover -s v1/tests/bijux-docs/generated -p "$module"
-          done
-      - id: python-navigation
-        if: steps.plan.outputs.mkdocs == 'true'
-        run: python -m unittest v1/tests/bijux-docs/generated/test_navigation_projection.py
-        env:
-          PYTHONDONTWRITEBYTECODE: '1'
-      - id: python-source
-        if: steps.plan.outputs.mkdocs == 'true'
-        run: python -m unittest discover -s v1/tests/source
-        env:
-          PYTHONDONTWRITEBYTECODE: '1'
-      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
-        if: steps.plan.outputs.mkdocs == 'true'
-        with:
-          python-version: '3.11.17'
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
         if: steps.plan.outputs.mkdocs == 'true'
         with:
           version: '0.11.17'
+      - id: python-restored-install
+        if: steps.plan.outputs.mkdocs == 'true'
+        run: |
+          python -m venv --without-pip "$GITHUB_WORKSPACE/artifacts/v1/mkdocs-python"
+          uv pip sync --python "$GITHUB_WORKSPACE/artifacts/v1/mkdocs-python/bin/python" --only-binary :all: v1/tests/bijux-docs/generated/requirements.lock.txt
+          echo "$GITHUB_WORKSPACE/artifacts/v1/mkdocs-python/bin" >> "$GITHUB_PATH"
+      - id: python-generated
+        if: steps.plan.outputs.mkdocs == 'true'
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: python -B v1/tests/source/generated_suite.py
+      - name: Retain generated test inventory
+        if: always() && steps.python-generated.outcome != 'skipped' && steps.python-generated.outcome != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mkdocs-generated-test-inventory
+          path: artifacts/v1/generated-tests/inventory.json
+          if-no-files-found: error
+      - id: python-source
+        if: always() && steps.plan.outputs.mkdocs == 'true' && steps.python-restored-install.outcome == 'success'
+        run: python -B v1/tests/source/generated_suite.py --source
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+      - name: Retain source test inventory
+        if: always() && steps.python-source.outcome != 'skipped' && steps.python-source.outcome != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mkdocs-source-test-inventory
+          path: artifacts/v1/source-tests/inventory.json
+          if-no-files-found: error
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        if: steps.plan.outputs.mkdocs == 'true'
+        with:
+          python-version: '3.11.17'
       - id: native-installer
         if: steps.plan.outputs.mkdocs == 'true'
         run: bash v1/tests/source/native_publication_installer.sh

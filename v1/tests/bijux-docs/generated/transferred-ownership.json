@@ -1,0 +1,65 @@
+{
+  "source_module": "test_common_renderer_admission.py",
+  "source_class": "CommonRendererAdmissionTests",
+  "std_pull_request": "https://github.com/bijux/bijux-std/pull/464",
+  "cases": {
+    "test_managed_default_uses_one_interpreter_and_provider_for_all_neutral_and_rust_entrypoints": [
+      "test_documentation_make_boundaries.DocumentationMakeBoundaryTests.test_managed_admission_precedes_render_for_neutral_and_rust",
+      "test_material_make_admission.MaterialMakeAdmissionTests.test_all_profile_entrypoints_admit_with_the_same_interpreter_and_environment"
+    ],
+    "test_missing_compiler_blocks_prepare_and_cleanup_even_under_parallel_make": [
+      "test_documentation_make_boundaries.DocumentationMakeBoundaryTests.test_missing_compiler_prevents_preparation_and_cleanup",
+      "test_material_make_admission.MaterialMakeAdmissionTests.test_missing_compiler_rejects_before_artifact_cleanup_and_renderer"
+    ],
+    "test_installed_version_outside_admission_preserves_prior_output": [
+      "test_documentation_make_boundaries.DocumentationMakeBoundaryTests.test_invalid_or_mutated_renderer_preserves_previous_output",
+      "test_material_make_admission.MaterialMakeAdmissionTests.test_installed_material_outside_admission_cannot_render",
+      "test_material_runtime.MaterialRuntimeTests.test_unsupported_version_rejects_before_output"
+    ],
+    "test_generated_asset_and_template_drift_preserve_prior_output": [
+      "test_documentation_make_boundaries.DocumentationMakeBoundaryTests.test_invalid_or_mutated_renderer_preserves_previous_output",
+      "test_material_make_admission.MaterialMakeAdmissionTests.test_generated_runtime_drift_rejects_before_renderer",
+      "test_material_runtime.MaterialRuntimeTests.test_check_rejects_altered_generated_asset_or_template"
+    ],
+    "test_unknown_profile_and_conflicting_runner_fail_before_prepare": [
+      "test_documentation_make_boundaries.DocumentationMakeBoundaryTests.test_unknown_profile_and_replaced_managed_launcher_fail"
+    ],
+    "test_generic_unconfigured_caller_cannot_implicitly_select_native": [
+      "test_documentation_make_boundaries.DocumentationMakeBoundaryTests.test_unconfigured_caller_cannot_implicitly_select_native"
+    ],
+    "test_explicit_native_cannot_bypass_managed_record_or_symlink": [
+      "test_documentation_make_boundaries.DocumentationMakeBoundaryTests.test_native_cannot_bypass_managed_or_newly_created_projection"
+    ],
+    "test_external_config_managed_site_selects_admission": [
+      "test_documentation_make_boundaries.DocumentationMakeBoundaryTests.test_external_managed_config_selects_material_and_rejects_native"
+    ],
+    "test_external_config_managed_site_rejects_native": [
+      "test_documentation_make_boundaries.DocumentationMakeBoundaryTests.test_external_managed_config_selects_material_and_rejects_native"
+    ],
+    "test_explicit_native_preserves_custom_runner_flags_and_does_not_require_material": [
+      "test_documentation_make_boundaries.DocumentationMakeBoundaryTests.test_native_profile_preserves_custom_flags_without_material"
+    ],
+    "test_source_check_failure_after_admission_preserves_check_output": [
+      "test_documentation_make_boundaries.DocumentationMakeBoundaryTests.test_source_check_failure_preserves_previous_output"
+    ],
+    "test_preparation_cannot_replace_admitted_runtime_before_render": [
+      "test_documentation_make_boundaries.DocumentationMakeBoundaryTests.test_invalid_or_mutated_renderer_preserves_previous_output",
+      "test_material_runtime.MaterialRuntimeTests.test_check_rejects_altered_generated_asset_or_template"
+    ],
+    "test_native_preparation_cannot_introduce_managed_shell_and_bypass_admission": [
+      "test_documentation_make_boundaries.DocumentationMakeBoundaryTests.test_native_cannot_bypass_managed_or_newly_created_projection"
+    ],
+    "test_source_check_cannot_change_admitted_runtime_before_cleanup": [
+      "test_documentation_make_boundaries.DocumentationMakeBoundaryTests.test_invalid_or_mutated_renderer_preserves_previous_output",
+      "test_material_runtime.MaterialRuntimeTests.test_check_rejects_altered_generated_asset_or_template"
+    ],
+    "test_actual_strict_material_build_through_neutral_and_rust_profiles": [
+      "test_documentation_make_boundaries.DocumentationMakeBoundaryTests.test_managed_admission_precedes_render_for_neutral_and_rust",
+      "test_interactive_report_make.InteractiveReportMakeOwnershipTests.test_actual_make_selected_and_reference_artifacts_reconstruct_docs",
+      "test_interactive_report_make.InteractiveReportMakeOwnershipTests.test_actual_make_selected_and_reference_artifacts_reconstruct_docs_check"
+    ]
+  },
+  "std_reviewed_head": "1d15ffb9e2d4d4df89ae39ce97ce20feef8cbd0b",
+  "std_merged_commit": "f3aaa610e341d7534d61bf370c8d43bb2549fb88",
+  "std_hosted_run": "https://github.com/bijux/bijux-std/actions/runs/52783713104"
+}

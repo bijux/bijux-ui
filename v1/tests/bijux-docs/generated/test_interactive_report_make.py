@@ -11,18 +11,27 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[3]
-MAKE_SOURCE = ROOT/'shared/bijux-makes-py/ci/docs.mk'
+MAKE_SOURCE = ROOT/'makes/python/ci/docs.mk'
 spec = importlib.util.spec_from_file_location('bijux_interactive_make_fixture', ROOT/'tests/bijux-docs/generated/test_interactive_report_renderer.py')
 fixture = importlib.util.module_from_spec(spec); spec.loader.exec_module(fixture)
 
 
 class InteractiveReportMakeDispatchTests(unittest.TestCase):
     def setUp(self):
-        parent = ROOT/'artifacts/qualification/interactive-report-dispatch/argument-fixtures'
+        parent = ROOT.parent/'artifacts/v1/qualification/interactive-report-dispatch/argument-fixtures'
         parent.mkdir(parents=True, exist_ok=True)
         self.directory = tempfile.TemporaryDirectory(dir=parent)
         self.addCleanup(self.directory.cleanup)
         self.repo = Path(self.directory.name)
+        self.ui = self.repo/'ui'
+        (self.ui/'v1/makes').mkdir(parents=True)
+        shutil.copytree(ROOT/'makes/python', self.ui/'v1/makes/python')
+        for args in (('init', '-q'), ('config', 'user.name', 'Bijux fixture'),
+                     ('config', 'user.email', 'fixture@bijux.invalid'),
+                     ('remote', 'add', 'origin', 'https://github.com/bijux/bijux-ui.git'),
+                     ('add', 'v1/makes/python'), ('commit', '-qm', 'test(docs): retain make source')):
+            subprocess.run(['git', '-C', str(self.ui), *args], check=True, capture_output=True)
+        self.ui_ref = subprocess.check_output(['git', '-C', str(self.ui), 'rev-parse', 'HEAD'], text=True).strip()
         self.calls = self.repo/'calls.jsonl'
         self.retained = self.repo/'artifacts/docs/site/retained.txt'
         self.retained.parent.mkdir(parents=True)
@@ -46,7 +55,6 @@ DOCS_PYTHON := {self.python}
 DOCS_SOURCE_VERIFIER := {self.source}
 DOCS_PUBLIC_URL_VALIDATOR := {ROOT}/shared/bijux-docs/tooling/quality/validate_production_url.py
 DOCS_MATERIAL_COMPILER := {self.compiler}
-BIJUX_DOCS_SHARED_DIR := {ROOT}/shared/bijux-docs
 DOCS_BUILD_CONFIG_FILE := $(CURDIR)/mkdocs.yml
 DOCS_CHECK_CONFIG_FILE := $(CURDIR)/mkdocs.yml
 DOCS_BUILD_PREPARE_TARGETS := prepare-owned-inputs
@@ -62,8 +70,9 @@ prepare-owned-inputs:
 
     def run_make(self, target, framework='1', owner='', command_owner=False, **environment):
         self.calls.unlink(missing_ok=True)
-        env = {**os.environ, 'DOCS_PUBLICATION_FRAMEWORK':framework,
+        env = {**os.environ, 'BIJUX_UI_ROOT':str(self.ui), 'BIJUX_UI_REF':self.ui_ref, 'DOCS_PUBLICATION_FRAMEWORK':framework,
                'DOCS_INTERACTIVE_REPORT_OWNER':owner, **environment}
+        env.pop('BIJUX_DOCS_SHARED_DIR', None)
         command=['make','--no-print-directory',target]
         if command_owner:
             env['DOCS_INTERACTIVE_REPORT_OWNER']=''
@@ -148,7 +157,7 @@ class InteractiveReportMakeOwnershipTests(unittest.TestCase):
         fixture.InteractiveReportRendererTests.setUp(self)
         fixture.fixture.PublicationRendererCommandTests.make_profile(self,sys.executable)
         with (self.repo/'Makefile').open('a') as output:
-            output.write(f'BIJUX_DOCS_SHARED_DIR := {self.shared}\nDOCS_PUBLICATION_FRAMEWORK := 1\n')
+            output.write(f'BIJUX_DOCS_SHARED_DIR := {self.ui}/v1/shared/bijux-docs\nDOCS_PUBLICATION_FRAMEWORK := 1\n')
         self.env.update(BIJUX_STD_LOCAL_VERIFY='1',DOCS_PYTHON=sys.executable)
 
     def run_make(self, target='docs-check', owner=None, **environment):

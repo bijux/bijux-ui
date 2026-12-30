@@ -55,7 +55,7 @@ class StandaloneRendererTests(unittest.TestCase):
         self.assertEqual(selected['profile_id'], fixture_profile['id'])
         self.assertEqual(selected['environment'], actual_runtime)
         self.assertEqual(selected['usage'], 'verification-only')
-        self.output = ROOT/'artifacts/qualification/standalone-reader-renderer'
+        self.output = ROOT.parent/'artifacts/v1/qualification/standalone-reader-renderer'
         self.output.mkdir(parents=True, exist_ok=True)
         self.repo.joinpath('docs/index.md').write_text('# Sweden evidence\n\nRead the frozen unavailable-data notice and documentation.\n')
         config = {'INHERIT':'mkdocs.shared.yml','site_name':'Sweden reader fixture','site_url':self.url,'docs_dir':'docs',
@@ -69,7 +69,8 @@ class StandaloneRendererTests(unittest.TestCase):
         self.assertEqual(synced.returncode,0,synced.stderr)
         for name in ('navigation-sync.js','external-links.js'):
             path=self.repo/'docs/assets/javascripts'/name;path.parent.mkdir(parents=True,exist_ok=True)
-            path.write_text('/* Actual fixture-owned authored script. */\n')
+            if not path.exists():
+                path.write_text('/* Actual fixture-owned authored script. */\n')
         # Frozen passive notice from tracked Pollenomics source; no science executes.
         raw='<!doctype html>\n<html lang="en">\n<head>\n  <meta charset="utf-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1">\n  <title>Sweden lake evidence richness</title>\n  <style>\n    body {\n      margin: 0;\n      font-family: ui-sans-serif, system-ui, sans-serif;\n      background: #f8fafc;\n      color: #0f172a;\n      display: grid;\n      min-height: 100vh;\n      place-items: center;\n    }\n    main {\n      max-width: 42rem;\n      padding: 2rem;\n      background: white;\n      border: 1px solid #cbd5e1;\n      border-radius: 1rem;\n      box-shadow: 0 20px 45px rgba(15, 23, 42, 0.08);\n    }\n    h1 {\n      margin-top: 0;\n    }\n    p {\n      line-height: 1.6;\n    }\n    .meta {\n      color: #475569;\n      font-size: 0.95rem;\n    }\n  </style>\n</head>\n<body>\n  <main>\n    <h1>Sweden lake evidence richness</h1>\n    <p>No Sweden lake candidates were available for this bundle because the required pollen context files were missing or did not produce any lake-basin candidates.</p>\n    <p class="meta">Version v66 · generated 2026-09-08</p>\n  </main>\n</body>\n</html>\n'
         path=self.repo/'docs/report/notice.html';path.parent.mkdir(parents=True,exist_ok=True);path.write_text(raw)
@@ -125,8 +126,7 @@ class StandaloneRendererTests(unittest.TestCase):
         self.assertEqual(table_path.read_bytes(), self.git(
             self.repo, 'show', 'HEAD:.bijux/shared/bijux-docs/security/renderer-producer-admission.json').stdout.encode())
         profile_source_digest = hashlib.sha256(table_path.read_bytes()).hexdigest()
-        source_tree = subprocess.run(['bash', str(self.repo/'.bijux/shared/bijux-checks/scripts/directory-tree-sha256.sh'),
-                                      str(self.shared)], capture_output=True, text=True, check=True).stdout.strip()
+        source_tree = identity.tree_identity(self.shared)
         (self.output/'observed.json').write_text(json.dumps({'actual_python':sys.version,'publication_approval':False,
             'current_exit':result.returncode,'bundle_sha256':build['bundle_sha256'],
             'dependency_profile':producer['renderer_profile'],'publication_profile_rejected':True,
