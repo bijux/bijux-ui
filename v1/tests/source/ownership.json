@@ -814,6 +814,22 @@
         "v1/tests/bijux-docs/catalogue/storage.py"
       ]
     },
+    "catalogue_qualification/test_group_runner.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "catalogue_qualification.test_group_runner.CatalogueGroupRunnerTests.test_every_group_runs_and_verifies_with_its_own_log",
+        "catalogue_qualification.test_group_runner.CatalogueGroupRunnerTests.test_existing_group_evidence_is_preserved_before_any_group_starts",
+        "catalogue_qualification.test_group_runner.CatalogueGroupRunnerTests.test_group_failure_is_not_hidden_and_other_groups_finish",
+        "catalogue_qualification.test_group_runner.CatalogueGroupRunnerTests.test_group_timeout_stops_its_process_and_records_failure",
+        "catalogue_qualification.test_group_runner.CatalogueGroupRunnerTests.test_linked_log_is_not_overwritten",
+        "catalogue_qualification.test_group_runner.CatalogueGroupRunnerTests.test_timeout_stops_descendants_that_ignore_termination"
+      ],
+      "fixtures": [
+        "v1/tests/source/catalogue_qualification/test_group_runner.py",
+        "v1/tests/bijux-docs/catalogue/run_groups.py"
+      ]
+    },
     "payload_qualification/test_navigation.py": {
       "owner": "ui",
       "status": "active",

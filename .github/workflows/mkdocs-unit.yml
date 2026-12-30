@@ -136,16 +136,15 @@ jobs:
           python -m venv --without-pip "$root/default-python"
           uv pip sync --python "$root/default-python/bin/python" v1/tests/bijux-docs/generated/requirements.lock.txt
           export BIJUX_CATALOGUE_DEFAULT_PYTHON="$root/default-python/bin/python"
-          for group in source renderer typed-entrypoint tracked-entrypoint; do
-            "$root/python/bin/python" -B v1/tests/bijux-docs/catalogue/execution.py run --python "$root/python/bin/python" --group "$group" --output "$root/reports/$group"
-            "$root/python/bin/python" -B v1/tests/bijux-docs/catalogue/execution.py verify --group "$group" --output "$root/reports/$group"
-          done
+          "$root/python/bin/python" -B v1/tests/bijux-docs/catalogue/run_groups.py --python "$root/python/bin/python" --output "$root"
       - name: Retain catalogue evidence
         if: always() && steps.catalogue-source.outcome != 'skipped' && steps.catalogue-source.outcome != ''
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: mkdocs-catalogue-evidence
-          path: artifacts/catalogue-ci/reports/
+          path: |
+            artifacts/catalogue-ci/reports/
+            artifacts/catalogue-ci/logs/
           if-no-files-found: error
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         if: steps.plan.outputs.mkdocs == 'true'

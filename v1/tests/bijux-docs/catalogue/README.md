@@ -26,8 +26,8 @@ they never create an actual accepted standard or publication profile. Renderer
 entrypoint and actual consumer reconstruction receipts remain separate evidence.
 
 
-The MkDocs unit workflow executes all 71 catalogue controls in four bounded
-groups: 46 source, checkpoint and input-identity controls, 23 native/renderer
+The MkDocs unit workflow executes all 71 catalogue controls concurrently in four
+independent groups, each limited to ten minutes for execution and verification: 46 source, checkpoint and input-identity controls, 23 native/renderer
 controls, and two renderer-entrypoint cases. It uses an independent hash-locked
 CPython 3.14.4 verification environment and a separate environment for the
 32-package default renderer. Retained historical recipes stay independent.
