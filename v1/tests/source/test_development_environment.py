@@ -51,6 +51,15 @@ class DevelopmentEnvironmentTests(unittest.TestCase):
             with self.assertRaisesRegex(environment.PrerequisiteError, "Ruby Psych"):
                 environment.check("full", self.root)
 
+    def test_full_reports_missing_make_before_running_checks(self):
+        def locate(name):
+            return None if name == "make" else "/tools/" + name
+
+        with mock.patch.object(environment.sys, "version_info", (3, 13, 18)), \
+             mock.patch.object(environment.shutil, "which", side_effect=locate):
+            with self.assertRaisesRegex(environment.PrerequisiteError, "make is required; install GNU Make"):
+                environment.check("full", self.root)
+
 
 if __name__ == "__main__":
     unittest.main()

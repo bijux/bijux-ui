@@ -19,7 +19,7 @@ identify tests that still exercise Std-owned interfaces.
 ## Contributor checks
 
 From the repository root, select Python 3.13.18, Node 24.21.0 and uv 0.11.17.
-Git and npm are required. The full developer gate also requires Ruby with Psych.
+Git and npm are required. The full developer gate also requires GNU Make and Ruby with Psych.
 On Linux, browser system packages can be installed with the optional
 `--with-deps` flag; that operation may require system privileges.
 

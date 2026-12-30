@@ -118,6 +118,7 @@
       "status": "active",
       "ids": [
         "test_development_environment.DevelopmentEnvironmentTests.test_full_reports_a_missing_psych_library",
+        "test_development_environment.DevelopmentEnvironmentTests.test_full_reports_missing_make_before_running_checks",
         "test_development_environment.DevelopmentEnvironmentTests.test_missing_lock_is_reported_without_touching_the_checkout",
         "test_development_environment.DevelopmentEnvironmentTests.test_missing_tool_names_the_installation_remedy",
         "test_development_environment.DevelopmentEnvironmentTests.test_version_check_rejects_a_different_or_broken_tool"
