@@ -15,11 +15,14 @@ export function selectedRun(history: any, head: string, branch: string, event: s
     && Array.isArray(runs) && runs.length === history.total_count, 'workflow run history is incomplete');
   if (!runs.length) throw new Pending('matching workflow has not started');
   requireEvidence(runs.every((run: any) => Number.isSafeInteger(run.id) && run.id > 0 && run.head_sha === head
-    && run.head_branch === branch && run.event === event && run.path === path && run.repository?.id === 1494041149
-    && run.head_repository?.id === headRepository && Number.isSafeInteger(run.run_attempt) && run.run_attempt > 0),
+    && typeof run.head_branch === 'string' && run.event === event && run.path === path && run.repository?.id === 1494041149
+    && Number.isSafeInteger(run.head_repository?.id) && run.head_repository.id > 0
+    && Number.isSafeInteger(run.run_attempt) && run.run_attempt > 0),
   'workflow history contains foreign or invalid execution');
   requireEvidence(new Set(runs.map((run: any) => run.id)).size === runs.length, 'workflow run history contains duplicates');
-  const latest = runs.reduce((a: any, b: any) => a.id > b.id ? a : b);
+  const matches = runs.filter((run: any) => run.head_branch === branch && run.head_repository.id === headRepository);
+  if (!matches.length) throw new Pending('matching workflow has not started');
+  const latest = matches.reduce((a: any, b: any) => a.id > b.id ? a : b);
   if (latest.status !== 'completed') throw new Pending('matching workflow has not finished');
   requireEvidence(latest.conclusion === 'success', 'latest matching workflow did not pass');
   return latest;

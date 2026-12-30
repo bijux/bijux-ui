@@ -32,6 +32,13 @@ test('selects only the latest completed matching workflow', () => {
   history.workflow_runs[0].status = 'in_progress'; assert.throws(() => choose(history), Pending);
 });
 
+test('an identical commit on another branch cannot replace or block this branch', () => {
+  const expected = run(); const other = { ...run(), id: 43, head_branch: 'other' };
+  const choose = (input: any) => selectedRun(input, head, 'feature', 'pull_request', '.github/workflows/mkdocs-browser.yml', 1494041149);
+  assert.equal(choose({ total_count: 2, workflow_runs: [expected, other] }).id, 42);
+  assert.throws(() => choose({ total_count: 1, workflow_runs: [other] }), Pending);
+});
+
 test('browser evidence binds the source, execution, controls and recovery attempt', () => {
   browserReceipt(receipt(), run(), head, checkout);
   for (const field of ['renderer_controls', 'persisted_native_reader', 'frontend_faults', 'publication_commands']) {
