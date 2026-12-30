@@ -70,6 +70,26 @@
         "v1/tests/source/artifact_validation/support.py"
       ]
     },
+    "browser_qualification/test_partitions.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "browser_qualification.test_partitions.BrowserPartitionRegressionTests.test_complete_terminal_reports_pass_and_missing_or_duplicate_reports_refuse",
+        "browser_qualification.test_partitions.BrowserPartitionRegressionTests.test_contrast_assignments_preserve_every_engine_and_viewport",
+        "browser_qualification.test_partitions.BrowserPartitionRegressionTests.test_cross_viewport_receipt_swaps_refuse_even_when_counts_match",
+        "browser_qualification.test_partitions.BrowserPartitionRegressionTests.test_every_canonical_project_has_exactly_one_owner",
+        "browser_qualification.test_partitions.BrowserPartitionRegressionTests.test_execution_selector_refuses_unowned_group_suite_or_engine",
+        "browser_qualification.test_partitions.BrowserPartitionRegressionTests.test_missing_extra_duplicate_and_miscounted_inventory_refuses",
+        "browser_qualification.test_partitions.BrowserPartitionRegressionTests.test_missing_or_overlapping_viewport_ownership_refuses",
+        "browser_qualification.test_partitions.BrowserPartitionRegressionTests.test_nonterminal_failed_and_diagnostic_receipts_refuse",
+        "browser_qualification.test_partitions.BrowserPartitionRegressionTests.test_unknown_profiles_and_empty_partitions_refuse"
+      ],
+      "fixtures": [
+        "v1/tests/source/browser_qualification/test_partitions.py",
+        "v1/tests/bijux-docs/execution/browser_partitions.py",
+        "v1/tests/bijux-docs/execution/browser_partitions.json"
+      ]
+    },
     "test_browser_source_identity.py": {
       "owner": "ui",
       "status": "active",
