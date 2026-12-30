@@ -375,6 +375,59 @@
         "v1/shared/bijux-docs/security/renderer_profiles.py"
       ]
     },
+    "publication_qualification/test_renderer_runtime_observation.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_renderer_runtime_observation.RuntimeObservationTests.test_cache_bytes_are_observed_separately_without_source_matching_claim",
+        "publication_qualification.test_renderer_runtime_observation.RuntimeObservationTests.test_changed_default_hook_pointer_is_not_reported_as_native_default",
+        "publication_qualification.test_renderer_runtime_observation.RuntimeObservationTests.test_directory_symlink_is_visible_as_unresolved_closure",
+        "publication_qualification.test_renderer_runtime_observation.RuntimeObservationTests.test_external_stdlib_startup_target_is_observed_without_execution",
+        "publication_qualification.test_renderer_runtime_observation.RuntimeObservationTests.test_external_target_content_change_changes_startup_identity",
+        "publication_qualification.test_renderer_runtime_observation.RuntimeObservationTests.test_file_and_inventory_bounds_fail_with_actionable_evidence",
+        "publication_qualification.test_renderer_runtime_observation.RuntimeObservationTests.test_interpreter_change_is_attributable",
+        "publication_qualification.test_renderer_runtime_observation.RuntimeObservationTests.test_interpreter_stdlib_physical_sources_and_import_origins_are_observed",
+        "publication_qualification.test_renderer_runtime_observation.RuntimeObservationTests.test_loaded_external_startup_and_exception_callback_origins_are_retained",
+        "publication_qualification.test_renderer_runtime_observation.RuntimeObservationTests.test_missing_locked_code_is_retained_as_an_explicit_review_gap",
+        "publication_qualification.test_renderer_runtime_observation.RuntimeObservationTests.test_missing_nonregular_and_oversize_targets_are_rejected",
+        "publication_qualification.test_renderer_runtime_observation.RuntimeObservationTests.test_missing_or_symlink_root_is_rejected",
+        "publication_qualification.test_renderer_runtime_observation.RuntimeObservationTests.test_native_and_stdlib_modifications_change_runtime_fingerprints",
+        "publication_qualification.test_renderer_runtime_observation.RuntimeObservationTests.test_regular_and_broken_file_links_remain_explicit",
+        "publication_qualification.test_renderer_runtime_observation.RuntimeObservationTests.test_source_fixture_inside_cache_directory_is_not_silently_dropped",
+        "publication_qualification.test_renderer_runtime_observation.RuntimeObservationTests.test_startup_pth_and_customization_are_retained_without_execution",
+        "publication_qualification.test_renderer_runtime_observation.RuntimeObservationTests.test_stdlib_does_not_duplicate_site_packages",
+        "publication_qualification.test_renderer_runtime_observation.RuntimeObservationTests.test_target_change_after_open_is_rejected",
+        "publication_qualification.test_renderer_runtime_observation.RuntimeObservationTests.test_target_swap_during_open_is_rejected",
+        "publication_qualification.test_renderer_runtime_observation.RuntimeObservationTests.test_unlisted_importable_code_is_retained_as_an_explicit_review_gap",
+        "publication_qualification.test_renderer_runtime_observation.RuntimeObservationTests.test_volatile_install_metadata_is_not_executable_source_identity"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_renderer_runtime_observation.py",
+        "v1/shared/bijux-docs/tooling/security/runtime_fingerprints.py"
+      ]
+    },
+    "publication_qualification/test_renderer_source_observation.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_renderer_source_observation.RendererObservationTests.test_changed_code_and_native_payload_change_the_observed_profile",
+        "publication_qualification.test_renderer_source_observation.RendererObservationTests.test_duplicate_and_unknown_escape_paths_fail",
+        "publication_qualification.test_renderer_source_observation.RendererObservationTests.test_genuine_observation_never_admits_profile_or_uses_receipt_authority",
+        "publication_qualification.test_renderer_source_observation.RendererObservationTests.test_lock_rejects_ranges_urls_duplicates_and_empty_inventory",
+        "publication_qualification.test_renderer_source_observation.RendererObservationTests.test_locked_version_and_package_identity_are_required",
+        "publication_qualification.test_renderer_source_observation.RendererObservationTests.test_missing_distribution_inventory_and_package_fail",
+        "publication_qualification.test_renderer_source_observation.RendererObservationTests.test_missing_record_and_symlink_inputs_fail",
+        "publication_qualification.test_renderer_source_observation.RendererObservationTests.test_output_confinement_and_existing_observation_preservation",
+        "publication_qualification.test_renderer_source_observation.RendererObservationTests.test_runtime_race_is_rejected_before_report_creation",
+        "publication_qualification.test_renderer_source_observation.RendererObservationTests.test_source_and_dependency_races_fail_before_report_creation",
+        "publication_qualification.test_renderer_source_observation.RendererObservationTests.test_source_and_native_code_are_observed_but_install_records_are_excluded",
+        "publication_qualification.test_renderer_source_observation.RendererObservationTests.test_source_checkpoint_rejects_dirty_or_changed_committed_input"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_renderer_source_observation.py",
+        "v1/shared/bijux-docs/tooling/security/renderer_fingerprints.py"
+      ]
+    },
     "publication_qualification/test_revision_history.py": {
       "owner": "ui",
       "status": "active",
