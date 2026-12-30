@@ -192,6 +192,29 @@
         "v1/tests/source/artifact_validation/support.py"
       ]
     },
+    "browser_qualification/test_execution.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "browser_qualification.test_execution.FixtureTransferTests.test_archive_corruption_fails_before_extraction",
+        "browser_qualification.test_execution.FixtureTransferTests.test_exact_fixture_bytes_are_portable",
+        "browser_qualification.test_execution.FixtureTransferTests.test_failed_job_cannot_leave_passing_final_evidence",
+        "browser_qualification.test_execution.FixtureTransferTests.test_missing_shard_retains_failed_aggregate",
+        "browser_qualification.test_execution.FixtureTransferTests.test_path_escape_and_links_are_rejected",
+        "browser_qualification.test_execution.FixtureTransferTests.test_producer_observation_and_workflow_are_bound",
+        "browser_qualification.test_execution.RecoveryProducerOrderTests.test_admission_failure_prevents_inventory_reads_unpack_install_and_native_execution",
+        "browser_qualification.test_execution.RecoveryProducerOrderTests.test_cold_recovery_materializes_verified_producer_before_actual_partition_reads",
+        "browser_qualification.test_execution.RecoveryProducerOrderTests.test_external_selection_refuses_before_collection_and_native_execution",
+        "browser_qualification.test_execution.RecoveryProducerOrderTests.test_first_attempt_verifies_downloaded_producer_without_api_collection",
+        "browser_qualification.test_execution.RecoveryProducerOrderTests.test_invalid_assignment_refuses_before_collection_or_cold_inventory_reads",
+        "browser_qualification.test_execution.RecoveryProducerOrderTests.test_producer_verification_failure_prevents_partition_and_native_execution",
+        "browser_qualification.test_execution.RecoveryProducerOrderTests.test_verified_materialization_still_requires_actual_partition_coverage"
+      ],
+      "fixtures": [
+        "v1/tests/source/browser_qualification/test_execution.py",
+        "v1/tests/bijux-docs/execution/browser_gate.py"
+      ]
+    },
     "browser_qualification/test_fixture_archive.py": {
       "owner": "ui",
       "status": "active",
