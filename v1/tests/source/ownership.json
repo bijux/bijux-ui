@@ -1,6 +1,28 @@
 {
   "schema": 1,
   "modules": {
+    "artifact_validation/test_diagram_dependencies.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "artifact_validation.test_diagram_dependencies.DiagramDependencyTests.test_build_output_symlink_cannot_overwrite_existing_data",
+        "artifact_validation.test_diagram_dependencies.DiagramDependencyTests.test_changed_install_lock_rejected_before_bundle_execution",
+        "artifact_validation.test_diagram_dependencies.DiagramDependencyTests.test_changed_install_manifest_rejected_before_bundle_execution",
+        "artifact_validation.test_diagram_dependencies.DiagramDependencyTests.test_governed_provenance_binds_builder_lock_and_legal_text",
+        "artifact_validation.test_diagram_dependencies.DiagramDependencyTests.test_install_manifest_symlink_rejected_before_npm",
+        "artifact_validation.test_diagram_dependencies.DiagramDependencyTests.test_install_outside_artifacts_rejected_before_npm",
+        "artifact_validation.test_diagram_dependencies.DiagramDependencyTests.test_installed_unpatched_dependency_version_rejected",
+        "artifact_validation.test_diagram_dependencies.DiagramDependencyTests.test_output_outside_artifacts_rejected",
+        "artifact_validation.test_diagram_dependencies.DiagramDependencyTests.test_repeated_real_build_produces_identical_artifact_and_provenance"
+      ],
+      "fixtures": [
+        "v1/tests/source/artifact_validation/test_diagram_dependencies.py",
+        "v1/shared/bijux-docs/tooling/diagrams/build.mjs",
+        "v1/shared/bijux-docs/tooling/diagrams/install.mjs",
+        "v1/shared/bijux-docs/tooling/diagrams/package-lock.json",
+        "v1/shared/bijux-docs/tooling/diagrams/provenance.json"
+      ]
+    },
     "artifact_validation/test_monitor.py": {
       "owner": "ui",
       "status": "active",

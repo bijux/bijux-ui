@@ -9,7 +9,7 @@ import { pathToFileURL } from 'node:url';
 export const workloads = {
   node: ['install', 'build', 'source', 'unit', 'packages', 'browser-install', 'browser', 'oci', 'audit'],
   integration: ['install', 'build', 'source', 'unit', 'packages'],
-  mkdocs: ['audit-reader', 'audit-diagrams', 'install', 'reader', 'python-restored-install', 'python-generated', 'python-source', 'developer-clean-checkout', 'catalogue-source', 'native-installer', 'image'],
+  mkdocs: ['audit-reader', 'audit-diagrams', 'install', 'reader', 'python-restored-install', 'python-generated', 'diagram-dependencies', 'python-source', 'developer-clean-checkout', 'catalogue-source', 'native-installer', 'image'],
 };
 
 export function ownership(paths: string[], full = false): { node: boolean; mkdocs: boolean; reason: string } {

@@ -18,6 +18,7 @@ EXECUTED_STEPS = [
     'Run python -m venv --without-pip "$GITHUB_WORKSPACE/artifacts/v1/mkdocs-python"',
     'Run python -B v1/tests/source/generated_suite.py',
     'Retain generated test inventory',
+    'Install pinned diagram build dependencies',
     'Run python -B v1/tests/source/generated_suite.py --source',
     'Retain source test inventory',
     'Run bash v1/tests/source/development_clean_checkout.sh',
