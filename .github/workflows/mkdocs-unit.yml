@@ -56,10 +56,16 @@ jobs:
         if: steps.plan.outputs.mkdocs == 'true'
         with:
           python-version: '3.13.18'
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+        if: steps.plan.outputs.mkdocs == 'true'
+        with:
+          version: '0.11.17'
       - id: python-restored-install
         if: steps.plan.outputs.mkdocs == 'true'
         run: |
-          python -m pip install --only-binary=:all: --no-deps -r v1/tests/bijux-docs/generated/requirements.lock.txt
+          python -m venv --without-pip "$GITHUB_WORKSPACE/artifacts/v1/mkdocs-python"
+          uv pip sync --python "$GITHUB_WORKSPACE/artifacts/v1/mkdocs-python/bin/python" --only-binary :all: v1/tests/bijux-docs/generated/requirements.lock.txt
+          echo "$GITHUB_WORKSPACE/artifacts/v1/mkdocs-python/bin" >> "$GITHUB_PATH"
       - id: python-generated
         if: steps.plan.outputs.mkdocs == 'true'
         env:
@@ -88,10 +94,6 @@ jobs:
         if: steps.plan.outputs.mkdocs == 'true'
         with:
           python-version: '3.11.17'
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
-        if: steps.plan.outputs.mkdocs == 'true'
-        with:
-          version: '0.11.17'
       - id: native-installer
         if: steps.plan.outputs.mkdocs == 'true'
         run: bash v1/tests/source/native_publication_installer.sh
