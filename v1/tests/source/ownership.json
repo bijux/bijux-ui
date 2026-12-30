@@ -1293,6 +1293,31 @@
         "v1/tests/source/publication_qualification/test_qualified_manifest.py"
       ]
     },
+    "publication_qualification/test_reader_renderer.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_reader_renderer.ReaderRendererTests.test_actual_configuration_and_origin_are_mandatory",
+        "publication_qualification.test_reader_renderer.ReaderRendererTests.test_actual_source_owned_composition_provides_finite_static_scope",
+        "publication_qualification.test_reader_renderer.ReaderRendererTests.test_catalogue_recipe_cannot_substitute_virtual_config_for_passive_owner",
+        "publication_qualification.test_reader_renderer.ReaderRendererTests.test_interactive_owner_cannot_select_passive_renderer",
+        "publication_qualification.test_reader_renderer.ReaderRendererTests.test_local_scope_cannot_promote_completed_render_to_publication",
+        "publication_qualification.test_reader_renderer.ReaderRendererTests.test_mutated_committed_owner_invalidates_retained_scope",
+        "publication_qualification.test_reader_renderer.ReaderRendererTests.test_mutated_typed_capability_cannot_replace_rederived_source",
+        "publication_qualification.test_reader_renderer.ReaderRendererTests.test_post_verification_changes_cannot_reuse_typed_scope",
+        "publication_qualification.test_reader_renderer.ReaderRendererTests.test_publication_profile_refusal_precedes_reader_and_reference_render",
+        "publication_qualification.test_reader_renderer.ReaderRendererTests.test_publication_scope_needs_actual_independent_source_verifier",
+        "publication_qualification.test_reader_renderer.ReaderRendererTests.test_receipt_cannot_change_owner_or_committed_source",
+        "publication_qualification.test_reader_renderer.ReaderRendererTests.test_retained_index_sitemap_and_report_mutations_are_not_exemptions",
+        "publication_qualification.test_reader_renderer.ReaderRendererTests.test_serialized_owner_object_cannot_construct_typed_scope",
+        "publication_qualification.test_reader_renderer.ReaderRendererTests.test_untracked_owner_never_selects_renderer_scope"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_reader_renderer.py",
+        "v1/tests/source/publication_qualification/test_reader_publication.py",
+        "v1/shared/bijux-docs/security/producer_authority.py"
+      ]
+    },
     "publication_qualification/test_redirect_targets.py": {
       "owner": "ui",
       "status": "active",
