@@ -407,6 +407,48 @@
         "v1/tests/bijux-docs/reporting/aggregate.py"
       ]
     },
+    "browser_qualification/test_renderer_controls.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "browser_qualification.test_renderer_controls.PublicReceiptRendererOwnership.test_missing_or_relocated_public_receipt_controls_are_refused",
+        "browser_qualification.test_renderer_controls.PublicReceiptRendererOwnership.test_public_receipt_controls_keep_real_runtime_inventory_and_renderer_ownership",
+        "browser_qualification.test_renderer_controls.RendererControlReceiptTests.test_every_interactive_group_cannot_be_missing_or_exchange_same_count_cases",
+        "browser_qualification.test_renderer_controls.RendererControlReceiptTests.test_group_cannot_duplicate_or_move_passive_case_into_baseline",
+        "browser_qualification.test_renderer_controls.RendererControlReceiptTests.test_group_cannot_relabel_source_workflow_runtime_or_approval",
+        "browser_qualification.test_renderer_controls.RendererControlReceiptTests.test_group_inventory_rejects_unknown_group_or_missing_passive_source",
+        "browser_qualification.test_renderer_controls.RendererControlReceiptTests.test_group_physical_artifact_changes_remain_fail_closed",
+        "browser_qualification.test_renderer_controls.RendererControlReceiptTests.test_group_union_rejects_missing_extra_or_renamed_group",
+        "browser_qualification.test_renderer_controls.RendererControlReceiptTests.test_grouped_native_results_cover_all_python_and_node_controls",
+        "browser_qualification.test_renderer_controls.RendererControlReceiptTests.test_interactive_source_partitions_are_disjoint_and_required",
+        "browser_qualification.test_renderer_controls.RendererControlReceiptTests.test_make_source_unknown_or_relocated_ownership_is_refused",
+        "browser_qualification.test_renderer_controls.RendererControlReceiptTests.test_malformed_and_cross_identity_python_runtime_snapshots_fail",
+        "browser_qualification.test_renderer_controls.RendererControlReceiptTests.test_missing_duplicate_and_unowned_native_results_fail",
+        "browser_qualification.test_renderer_controls.RendererControlReceiptTests.test_missing_duplicate_unexpected_and_skipped_python_case_fail",
+        "browser_qualification.test_renderer_controls.RendererControlReceiptTests.test_missing_extra_and_corrupt_transported_artifacts_fail",
+        "browser_qualification.test_renderer_controls.RendererControlReceiptTests.test_native_skip_cancel_and_failure_summary_fail",
+        "browser_qualification.test_renderer_controls.RendererControlReceiptTests.test_node_dependency_link_escape_is_rejected",
+        "browser_qualification.test_renderer_controls.RendererControlReceiptTests.test_node_physical_manifests_and_links_remain_source_owned",
+        "browser_qualification.test_renderer_controls.RendererControlReceiptTests.test_nonzero_child_or_node_exit_is_not_success",
+        "browser_qualification.test_renderer_controls.RendererControlReceiptTests.test_partition_owner_rejects_full_local_receipt_instead_of_groups",
+        "browser_qualification.test_renderer_controls.RendererControlReceiptTests.test_partition_owner_rejects_group_symlink_and_non_directory",
+        "browser_qualification.test_renderer_controls.RendererControlReceiptTests.test_passive_group_cannot_supply_unowned_or_duplicate_node_results",
+        "browser_qualification.test_renderer_controls.RendererControlReceiptTests.test_physical_python_packages_must_match_source_lock_without_duplicate_ownership",
+        "browser_qualification.test_renderer_controls.RendererControlReceiptTests.test_python_only_groups_cannot_substitute_native_node_artifacts",
+        "browser_qualification.test_renderer_controls.RendererControlReceiptTests.test_real_native_events_and_complete_controlled_accounting_pass",
+        "browser_qualification.test_renderer_controls.RendererControlReceiptTests.test_runtime_mutation_or_missing_physical_identity_fails",
+        "browser_qualification.test_renderer_controls.RendererControlReceiptTests.test_selected_node_environment_replaces_inherited_foreign_module_path",
+        "browser_qualification.test_renderer_controls.RendererControlReceiptTests.test_unknown_publication_approval_is_not_unit_qualification",
+        "browser_qualification.test_renderer_controls.RendererControlReceiptTests.test_workflow_renderer_matrix_matches_source_owned_groups",
+        "browser_qualification.test_renderer_controls.RendererControlReceiptTests.test_wrong_source_and_workflow_cannot_relabel_execution",
+        "browser_qualification.test_renderer_controls.ScientificDownloadRendererOwnership.test_current_compiled_and_source_revision_controls_belong_to_required_renderer",
+        "browser_qualification.test_renderer_controls.ScientificDownloadRendererOwnership.test_missing_or_relocated_current_download_owners_refuse"
+      ],
+      "fixtures": [
+        "v1/tests/source/browser_qualification/test_renderer_controls.py",
+        "v1/tests/bijux-docs/execution/renderer_controls.py"
+      ]
+    },
     "browser_qualification/test_workflow_artifacts.py": {
       "owner": "ui",
       "status": "active",
