@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import importlib.util
+from datetime import datetime, timedelta, timezone
 import hashlib
 import json
 import os
@@ -145,6 +146,13 @@ class BrowserSourceIdentityTests(unittest.TestCase):
         self.assertEqual((historical['fault-public']['destination'], historical['fault-public']['subtree']),
                          ('frontend-faults/public', None))
         self.assertEqual(set(roles), set(historical))
+        artifacts = self.module('workflow_artifacts')
+        start = datetime(2026, 1, 1, tzinfo=timezone.utc)
+        artifacts.verify_owner_duration(start, start, start + timedelta(seconds=400), collection.ROLES.WORKFLOW)
+        with self.assertRaises(ValueError):
+            artifacts.verify_owner_duration(start, start, start + timedelta(seconds=600), collection.ROLES.WORKFLOW)
+        with self.assertRaises(ValueError):
+            artifacts.verify_owner_duration(start, start, start + timedelta(seconds=180), '.github/workflows/std.yml')
 
     def test_browser_runtime_uses_owned_artifacts_without_source_links(self):
         gate = self.module('browser_gate')
