@@ -6,6 +6,9 @@ and UI-owned renderer behavior. The case-by-case split is recorded in
 and Rust Make admission tests in [PR #464](https://github.com/bijux/bijux-std/pull/464);
 UI owns the Material compiler and renderer tests. The Std fixture uses a
 replaceable compiler and launcher, while UI tests exercise the real renderer.
+All nine Std cases passed in the [hosted run](https://github.com/bijux/bijux-std/actions/runs/52783713104)
+at reviewed head `1d15ffb9e2d4d4df89ae39ce97ce20feef8cbd0b`, merged as
+`f3aaa610e341d7534d61bf370c8d43bb2549fb88`.
 These checks do not by themselves establish accepted consumer publication.
 
 The `commands` module supplies fixtures to other modules; the reported

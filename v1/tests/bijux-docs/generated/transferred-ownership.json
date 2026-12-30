@@ -58,5 +58,8 @@
       "test_interactive_report_make.InteractiveReportMakeOwnershipTests.test_actual_make_selected_and_reference_artifacts_reconstruct_docs",
       "test_interactive_report_make.InteractiveReportMakeOwnershipTests.test_actual_make_selected_and_reference_artifacts_reconstruct_docs_check"
     ]
-  }
+  },
+  "std_reviewed_head": "1d15ffb9e2d4d4df89ae39ce97ce20feef8cbd0b",
+  "std_merged_commit": "f3aaa610e341d7534d61bf370c8d43bb2549fb88",
+  "std_hosted_run": "https://github.com/bijux/bijux-std/actions/runs/52783713104"
 }

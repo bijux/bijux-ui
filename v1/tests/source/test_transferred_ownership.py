@@ -12,6 +12,9 @@ class TransferredOwnershipTests(unittest.TestCase):
         manifest = json.loads((ROOT / "ownership.json").read_text())
         self.assertEqual(record["source_module"], "test_common_renderer_admission.py")
         self.assertEqual(record["std_pull_request"], "https://github.com/bijux/bijux-std/pull/464")
+        self.assertEqual(record["std_reviewed_head"], "1d15ffb9e2d4d4df89ae39ce97ce20feef8cbd0b")
+        self.assertEqual(record["std_merged_commit"], "f3aaa610e341d7534d61bf370c8d43bb2549fb88")
+        self.assertEqual(record["std_hosted_run"], "https://github.com/bijux/bijux-std/actions/runs/52783713104")
         self.assertEqual(len(record["cases"]), 15)
         ui_ids = {case for row in manifest["modules"].values() for case in row.get("ids", [])}
         for name, owners in record["cases"].items():
