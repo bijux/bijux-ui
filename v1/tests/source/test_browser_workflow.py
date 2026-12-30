@@ -82,6 +82,11 @@ class BrowserWorkflowTests(unittest.TestCase):
             trust = [step for step in jobs[owner]['steps'] if step.get('name') == 'Trust this checkout inside the isolated container']
             self.assertEqual([step['run'] for step in trust], ['git config --global --add safe.directory "$GITHUB_WORKSPACE"'])
         self.assertEqual(jobs['fixtures']['outputs']['attempt'], '${{ steps.identity.outputs.attempt }}')
+        upload = next(step for step in jobs['fixtures']['steps']
+                      if step.get('name') == 'Retain source-bound fixtures and canonical case inventory')
+        paths = upload['with']['path'].splitlines()
+        self.assertIn('artifacts/v1/bijux-docs/inventories/*.json', paths)
+        self.assertNotIn('artifacts/v1/bijux-docs/inventories', paths)
 
     def test_producers_use_the_checked_runtime_without_local_actions(self):
         jobs = workflow()['jobs']

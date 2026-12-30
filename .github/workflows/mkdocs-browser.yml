@@ -91,7 +91,7 @@ jobs:
             artifacts/v1/bijux-docs/browser-packages.tar.gz
             artifacts/v1/bijux-docs/browser-packages.json
             artifacts/v1/bijux-docs/producer-envelope.json
-            artifacts/v1/bijux-docs/inventories
+            artifacts/v1/bijux-docs/inventories/*.json
             artifacts/v1/bijux-docs/renderer-source-observation.json
             artifacts/v1/bijux-docs/generated/build-*.log
             artifacts/v1/bijux-docs/contrast-generated/build-*.log
