@@ -70,6 +70,32 @@
         "v1/tests/source/artifact_validation/support.py"
       ]
     },
+    "browser_qualification/test_frontend_faults.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "browser_qualification.test_frontend_faults.FrontendFaultReceiptTests.test_bundle_change_cannot_certify_earlier_faults",
+        "browser_qualification.test_frontend_faults.FrontendFaultReceiptTests.test_clean_failure_rejected",
+        "browser_qualification.test_frontend_faults.FrontendFaultReceiptTests.test_complete_actual_shape_accepts_only_exact_expected_statuses",
+        "browser_qualification.test_frontend_faults.FrontendFaultReceiptTests.test_corrupt_actual_junit_rejected",
+        "browser_qualification.test_frontend_faults.FrontendFaultReceiptTests.test_duplicate_case_rejected",
+        "browser_qualification.test_frontend_faults.FrontendFaultReceiptTests.test_duplicate_named_control_cannot_replace_missing_category",
+        "browser_qualification.test_frontend_faults.FrontendFaultReceiptTests.test_failed_unmodified_control_cannot_replace_a_fault",
+        "browser_qualification.test_frontend_faults.FrontendFaultReceiptTests.test_fault_error_cannot_certify_another_named_case",
+        "browser_qualification.test_frontend_faults.FrontendFaultReceiptTests.test_missing_version_rejected",
+        "browser_qualification.test_frontend_faults.FrontendFaultReceiptTests.test_omitted_case_rejected",
+        "browser_qualification.test_frontend_faults.FrontendFaultReceiptTests.test_retry_rejected",
+        "browser_qualification.test_frontend_faults.FrontendFaultReceiptTests.test_skip_rejected",
+        "browser_qualification.test_frontend_faults.FrontendFaultReceiptTests.test_source_change_cannot_certify_earlier_faults",
+        "browser_qualification.test_frontend_faults.FrontendFaultReceiptTests.test_unexpected_case_rejected",
+        "browser_qualification.test_frontend_faults.FrontendFaultReceiptTests.test_unknown_named_control_cannot_certify_coverage",
+        "browser_qualification.test_frontend_faults.FrontendFaultReceiptTests.test_unrelated_assertion_failure_does_not_prove_fault"
+      ],
+      "fixtures": [
+        "v1/tests/source/browser_qualification/test_frontend_faults.py",
+        "v1/tests/bijux-docs/execution/frontend_faults.py"
+      ]
+    },
     "browser_qualification/test_partitions.py": {
       "owner": "ui",
       "status": "active",
