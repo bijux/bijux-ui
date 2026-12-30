@@ -10,6 +10,7 @@ Repository changes are recorded by pull request, newest merge first.
 - Preserve public-origin normalization and reject Unicode loopback destinations before documentation output changes.
 - Require the reader reflow, diagram lifecycle and theme persistence suites to execute their declared cases.
 - Exercise publication event, output selection, verifier and deployment privilege boundaries without deploying.
+- Cover legacy Std-source compatibility with local Git fixtures and separately qualified Std authority.
 - Run all catalogue control groups in MkDocs CI with source-bound receipts; historical coverage reconciliation remains open.
 
 ### [#171](https://github.com/bijux/bijux-ui/pull/171) — UI verification and MkDocs candidate admission

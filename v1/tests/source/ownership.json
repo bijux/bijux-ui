@@ -1253,6 +1253,21 @@
         "v1/shared/bijux-docs/tooling/scripts/sync_mkdocs_hub.py"
       ]
     },
+    "publication_qualification/test_legacy_authority.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_legacy_authority.LegacyDocumentationAuthorityTests.test_changed_local_make_profile_is_rejected_before_consumer_mutation",
+        "publication_qualification.test_legacy_authority.LegacyDocumentationAuthorityTests.test_dirty_fetched_authority_is_rejected_before_consumer_mutation",
+        "publication_qualification.test_legacy_authority.LegacyDocumentationAuthorityTests.test_independently_cloned_local_source_keeps_local_verification_provenance"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_legacy_authority.py",
+        "v1/tests/source/publication_qualification/test_source_projection.py",
+        "v1/shared/bijux-docs/tooling/scripts/docs_source_authority.sh",
+        "v1/shared/bijux-docs/tooling/scripts/sync_bijux_docs.sh"
+      ]
+    },
     "publication_qualification/test_managed_assets.py": {
       "owner": "ui",
       "status": "active",
