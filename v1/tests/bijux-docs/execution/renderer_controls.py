@@ -286,7 +286,7 @@ def current_node_file(value: str, expected_files: set[str]) -> Path:
     if not path.is_absolute() or '..' in path.parts:
         raise ValueError('Native Node source path is not an absolute owned path')
     resolved = path.resolve()
-    if str(resolved) in expected_files:
+    if str(path) in expected_files and str(resolved) in expected_files:
         return resolved
     view = ARTIFACTS / 'source-view/v1'
     try:

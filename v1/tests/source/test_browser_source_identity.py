@@ -91,11 +91,14 @@ class BrowserSourceIdentityTests(unittest.TestCase):
         allowed = {str(source.resolve())}
         view = self.root / 'artifacts/v1/bijux-docs/source-view/v1'
         projected = view / 'tests/bijux-docs/unit/example.test.js'
+        alias = self.root / 'foreign-alias.test.js'
+        alias.symlink_to(source)
         self.assertFalse(view.exists())
         self.assertEqual(controls.current_node_file(str(source), allowed), source.resolve())
         self.assertEqual(controls.current_node_file(str(projected), allowed), source.resolve())
         for value in (str(view / 'tests/bijux-docs/unit/unowned.test.js'),
                       str(self.root / 'elsewhere/example.test.js'),
+                      str(alias),
                       str(view / '../v1/tests/bijux-docs/unit/example.test.js'),
                       'tests/bijux-docs/unit/example.test.js'):
             with self.subTest(value=value), self.assertRaises(ValueError):
