@@ -36,7 +36,7 @@ class InteractiveReportRendererTests(unittest.TestCase):
 
     def setUp(self):
         self.setUp_source()
-        output_root = Path(os.environ.get('BIJUX_INTERACTIVE_TEST_ARTIFACTS_ROOT', ROOT/'artifacts/qualification/interactive-report-renderer'))
+        output_root = Path(os.environ.get('BIJUX_INTERACTIVE_TEST_ARTIFACTS_ROOT', ROOT.parent/'artifacts/v1/qualification/interactive-report-renderer'))
         self.output = output_root/self._testMethodName
         self.output.mkdir(parents=True, exist_ok=True)
         self.identity = load('bijux_interactive_identity', self.shared/'security/build_identity.py')
@@ -68,7 +68,8 @@ class InteractiveReportRendererTests(unittest.TestCase):
         self.assertEqual(result.returncode,0,result.stderr)
         for name in ('navigation-sync.js','external-links.js'):
             path=self.repo/'docs/assets/javascripts'/name;path.parent.mkdir(parents=True,exist_ok=True)
-            path.write_text('/* Authored fixture script, without application execution. */\n')
+            if not path.exists():
+                path.write_text('/* Authored fixture script, without application execution. */\n')
         self.body='window.frozenRecords=__DATA__;'
         self.report_body='window.frozenRecords={"records":[{"name":"frozen evidence"}]};'
         self.raw='<html><head><meta charset="utf-8"><link rel="icon" href="data:,"></head><body><h1>Frozen records</h1><script id="report-bootstrap" type="application/json">{"dataset":"records"}</script><script src="records.js"></script><script>'+self.report_body+'</script></body></html>'
