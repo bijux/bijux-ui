@@ -108,9 +108,13 @@ def capture_source(root: Path, state: dict, purpose: str) -> tuple[Path, Path]:
                     ignore=shutil.ignore_patterns("node_modules", "artifacts", "__pycache__", "*.pyc"))
     if source_identity(root / "v1") != identity or source_identity(source) != identity:
         raise environment.PrerequisiteError("MkDocs source changed while preparing the reader fixture; retry with stable files")
-    for directory, _, _ in os.walk(source, followlinks=False):
+    for directory, _, files in os.walk(source, followlinks=False):
         path = Path(directory)
         path.chmod(path.stat().st_mode | stat.S_IWUSR | stat.S_IXUSR)
+        for name in files:
+            path = Path(directory) / name
+            if not path.is_symlink():
+                path.chmod(path.stat().st_mode | stat.S_IWUSR)
     (run / "source.json").write_text(json.dumps({"schema": 1, "v1_sha256": identity}, indent=2) + "\n")
     (source / "tests/bijux-docs/node_modules").symlink_to(Path(state["runtime"]) / "node/node_modules", target_is_directory=True)
     return run, source

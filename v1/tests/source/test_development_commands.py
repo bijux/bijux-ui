@@ -38,15 +38,19 @@ class DevelopmentCommandTests(unittest.TestCase):
         source = self.root / "v1/tests/bijux-docs"
         source.mkdir(parents=True)
         (source / "page.md").write_text("authored\n")
+        (source / "page.md").chmod(0o444)
         for path in (self.root / "v1", self.root / "v1/tests", source):
             path.chmod(0o555)
         try:
             _, copied = commands.capture_source(self.root, {"runtime": str(self.root / "runtime")}, "reader")
             self.assertTrue((copied / "tests/bijux-docs/node_modules").is_symlink())
+            self.assertTrue((copied / "tests/bijux-docs/page.md").stat().st_mode & 0o200)
             self.assertEqual((source / "page.md").read_text(), "authored\n")
+            self.assertEqual((source / "page.md").stat().st_mode & 0o777, 0o444)
             self.assertFalse((source / "node_modules").exists())
             self.assertEqual(source.stat().st_mode & 0o777, 0o555)
         finally:
+            (source / "page.md").chmod(0o644)
             for path in (self.root / "v1", self.root / "v1/tests", source):
                 path.chmod(0o755)
 
