@@ -2,6 +2,11 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#169](https://github.com/bijux/bijux-ui/pull/169) — MkDocs contributor workflow
+
+- Provide isolated setup, quick checks, browser qualification and evidence-preserving cleanup from a clean checkout.
+- Exercise the contributor journey in CI and distinguish current contributor and consumer instructions from historical launchers.
+
 ### [#168](https://github.com/bijux/bijux-ui/pull/168) — transferred MkDocs Python qualification
 
 - Restore publication and report fixtures, and reconcile generated and nested source test identities in MkDocs CI.
