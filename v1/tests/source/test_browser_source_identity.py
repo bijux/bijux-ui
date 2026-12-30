@@ -134,10 +134,16 @@ class BrowserSourceIdentityTests(unittest.TestCase):
         self.assertEqual(browser['job_name'], 'mkdocs / navigation navigation-links / chromium')
         self.assertEqual(browser['groups'], ['navigation-destinations', 'links'])
         self.assertEqual(browser['artifact_prefix'], 'docs-browser-shard-navigation-links-chromium')
+        self.assertEqual((roles['fault-public']['destination'], roles['fault-public']['subtree']),
+                         ('frontend-faults', 'public'))
+        self.assertEqual(str(Path(roles['fault-public']['destination']) / 'public/receipt.json'),
+                         'frontend-faults/public/receipt.json')
         historical = collection.registry(historical=True)
         self.assertEqual(historical['browser-navigation-links-chromium']['job_name'],
                          'std / navigation navigation-links / chromium')
         self.assertEqual(historical['producer']['artifact_prefix'], 'docs-navigation-fixtures')
+        self.assertEqual((historical['fault-public']['destination'], historical['fault-public']['subtree']),
+                         ('frontend-faults/public', None))
         self.assertEqual(set(roles), set(historical))
 
     def test_browser_runtime_uses_owned_artifacts_without_source_links(self):

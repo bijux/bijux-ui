@@ -64,7 +64,8 @@ def registry(*, historical: bool = False) -> dict:
         add('fault-' + engine, job('frontend fault controls / ' + engine), 'docs-frontend-faults-browser-' + engine,
             'Retain intentional failure reports and clean controls', 'frontend-faults', engine)
     add('fault-public', job('frontend public artifact fault controls'), 'docs-frontend-faults-public',
-        'Retain real public fixture and mutated artifact receipts', 'frontend-faults/public')
+        'Retain real public fixture and mutated artifact receipts',
+        'frontend-faults/public' if historical else 'frontend-faults', None if historical else 'public')
     require(len(roles) <= LINEAGE.ARTIFACTS.MAX_ROLES
             and len({spec['job_name'] for spec in roles.values()}) == len(roles), 'Invalid collection ownership union')
     return roles
