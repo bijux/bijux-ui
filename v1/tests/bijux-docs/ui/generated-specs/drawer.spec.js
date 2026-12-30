@@ -11,7 +11,7 @@ test.afterEach(async ({}, info) => { expect(info._runtimeErrors).toEqual([]); })
 async function open(page) {
   await control(page).click();
   await expect(page.locator("#__drawer")).toBeChecked();
-  await expect(navigation(page).locator("a:visible").first()).toBeInViewport();
+  await expect(navigation(page).locator("a:visible").first()).toBeInViewport({ ratio: 1 });
 }
 test("modal drawer contains every Tab stop and restores background on backdrop dismissal", async ({ page }) => {
   await page.goto("/");
