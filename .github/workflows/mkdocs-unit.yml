@@ -90,6 +90,21 @@ jobs:
           name: mkdocs-source-test-inventory
           path: artifacts/v1/source-tests/inventory.json
           if-no-files-found: error
+      - id: developer-clean-checkout
+        if: steps.plan.outputs.mkdocs == 'true'
+        run: bash v1/tests/source/development_clean_checkout.sh
+      - name: Retain clean-checkout evidence
+        if: always() && steps.developer-clean-checkout.outcome != 'skipped' && steps.developer-clean-checkout.outcome != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mkdocs-clean-checkout-evidence
+          path: |
+            artifacts/v1/development-clean-checkout/*/clone-record.txt
+            artifacts/v1/development-clean-checkout/*/missing-tool.log
+            artifacts/v1/development-clean-checkout/*/stale-command.log
+            artifacts/v1/development-clean-checkout/*/checkout with spaces/artifacts/v1/development/runs/**/source.json
+            artifacts/v1/development-clean-checkout/*/checkout with spaces/artifacts/v1/development/runs/**/browser/junit.xml
+          if-no-files-found: error
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         if: steps.plan.outputs.mkdocs == 'true'
         with:

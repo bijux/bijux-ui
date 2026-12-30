@@ -93,6 +93,54 @@
         "v1/tests/source/test_build_consumer.py"
       ]
     },
+    "test_development_commands.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "test_development_commands.DevelopmentCommandTests.test_browser_installer_can_select_one_engine_and_system_dependencies",
+        "test_development_commands.DevelopmentCommandTests.test_browser_preflight_names_the_system_dependency_remedy",
+        "test_development_commands.DevelopmentCommandTests.test_capture_keeps_read_only_authored_tree_and_writes_only_the_copy",
+        "test_development_commands.DevelopmentCommandTests.test_clean_preserves_changed_output_or_changed_source",
+        "test_development_commands.DevelopmentCommandTests.test_clean_removes_only_unchanged_regenerable_site_and_keeps_evidence",
+        "test_development_commands.DevelopmentCommandTests.test_full_reader_requires_every_browser_engine",
+        "test_development_commands.DevelopmentCommandTests.test_full_rejects_source_changes_before_running_more_checks",
+        "test_development_commands.DevelopmentCommandTests.test_full_runs_both_inventories_and_the_complete_reader_matrix",
+        "test_development_commands.DevelopmentCommandTests.test_missing_runtime_gives_the_setup_remedy",
+        "test_development_commands.DevelopmentCommandTests.test_operation_lock_rejects_a_concurrent_command",
+        "test_development_commands.DevelopmentCommandTests.test_source_identity_detects_authored_changes_and_excludes_runtime_files"
+      ],
+      "fixtures": [
+        "v1/tests/source/test_development_commands.py"
+      ]
+    },
+    "test_development_environment.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "test_development_environment.DevelopmentEnvironmentTests.test_full_reports_a_missing_psych_library",
+        "test_development_environment.DevelopmentEnvironmentTests.test_full_reports_missing_make_before_running_checks",
+        "test_development_environment.DevelopmentEnvironmentTests.test_missing_lock_is_reported_without_touching_the_checkout",
+        "test_development_environment.DevelopmentEnvironmentTests.test_missing_tool_names_the_installation_remedy",
+        "test_development_environment.DevelopmentEnvironmentTests.test_version_check_rejects_a_different_or_broken_tool"
+      ],
+      "fixtures": [
+        "v1/tests/source/test_development_environment.py"
+      ]
+    },
+    "test_development_runtime.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "test_development_runtime.DevelopmentRuntimeTests.test_changed_lock_builds_another_runtime_without_deleting_the_previous_one",
+        "test_development_runtime.DevelopmentRuntimeTests.test_failed_install_does_not_publish_a_runtime",
+        "test_development_runtime.DevelopmentRuntimeTests.test_invalid_state_is_preserved_with_a_clear_error",
+        "test_development_runtime.DevelopmentRuntimeTests.test_linked_cache_is_refused_without_touching_its_target",
+        "test_development_runtime.DevelopmentRuntimeTests.test_repeat_setup_reuses_its_runtime_and_preserves_authored_files"
+      ],
+      "fixtures": [
+        "v1/tests/source/test_development_runtime.py"
+      ]
+    },
     "test_distribution_admission.py": {
       "owner": "ui",
       "status": "active",
