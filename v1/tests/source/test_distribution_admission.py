@@ -208,6 +208,15 @@ class DistributionAdmissionTests(unittest.TestCase):
         document = json.loads(subprocess.check_output(['ruby', '-e', program, str(path)], text=True))
         self.assertEqual(document['jobs']['build']['permissions'],
                          {'contents': 'read', 'actions': 'read', 'checks': 'read'})
+        for name in ('stage', 'promote'):
+            job = document['jobs'][name]
+            self.assertEqual(job['permissions']['actions'], 'read')
+            self.assertEqual(job['permissions']['checks'], 'read')
+            self.assertTrue(any('setup-node@' in step.get('uses', '') for step in job['steps']))
+        stage = document['jobs']['stage']['steps']
+        admission_step = next(i for i, step in enumerate(stage) if step.get('name') == 'Recheck current source and UI qualification')
+        publish_step = next(i for i, step in enumerate(stage) if step.get('id') == 'stage')
+        self.assertLess(admission_step, publish_step)
 
     def test_current_profile_and_image_labels_keep_both_lines_separate(self):
         profile, digest = contracts.profile()

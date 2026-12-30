@@ -14,6 +14,19 @@ from . import admission, attestation, catalogue, contracts, runtime, transport
 from .admission import require
 
 
+def authorize(source: str) -> dict:
+    gate = admission.current(source)
+    command = ['node', 'tooling/verification/candidate.ts', source]
+    result = subprocess.run(command, cwd=contracts.ROOT.parent, capture_output=True, timeout=180, check=False)
+    require(result.returncode == 0 and len(result.stdout) <= 1024 * 1024, 'required UI qualification is unavailable')
+    evidence = json.loads(result.stdout)
+    require(isinstance(evidence, dict) and evidence.get('schema') == 1 and evidence.get('source') == source
+            and all(type(evidence.get(name)) is int and evidence[name] > 0
+                    for name in ('verdict_run', 'verdict_attempt', 'browser_run', 'browser_attempt')),
+            'required UI qualification identity differs')
+    return {**gate, 'ui_verification': evidence}
+
+
 def native_attempt() -> tuple[int, int]:
     values = [os.environ.get(name, '') for name in ['GITHUB_RUN_ID', 'GITHUB_RUN_ATTEMPT']]
     require(all(re.fullmatch(r'[1-9][0-9]*', value) for value in values), 'native producer attempt is unavailable')
@@ -89,7 +102,7 @@ def promote(reference: str, source: str, verified: dict, recovery: dict, advice:
     advisory(advice, source, verified['runtime']['image_id'])
     contracts.not_revoked(reference, source)
     attestation.verify(reference, source, *native_attempt())
-    admission.current(source)
+    authorize(source)
     digest = reference.removeprefix(contracts.IMAGE + '@')
     require(bool(contracts.DIGEST.fullmatch(digest)), 'promotion image is not immutable')
     tag = contracts.IMAGE + ':mkdocs-0.0.0-candidate.' + source[:12]
@@ -98,7 +111,7 @@ def promote(reference: str, source: str, verified: dict, recovery: dict, advice:
                               capture_output=True, timeout=30, check=False)
     if tag_state(inspect(), tag, digest) == 'missing':
         # Registry observation can outlive both source and advisory freshness.
-        admission.current(source)
+        authorize(source)
         advisory(advice, source, verified['runtime']['image_id'])
         subprocess.run(['docker', 'buildx', 'imagetools', 'create', '--prefer-index=false', '--tag', tag, reference],
                        check=True, timeout=180)
@@ -122,7 +135,7 @@ def main() -> None:
             and destination == destination.resolve()
             and not any(path.is_symlink() for path in [destination, *destination.parents]), 'release artifacts must be physically owned')
     destination.mkdir(parents=True, exist_ok=True)
-    if args.command == 'admit': result = admission.current(source)
+    if args.command == 'admit': result = authorize(source)
     elif args.command == 'runtime': result = runtime.verify(args.image, runtime.expectation(source), args.image_id)
     elif args.command == 'verify': result = verify(args.image, source, *native_attempt(), runtime.expectation(source), destination, args.image_id)
     elif args.command == 'recovery':

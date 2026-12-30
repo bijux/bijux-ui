@@ -1,0 +1,101 @@
+/** Admit a candidate only after the current main source has a complete UI verdict. */
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { api, browserArtifact, browserPopulation, roleRegistry } from './observe.ts';
+import { browserJob, browserReceipt, producer, requireEvidence, selectedRun } from './required.ts';
+
+const repositoryId = 1494041149;
+const ownerId = 222414480;
+type Read = (path: string) => any;
+type Bytes = (path: string) => Buffer;
+
+function currentMain(read: Read, source: string): void {
+  const reference = read('git/ref/heads/main').object;
+  requireEvidence(reference?.type === 'commit' && reference.sha === source, 'candidate source is not current main');
+}
+
+function pushVerdict(read: Read, source: string): any {
+  const history = read(`actions/workflows/verify.yml/runs?head_sha=${source}&event=push&per_page=100`);
+  const run = selectedRun(history, source, 'main', 'push', '.github/workflows/verify.yml', repositoryId);
+  const population = read(`actions/runs/${run.id}/attempts/${run.run_attempt}/jobs?per_page=100`);
+  const jobs = population.jobs;
+  requireEvidence(Number.isSafeInteger(population.total_count) && Array.isArray(jobs)
+    && jobs.length === population.total_count && jobs.length > 0 && jobs.length <= 2
+    && new Set(jobs.map((job: any) => job.name)).size === jobs.length
+    && jobs.every((job: any) => ['verify', 'integration'].includes(job.name)), 'required verdict job population is incomplete');
+  const verdicts = jobs.filter((job: any) => job.name === 'verify');
+  let exclusions = jobs.filter((job: any) => job.name === 'integration');
+  requireEvidence(verdicts.length === 1 && exclusions.length <= 1, 'required verdict roles differ');
+  for (const job of jobs) requireEvidence(Number.isSafeInteger(job.id) && job.id > 0 && job.run_id === run.id
+    && job.run_attempt === run.run_attempt && job.head_sha === source && job.status === 'completed', 'required verdict job identity differs');
+  if (!exclusions.length && run.run_attempt > 1) {
+    const original = read(`actions/runs/${run.id}/attempts/1/jobs?per_page=100`);
+    requireEvidence(Number.isSafeInteger(original.total_count) && Array.isArray(original.jobs)
+      && original.total_count === original.jobs.length, 'original push exclusion is unavailable');
+    exclusions = original.jobs.filter((job: any) => job.name === 'integration');
+  }
+  requireEvidence(exclusions.length === 1, 'push integration exclusion is missing or duplicated');
+  const verdict = verdicts[0]; const excluded = exclusions[0];
+  requireEvidence(Number.isSafeInteger(excluded.id) && excluded.id > 0 && excluded.run_id === run.id
+    && [1, run.run_attempt].includes(excluded.run_attempt) && excluded.head_sha === source
+    && excluded.status === 'completed', 'push integration exclusion identity differs');
+  requireEvidence(verdict.conclusion === 'success' && excluded.conclusion === 'skipped'
+    && Array.isArray(excluded.steps) && excluded.steps.length === 0 && Array.isArray(verdict.steps),
+  'required verdict did not pass or push exclusion differs');
+  for (const name of ['Reconcile current engine execution', 'Enforce required UI verification']) {
+    const steps = verdict.steps.filter((step: any) => step.name === name);
+    requireEvidence(steps.length === 1 && steps[0].status === 'completed' && steps[0].conclusion === 'success',
+      'required verification step did not execute: ' + name);
+  }
+  producer(read(`check-runs/${verdict.id}`), run, verdict, source);
+  return run;
+}
+
+function latestBrowser(read: Read, source: string): any {
+  const runs: any[] = [];
+  for (const event of ['push', 'workflow_dispatch']) {
+    const history = read(`actions/workflows/mkdocs-browser.yml/runs?head_sha=${source}&event=${event}&per_page=100`);
+    requireEvidence(Number.isSafeInteger(history.total_count) && history.total_count >= 0 && history.total_count <= 100
+      && Array.isArray(history.workflow_runs) && history.workflow_runs.length === history.total_count,
+    'browser qualification history is incomplete');
+    for (const run of history.workflow_runs) {
+      requireEvidence(Number.isSafeInteger(run.id) && run.id > 0 && run.head_sha === source
+        && typeof run.head_branch === 'string' && run.event === event && run.path === '.github/workflows/mkdocs-browser.yml'
+        && run.repository?.id === repositoryId && run.head_repository?.id === repositoryId
+        && Number.isSafeInteger(run.run_attempt) && run.run_attempt > 0, 'browser qualification identity differs');
+      if (run.head_branch === 'main') runs.push(run);
+    }
+  }
+  requireEvidence(runs.length > 0 && new Set(runs.map(run => run.id)).size === runs.length, 'no current-source browser qualification exists');
+  const latest = runs.reduce((a, b) => a.id > b.id ? a : b);
+  if (latest.event === 'workflow_dispatch') requireEvidence(latest.actor?.id === ownerId && latest.triggering_actor?.id === ownerId,
+    'full browser qualification was not requested by the owner');
+  requireEvidence(latest.status === 'completed' && latest.conclusion === 'success', 'latest browser qualification did not pass');
+  return latest;
+}
+
+export function qualifyCandidate(read: Read, bytes: Bytes, source: string, registry = roleRegistry, artifact = browserArtifact): any {
+  requireEvidence(/^[a-f0-9]{40}$/.test(source), 'candidate source is invalid');
+  currentMain(read, source);
+  const verdict = pushVerdict(read, source);
+  const browser = latestBrowser(read, source);
+  const roles = registry();
+  const names = new Set<string>([...Object.values(roles).map((entry: any) => entry.job_name), 'mkdocs / browser plan', 'mkdocs / navigation']);
+  requireEvidence(names.size === Object.keys(roles).length + 2, 'browser role declarations overlap');
+  const job = browserJob(browserPopulation(read, browser), browser, source, names);
+  producer(read(`check-runs/${job.id}`), browser, job, source);
+  browserReceipt(artifact(read, bytes, browser, source), browser, source, source, new Set(Object.keys(roles)));
+  const newVerdict = pushVerdict(read, source); const newBrowser = latestBrowser(read, source);
+  requireEvidence(newVerdict.id === verdict.id && newVerdict.run_attempt === verdict.run_attempt
+    && newBrowser.id === browser.id && newBrowser.run_attempt === browser.run_attempt,
+  'qualification changed during candidate admission');
+  currentMain(read, source);
+  return { schema: 1, source, verdict_run: verdict.id, verdict_attempt: verdict.run_attempt,
+    browser_run: browser.id, browser_attempt: browser.run_attempt };
+}
+
+function main(): void {
+  const result = qualifyCandidate(path => api(path), path => api(path, true), process.argv[2] ?? '');
+  process.stdout.write(JSON.stringify(result) + '\n');
+}
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) main();

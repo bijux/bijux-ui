@@ -1,0 +1,71 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { qualifyCandidate } from '../tooling/verification/candidate.ts';
+
+const source = 'a'.repeat(40); const repo = 1494041149;
+const common = { head_sha: source, head_branch: 'main', event: 'push', repository: { id: repo }, head_repository: { id: repo },
+  status: 'completed', conclusion: 'success', run_attempt: 1 };
+const run = (id: number, file: string, suite: number) => ({ ...common, id, path: `.github/workflows/${file}`, check_suite_id: suite });
+const job = (id: number, name: string, runId: number, steps: any[] = [], conclusion = 'success') =>
+  ({ id, name, run_id: runId, run_attempt: 1, head_sha: source, status: 'completed', conclusion, steps });
+const check = (item: any, suite: number) => ({ id: item.id, name: item.name, head_sha: source, status: 'completed',
+  conclusion: 'success', app: { id: 15368 }, check_suite: { id: suite } });
+const passed = (name: string) => ({ name, status: 'completed', conclusion: 'success' });
+
+function fixture(): Record<string, any> {
+  const verdict = run(1, 'verify.yml', 71); const browser = run(2, 'mkdocs-browser.yml', 72);
+  const verify = job(11, 'verify', 1, [passed('Reconcile current engine execution'), passed('Enforce required UI verification')]);
+  const integration = job(12, 'integration', 1, [], 'skipped');
+  const plan = job(21, 'mkdocs / browser plan', 2); const fixtureJob = job(22, 'mkdocs / navigation fixtures', 2);
+  const aggregate = job(23, 'mkdocs / navigation', 2);
+  return { 'git/ref/heads/main': { object: { type: 'commit', sha: source } },
+    [`actions/workflows/verify.yml/runs?head_sha=${source}&event=push&per_page=100`]: { total_count: 1, workflow_runs: [verdict] },
+    'actions/runs/1/attempts/1/jobs?per_page=100': { total_count: 2, jobs: [verify, integration] }, 'check-runs/11': check(verify, 71),
+    [`actions/workflows/mkdocs-browser.yml/runs?head_sha=${source}&event=push&per_page=100`]: { total_count: 1, workflow_runs: [browser] },
+    [`actions/workflows/mkdocs-browser.yml/runs?head_sha=${source}&event=workflow_dispatch&per_page=100`]: { total_count: 0, workflow_runs: [] },
+    'actions/runs/2/attempts/1/jobs?per_page=100': { total_count: 3, jobs: [plan, fixtureJob, aggregate] }, 'check-runs/23': check(aggregate, 72) };
+}
+const receipt = () => ({ status: 'passed', source_identity: { head: source }, producer_envelope: { source_head: source, workflow_run_id: '2', workflow_attempt: '1' },
+  executed_cases: 1, renderer_controls: { status: 'passed' }, persisted_native_reader: { status: 'passed' },
+  frontend_faults: { status: 'passed' }, publication_commands: { status: 'passed' } });
+const execute = (data: Record<string, any>, value = receipt()) => qualifyCandidate(path => data[path], () => Buffer.alloc(0), source,
+  () => ({ producer: { job_name: 'mkdocs / navigation fixtures' } }), () => value);
+
+test('candidate requires a current enforced verdict and complete browser evidence', () => {
+  const data = fixture(); assert.equal(execute(data).browser_run, 2);
+  for (const change of ['verdict-not-enforced', 'browser-missing', 'browser-failed', 'wrong-producer', 'stale-main']) {
+    const value = structuredClone(data);
+    if (change === 'verdict-not-enforced') value['actions/runs/1/attempts/1/jobs?per_page=100'].jobs[0].steps.pop();
+    else if (change === 'browser-missing') { value['actions/runs/2/attempts/1/jobs?per_page=100'].jobs.pop(); value['actions/runs/2/attempts/1/jobs?per_page=100'].total_count--; }
+    else if (change === 'browser-failed') value['actions/runs/2/attempts/1/jobs?per_page=100'].jobs[1].conclusion = 'failure';
+    else if (change === 'wrong-producer') value['check-runs/23'].app.id = 1;
+    else value['git/ref/heads/main'].object.sha = 'b'.repeat(40);
+    assert.throws(() => execute(value), change);
+  }
+});
+
+test('full-source browser dispatch must come from the owner', () => {
+  const data = fixture(); const key = `actions/workflows/mkdocs-browser.yml/runs?head_sha=${source}&event=workflow_dispatch&per_page=100`;
+  const dispatched = { ...run(3, 'mkdocs-browser.yml', 73), event: 'workflow_dispatch', actor: { id: 222414480 }, triggering_actor: { id: 222414480 } };
+  data[key] = { total_count: 1, workflow_runs: [dispatched] };
+  const jobs = structuredClone(data['actions/runs/2/attempts/1/jobs?per_page=100']);
+  for (const item of jobs.jobs) { item.id += 10; item.run_id = 3; }
+  data['actions/runs/3/attempts/1/jobs?per_page=100'] = jobs;
+  data['check-runs/33'] = check(jobs.jobs[2], 73);
+  const value = receipt(); value.producer_envelope.workflow_run_id = '3';
+  assert.equal(execute(data, value).browser_run, 3);
+  data[key].workflow_runs[0].triggering_actor.id = 1;
+  assert.throws(() => execute(data, value));
+});
+
+test('a targeted verdict rerun retains only the original verified push exclusion', () => {
+  const data = fixture(); const history = data[`actions/workflows/verify.yml/runs?head_sha=${source}&event=push&per_page=100`];
+  history.workflow_runs[0].run_attempt = 2;
+  const current = structuredClone(data['actions/runs/1/attempts/1/jobs?per_page=100'].jobs[0]);
+  current.id = 13; current.run_attempt = 2;
+  data['actions/runs/1/attempts/2/jobs?per_page=100'] = { total_count: 1, jobs: [current] };
+  data['check-runs/13'] = check(current, 71);
+  assert.equal(execute(data).verdict_attempt, 2);
+  data['actions/runs/1/attempts/1/jobs?per_page=100'].jobs[1].conclusion = 'success';
+  assert.throws(() => execute(data));
+});
