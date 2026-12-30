@@ -2,6 +2,11 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#138](https://github.com/bijux/bijux-ui/pull/138) — nonblocking diagnostic sampling
+
+- Run process observation asynchronously so slow sampling cannot delay diagnostic timeouts or output collection.
+- Stop sampler process groups and timers on completion; renderer adoption and baseline qualification remain open.
+
 ### [#137](https://github.com/bijux/bijux-ui/pull/137) — Python documentation and deployment interfaces
 
 - Own the Python documentation Make interface and verify its selected source before acting.
