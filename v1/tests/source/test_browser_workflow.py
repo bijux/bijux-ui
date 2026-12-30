@@ -92,6 +92,13 @@ class BrowserWorkflowTests(unittest.TestCase):
                                     and step.get('id') == 'runtime' for step in steps))
                 self.assertFalse(any(step.get('uses', '').startswith('./') for step in steps))
 
+    def test_firefox_runs_with_a_home_owned_by_the_container_user(self):
+        jobs = workflow()['jobs']
+        for owner, name in (('browsers', 'Execute assigned browser journeys'),
+                            ('faults', 'Execute browser fault controls')):
+            step = next(step for step in jobs[owner]['steps'] if step.get('name') == name)
+            self.assertEqual(step['env']['HOME'], '/root')
+
     def test_v1_and_shared_tool_changes_trigger_both_events(self):
         document = workflow()
         events = document.get('on', document.get('true'))

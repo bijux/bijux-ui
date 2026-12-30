@@ -127,6 +127,7 @@ jobs:
           path: artifacts/v1/bijux-docs
       - name: Execute assigned browser journeys
         env:
+          HOME: /root
           PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
           GH_TOKEN: ${{ github.token }}
           EXPECTED_WORKFLOW_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
@@ -281,6 +282,7 @@ jobs:
           path: artifacts/v1/bijux-docs
       - name: Execute browser fault controls
         env:
+          HOME: /root
           PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
           GH_TOKEN: ${{ github.token }}
           EXPECTED_WORKFLOW_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
