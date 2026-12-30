@@ -109,14 +109,18 @@ class BrowserWorkflowTests(unittest.TestCase):
             self.assertIn('export HOME=/root\n', step['run'])
             self.assertIn('git config --global --add safe.directory "$GITHUB_WORKSPACE"\n', step['run'])
 
-    def test_v1_and_shared_tool_changes_trigger_both_events(self):
+    def test_every_change_is_planned_before_selecting_browser_work(self):
         document = workflow()
         events = document.get('on', document.get('true'))
-        for event in ('pull_request', 'push'):
-            paths = events[event]['paths']
-            self.assertIn('v1/**', paths)
-            self.assertIn('tooling/**', paths)
-            self.assertIn('.github/workflows/mkdocs-browser.yml', paths)
+        self.assertIn('pull_request', events)
+        self.assertNotIn('paths', events['push'])
+        jobs = document['jobs']
+        self.assertEqual(jobs['plan']['outputs']['mkdocs'], '${{ steps.ownership.outputs.mkdocs }}')
+        ownership = next(step for step in jobs['plan']['steps'] if step.get('id') == 'ownership')
+        self.assertIn('tooling/verification-plan.ts plan', ownership['run'])
+        for name in ('fixtures', 'renderer', 'commands', 'public'):
+            self.assertEqual(jobs[name]['if'], "needs.plan.outputs.mkdocs == 'true'")
+        self.assertEqual(jobs['navigation']['if'], "always() && needs.plan.outputs.mkdocs == 'true'")
 
 
 if __name__ == '__main__':

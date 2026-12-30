@@ -99,11 +99,11 @@
       "status": "active",
       "ids": [
         "test_browser_workflow.BrowserWorkflowTests.test_aggregate_requires_every_execution_owner_and_preserves_failure_evidence",
+        "test_browser_workflow.BrowserWorkflowTests.test_every_change_is_planned_before_selecting_browser_work",
         "test_browser_workflow.BrowserWorkflowTests.test_every_current_evidence_role_has_its_exact_job_and_upload",
         "test_browser_workflow.BrowserWorkflowTests.test_firefox_runs_with_a_home_owned_by_the_container_user",
         "test_browser_workflow.BrowserWorkflowTests.test_producers_use_the_checked_runtime_without_local_actions",
-        "test_browser_workflow.BrowserWorkflowTests.test_shards_use_same_attempt_fixtures_or_explicit_recovery",
-        "test_browser_workflow.BrowserWorkflowTests.test_v1_and_shared_tool_changes_trigger_both_events"
+        "test_browser_workflow.BrowserWorkflowTests.test_shards_use_same_attempt_fixtures_or_explicit_recovery"
       ],
       "fixtures": [
         "v1/tests/source/test_browser_workflow.py"

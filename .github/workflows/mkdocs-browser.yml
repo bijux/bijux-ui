@@ -1,20 +1,8 @@
 name: MkDocs browser qualification
 on:
   pull_request:
-    paths:
-      - v1/**
-      - tooling/**
-      - .github/workflows/mkdocs-browser.yml
-      - .github/workflows/mkdocs-unit.yml
-      - .github/workflows/verify.yml
   push:
     branches: [main]
-    paths:
-      - v1/**
-      - tooling/**
-      - .github/workflows/mkdocs-browser.yml
-      - .github/workflows/mkdocs-unit.yml
-      - .github/workflows/verify.yml
 permissions:
   contents: read
   actions: read
@@ -28,10 +16,21 @@ jobs:
     outputs:
       browser: ${{ steps.plan.outputs.browser }}
       renderer: ${{ steps.plan.outputs.renderer }}
+      mkdocs: ${{ steps.ownership.outputs.mkdocs }}
+    env:
+      BIJUX_UI_CHECKOUT_SHA: ${{ github.sha }}
+      BIJUX_UI_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+      BIJUX_UI_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+      - id: ownership
+        run: node tooling/verification-plan.ts plan artifacts/verification/browser.json
       - id: plan
         shell: bash
         run: |
@@ -49,6 +48,7 @@ jobs:
   fixtures:
     name: mkdocs / navigation fixtures
     needs: plan
+    if: needs.plan.outputs.mkdocs == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
@@ -148,6 +148,7 @@ jobs:
   renderer:
     name: mkdocs / renderer controls / ${{ matrix.group }}
     needs: plan
+    if: needs.plan.outputs.mkdocs == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     strategy:
@@ -186,6 +187,7 @@ jobs:
   commands:
     name: mkdocs / publication commands
     needs: plan
+    if: needs.plan.outputs.mkdocs == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -304,6 +306,7 @@ jobs:
   public:
     name: mkdocs / frontend public artifact fault controls
     needs: plan
+    if: needs.plan.outputs.mkdocs == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -337,7 +340,7 @@ jobs:
           retention-days: 14
   navigation:
     name: mkdocs / navigation
-    if: always()
+    if: always() && needs.plan.outputs.mkdocs == 'true'
     needs: [plan, fixtures, browsers, renderer, commands, persisted, faults, public]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
