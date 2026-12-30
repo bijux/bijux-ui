@@ -14,7 +14,7 @@ import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[3]
 TESTS = ROOT / 'tests/bijux-docs'
-OUT = ROOT / 'artifacts/bijux-docs/frontend-faults'
+OUT = ROOT.parent / 'artifacts/v1/bijux-docs/frontend-faults'
 ENGINES = ('chromium', 'firefox', 'webkit')
 FAULT_CONTROLS = {
     'unmodified production ribbons and ordinary drawer input qualify': None,
@@ -48,11 +48,7 @@ def hashes(root: Path):
 
 
 def source():
-    names = subprocess.check_output(['git', 'ls-files', '-z'], cwd=ROOT).decode().split('\0')
-    files = {name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest()
-             for name in sorted(filter(None, names))}
-    return {'head': subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip(),
-            'files': files, 'tree_sha256': hashlib.sha256(json.dumps(files, separators=(',', ':'), ensure_ascii=False).encode()).hexdigest()}
+    return load(TESTS / 'execution/source_identity.py', 'fault_source_identity').current(ROOT)
 
 
 def execute(argv, output: Path, env=None):
@@ -117,11 +113,11 @@ def browser(engine: str):
     gate.install_browser_runtime()
     folder = OUT / engine
     before = source()
-    config = TESTS / 'playwright.frontend-faults.config.js'
+    config = gate.VIEW_TESTS / 'playwright.frontend-faults.config.js'
     commands = []
     inventory = folder / 'inventory.json'
     env = gate.environment('navigation', folder / 'inventory')
-    result = execute(['node', str(TESTS / 'reporting/inventory.js'), '--config', str(config),
+    result = execute(['node', str(gate.VIEW_TESTS / 'reporting/inventory.js'), '--config', str(config),
                       '--output', str(inventory)], folder / 'inventory.log', env)
     commands.append(result)
     if result['exit']:
@@ -148,6 +144,14 @@ def browser(engine: str):
     controllers.record_execution(folder, 'fault-' + engine, producer)
 
 
+def validate_public_source(manifest: dict, source_identity: dict) -> None:
+    if (not isinstance(manifest.get('source_files'), dict) or not manifest['source_files']
+            or manifest['source_sha'] != source_identity['head']
+            or any(source_identity['files'].get('v1/shared/bijux-docs/' + name) != digest
+                   for name, digest in manifest['source_files'].items())):
+        raise ValueError('Public producer source does not bind actual current source')
+
+
 def public(python: Path):
     folder = OUT / 'public'
     generated = folder / 'generated'
@@ -158,8 +162,7 @@ def public(python: Path):
         raise ValueError('Actual public-origin Material render failed')
     # Select the actual independent Hub site; merged fixture sitemap/index is not one public site.
     manifest = json.loads((generated / 'manifest.json').read_text())
-    if manifest['source_sha'] != before['head'] or any(before['files'].get('shared/bijux-docs/' + name) != digest for name, digest in manifest['source_files'].items()):
-        raise ValueError('Public producer source does not bind actual current source')
+    validate_public_source(manifest, before)
     baseline = generated / 'inputs/hub/site'
     original = hashes(baseline)
     registry = json.loads((ROOT / 'shared/bijux-docs/config/hub-links.json').read_text())
@@ -197,7 +200,7 @@ def public(python: Path):
             raise ValueError('A controlled fault must change exactly one delivered file')
         report = folder / mode / 'validation.json'
         result = execute([str(python), '-B', str(ROOT / 'shared/bijux-docs/tooling/quality/validate_site_routes.py'),
-                          '--repo-root', str(ROOT), '--site-dir', str(site), '--site-url', 'https://bijux.io/',
+                          '--repo-root', str(ROOT.parent), '--site-dir', str(site), '--site-url', 'https://bijux.io/',
                           '--hub-links', str(links), '--output', str(report)], folder / mode / 'validator.log')
         commands.append(result)
         data = json.loads(report.read_text())

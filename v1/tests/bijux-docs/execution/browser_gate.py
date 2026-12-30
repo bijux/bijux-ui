@@ -19,7 +19,9 @@ from types import ModuleType
 
 ROOT = Path(__file__).resolve().parents[3]
 TESTS = ROOT / 'tests/bijux-docs'
-ARTIFACTS = ROOT / 'artifacts/bijux-docs'
+ARTIFACTS = ROOT.parent / 'artifacts/v1/bijux-docs'
+SOURCE_VIEW = ARTIFACTS / 'source-view'
+VIEW_TESTS = SOURCE_VIEW / 'v1/tests/bijux-docs'
 PARTITIONS_PATH = TESTS / 'execution/browser_partitions.py'
 PARTITIONS_SPEC = importlib.util.spec_from_file_location('browser_partitions', PARTITIONS_PATH)
 PARTITIONS = importlib.util.module_from_spec(PARTITIONS_SPEC)
@@ -51,6 +53,8 @@ def write_json(path: Path, data: dict) -> None:
 
 def environment(suite: str, output: Path) -> dict[str, str]:
     env = dict(os.environ)
+    env['NODE_PATH'] = str(ARTIFACTS / 'node-runtime/node_modules')
+    env['NODE_OPTIONS'] = (env.get('NODE_OPTIONS', '') + ' --preserve-symlinks --preserve-symlinks-main').strip()
     env['BIJUX_GENERATED_ROOT'] = str(ARTIFACTS / ('contrast-generated' if suite == 'contrast' else 'generated'))
     env['BIJUX_UI_ARTIFACT_ROOT'] = str(output)
     env['BIJUX_UI_FULL_GATE'] = '1'
@@ -61,7 +65,31 @@ def environment(suite: str, output: Path) -> dict[str, str]:
 
 
 def playwright() -> str:
-    return str(ARTIFACTS / 'node-runtime/node_modules/.bin/playwright')
+    return str(SOURCE_VIEW / 'node_modules/@playwright/test/cli.js')
+
+
+def prepare_source_view() -> None:
+    """Resolve one installed runtime through an artifact-owned source view."""
+    for parent in (ROOT, ROOT / 'tests', TESTS):
+        modules = parent / 'node_modules'
+        if modules.exists() or modules.is_symlink():
+            raise ValueError('Preserve existing source dependencies; use a clean UI checkout for browser qualification')
+    if any(path.is_symlink() for path in (ARTIFACTS, *ARTIFACTS.parents)):
+        raise ValueError('Browser artifacts cannot traverse a symbolic link')
+    if SOURCE_VIEW.is_symlink():
+        raise ValueError('Browser source view cannot be a symbolic link')
+    SOURCE_VIEW.mkdir(parents=True, exist_ok=True)
+    for link, target in ((SOURCE_VIEW / 'v1', ROOT),
+                         (SOURCE_VIEW / 'node_modules', ARTIFACTS / 'node-runtime/node_modules')):
+        if not target.is_dir() or target.is_symlink():
+            raise ValueError('Browser source view requires an installed owned runtime')
+        if link.is_symlink():
+            if link.resolve() != target.resolve():
+                raise ValueError('Preserve a source view owned by another runtime')
+        elif link.exists():
+            raise ValueError('Preserve an existing browser source view')
+        else:
+            link.symlink_to(target, target_is_directory=True)
 
 
 def fixture_roots() -> list[str]:
@@ -93,8 +121,8 @@ def prepare_inventories() -> None:
 
     def run(suite):
         env = environment(suite, inventory / suite)
-        config = TESTS / f'playwright.{suite}.config.js'
-        subprocess.run(['node', str(TESTS / 'reporting/inventory.js'), '--config', str(config),
+        config = VIEW_TESTS / f'playwright.{suite}.config.js'
+        subprocess.run(['node', str(VIEW_TESTS / 'reporting/inventory.js'), '--config', str(config),
                         '--output', str(inventory / f'{suite}.json')], cwd=ROOT, env=env, check=True)
 
     with ThreadPoolExecutor(max_workers=min(4, os.cpu_count() or 1, len(suites))) as executor:
@@ -104,6 +132,7 @@ def prepare_inventories() -> None:
 def prepare(*, package_container=False) -> None:
     if any(name in os.environ for name in ('BIJUX_UI_BROWSER_ENGINE', 'BIJUX_UI_PROJECTS', 'BIJUX_UI_PROFILE')):
         raise ValueError('Canonical inventory must not select projects')
+    prepare_source_view()
     transport = load_module(TESTS / 'execution/runtime_transport/container.py', 'bijux_runtime_container') if package_container else runtime_transport()
     with transport.prepared_image() if package_container else nullcontext():
         inventory = ARTIFACTS / 'inventories'
@@ -221,18 +250,11 @@ def install_browser_runtime() -> None:
         if (runtime / name).is_symlink():
             raise ValueError('Runtime dependency manifest is a symlink')
         shutil.copyfile(TESTS / name, runtime / name)
-    link = TESTS / 'node_modules'
-    if link.is_symlink():
-        if link.resolve() != runtime / 'node_modules':
-            raise ValueError('Browser dependencies belong to another runtime')
-    elif link.exists():
-        raise ValueError('Preserve existing browser dependencies')
-    else:
-        link.symlink_to(runtime / 'node_modules', target_is_directory=True)
     if decision['status'] != 'transported':
         env = dict(os.environ, NPM_CONFIG_CACHE=str(ARTIFACTS / 'npm-cache'))
         COSTS.measured('npm_installation')(subprocess.run)(
             ['npm', '--prefix', str(runtime), 'ci'], cwd=ROOT, env=env, check=True)
+    prepare_source_view()
     write_json(ARTIFACTS / 'runtime-transport.json', decision)
     print('Browser package transport: ' + json.dumps(decision, sort_keys=True))
 
@@ -275,7 +297,7 @@ def run(batch: str, engine: str) -> None:
             env.update(PARTITIONS.selection(group, suite, engine))
             if not assignments[(f'{group}-{engine}', suite)]:
                 raise ValueError('Browser partition must execute cases')
-            result = subprocess.run([playwright(), 'test', '--config', str(TESTS / f'playwright.{suite}.config.js')], cwd=ROOT, env=env)
+            result = subprocess.run([playwright(), 'test', '--config', str(VIEW_TESTS / f'playwright.{suite}.config.js')], cwd=ROOT, env=env)
             if result.returncode:
                 failed.append(group + '/' + suite)
                 group_failed = True
@@ -297,7 +319,7 @@ def aggregate(collection=None) -> None:
     actual = [(path.parent.parent.name, path.parent.name) for path in reports]
     output = ARTIFACTS / 'navigation-qualification.json'
     try:
-        if collection is None and any(os.environ.get(name, 'success') != 'success' for name in ('FIXTURE_RESULT', 'BROWSER_RESULT', 'COMMAND_RESULT', 'RENDERER_RESULT', 'PERSISTED_RESULT')):
+        if collection is None and any(os.environ.get(name, 'success') != 'success' for name in ('FIXTURE_RESULT', 'BROWSER_RESULT', 'COMMAND_RESULT', 'RENDERER_RESULT', 'PERSISTED_RESULT', 'FAULT_BROWSER_RESULT', 'FAULT_PUBLIC_RESULT')):
             raise ValueError('A required fixture/browser job or publication command job failed or was cancelled')
         if len(actual) != len(expected) or set(actual) != expected:
             raise ValueError('Missing, duplicate or unexpected browser shard receipt')
@@ -319,11 +341,8 @@ def aggregate(collection=None) -> None:
             partition_reports.append((path.parent.parent.name, path.parent.name, report))
         PARTITIONS.verify_reports(assignments, partition_reports)
         result = module.aggregate([json.loads(path.read_text()) for path in inventories], evidence)
-        head = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
-        files = subprocess.check_output(['git', 'ls-files', '-z'], cwd=ROOT).decode().split('\0')
-        hashes = {name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest() for name in sorted(filter(None, files))}
-        tree_digest = hashlib.sha256(json.dumps(hashes, separators=(',', ':'), ensure_ascii=False).encode()).hexdigest()
-        if result['source_identity'] != {'head': head, 'tree_sha256': tree_digest, 'files': hashes}:
+        current_source = load_module(TESTS / 'execution/source_identity.py', 'browser_source_identity').current(ROOT)
+        if result['source_identity'] != current_source:
             raise ValueError('Browser receipts do not qualify this Git candidate')
         commands_spec = importlib.util.spec_from_file_location('publication_commands', TESTS / 'execution/publication_gate.py')
         commands = importlib.util.module_from_spec(commands_spec)
@@ -340,6 +359,8 @@ def aggregate(collection=None) -> None:
                 workflows={group: collection.inputs['renderer-' + group].workflow_identity() for group in controls.GROUPS})
         persisted = persisted_reader()
         cached = persisted.verify(ARTIFACTS / 'persisted-reader')
+        faults = load_module(TESTS / 'execution/frontend_faults.py', 'browser_fault_controls')
+        result['frontend_faults'] = faults.qualify(collection)
         if collection is not None:
             controllers.verify_execution(collection, 'persisted', ARTIFACTS / 'persisted-reader')
         if cached['source_identity'] != result['source_identity']:

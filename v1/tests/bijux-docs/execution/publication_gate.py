@@ -46,10 +46,11 @@ def write_json(path: Path, value: dict) -> None:
 
 @COSTS.measured('source_inventory')
 def source_identity() -> dict:
-    names = subprocess.check_output(['git', 'ls-files', '--cached', '--others', '--exclude-standard', '-z'], cwd=ROOT).decode().split('\0')
-    files = {name: digest(ROOT / name) for name in sorted(set(filter(None, names)))}
-    return {'head': subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip(),
-            'tree_sha256': hashlib.sha256(json.dumps(files, separators=(',', ':'), ensure_ascii=False).encode()).hexdigest(), 'files': files}
+    source = Path(__file__).with_name('source_identity.py')
+    module = ModuleType('publication_source_identity')
+    module.__file__ = str(source)
+    exec(compile(source.read_bytes(), str(source), 'exec'), module.__dict__)
+    return module.current(ROOT)
 
 
 def workflow_identity() -> dict:
@@ -116,7 +117,7 @@ def capture_case(test, destination: Path, facts: dict) -> None:
     facts['public_after'] = inventory(getattr(test, 'site', destination / 'missing'))
     if repo and (repo / 'artifacts').is_dir():
         shutil.copytree(repo / 'artifacts', destination / 'fixture-artifacts')
-    retained = ROOT / 'artifacts/website-delivery/renderer-command-qualification' / test._testMethodName
+    retained = ROOT.parent / 'artifacts/v1/website-delivery/renderer-command-qualification' / test._testMethodName
     if retained.is_dir():
         shutil.copytree(retained, destination / 'renderer-evidence')
     if hasattr(test, 'shared'):
@@ -241,8 +242,8 @@ def validate_case(case: dict, output: Path) -> None:
         raise ValueError('Command case did not execute its exact Make journey')
     command = commands[0]
     if 'test_runtime_admission_rejects' in case['id']:
-        if command['returncode'] == 0 or 'differs from exact admitted source' not in command['stderr'] or data['public_before'] != data['public_after']:
-            raise ValueError('Runtime rejection did not preserve the public artifact')
+        if command['returncode'] == 0 or 'Generated docs projection differs' not in command['stderr'] or data['public_before'] != data['public_after']:
+            raise ValueError('Changed projection was not rejected before public mutation')
         return
     availability = json.loads((path.parent / 'renderer-evidence/profile-availability.json').read_text())
     if command['returncode']:
@@ -288,6 +289,10 @@ def verify(output: Path, current_source: dict | None = None, workflow: dict | No
     return receipt
 
 
+def fixture_environment() -> dict[str, str]:
+    return dict(os.environ, PYTHONDONTWRITEBYTECODE='1', PYTHONPATH=str(ROOT.parent))
+
+
 def run(python: Path, output: Path) -> None:
     if output.exists() and any(output.iterdir()):
         raise ValueError('Preserve existing command evidence; select an empty output directory')
@@ -295,7 +300,7 @@ def run(python: Path, output: Path) -> None:
     source, workflow = source_identity(), workflow_identity()
     started = time.monotonic()
     child = subprocess.run([str(python.absolute()), str(Path(__file__).resolve()), '_execute', '--output', str(output)], cwd=ROOT,
-        env=dict(os.environ, PYTHONDONTWRITEBYTECODE='1'), capture_output=True, text=True)
+        env=fixture_environment(), capture_output=True, text=True)
     (output / 'runner.log').write_text(child.stdout + child.stderr)
     receipt = {'schema': 1, 'status': 'failed', 'verification_only': True, 'publication_approval': False,
         'workflow': workflow, 'source_before': source, 'source_after': source_identity(), 'child_exit': child.returncode,
@@ -323,7 +328,7 @@ def main() -> int:
     if args.operation == 'run' and args.python is None:
         parser.error('Command execution requires its selected fixture interpreter')
     output = args.output.absolute()
-    if not output.resolve().is_relative_to((ROOT / 'artifacts').resolve()):
+    if not output.resolve().is_relative_to((ROOT.parent / 'artifacts').resolve()):
         parser.error('Command outputs belong under repository artifacts/')
     try:
         if args.operation == '_execute':

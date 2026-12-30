@@ -31,7 +31,7 @@ def record(operation, elapsed, status, *, nested_seconds=0):
             'workflow_attempt': os.environ.get('GITHUB_RUN_ATTEMPT'),
             'workflow_checkout': os.environ.get('GITHUB_SHA'), 'pid': os.getpid(),
             'scope': 'Cost observation only; not source, runtime or execution authority.'}
-    directory = ROOT / 'artifacts/bijux-docs/cost-observations'
+    directory = ROOT.parent / 'artifacts/v1/bijux-docs/cost-observations'
     directory.mkdir(parents=True, exist_ok=True)
     path = directory / (owner + '.jsonl')
     if path.is_symlink():

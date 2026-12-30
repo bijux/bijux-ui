@@ -14,7 +14,7 @@ PROFILE = Path(os.environ.get('DOCS_MAKE_SOURCE', ROOT / 'makes/python/ci/docs.m
 
 class MaterialMakeAdmissionTests(unittest.TestCase):
     def setUp(self):
-        output = ROOT / 'artifacts/bijux-docs/make-material-admission'
+        output = ROOT.parent / 'artifacts/v1/bijux-docs/make-material-admission'
         output.mkdir(parents=True, exist_ok=True)
         self.directory = tempfile.TemporaryDirectory(dir=output)
         self.addCleanup(self.directory.cleanup)

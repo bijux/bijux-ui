@@ -15,12 +15,14 @@ import subprocess
 import sys
 
 SOURCE_PATHS = (
-    "shared/bijux-docs/tooling/security/renderer_fingerprints.py",
-    "tests/bijux-docs/generated/requirements.lock.txt",
-    "tests/bijux-docs/generated/build.py",
-    "makes/bijux-docs.mk",
-    ".github/workflows/bijux-std.yml",
-    "shared/bijux-docs/tooling/security/runtime_fingerprints.py",
+    "v1/shared/bijux-docs/tooling/security/renderer_fingerprints.py",
+    "v1/tests/bijux-docs/generated/requirements.lock.txt",
+    "v1/tests/bijux-docs/generated/build.py",
+    "v1/tests/bijux-docs/generated/source_ownership.py",
+    "v1/tests/bijux-docs/execution/setup_runtime.py",
+    "v1/makes/bijux-docs.mk",
+    ".github/workflows/mkdocs-browser.yml",
+    "v1/shared/bijux-docs/tooling/security/runtime_fingerprints.py",
 )
 VOLATILE_METADATA = {"RECORD", "INSTALLER", "direct_url.json", "REQUESTED"}
 PIN = re.compile(r"([A-Za-z0-9][A-Za-z0-9_.-]*)==([A-Za-z0-9][A-Za-z0-9_.+!-]*)")

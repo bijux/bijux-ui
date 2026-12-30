@@ -1,0 +1,427 @@
+name: MkDocs browser qualification
+on:
+  pull_request:
+    paths:
+      - v1/**
+      - tooling/**
+      - .github/workflows/mkdocs-browser.yml
+      - .github/workflows/mkdocs-unit.yml
+      - .github/workflows/verify.yml
+  push:
+    branches: [main]
+    paths:
+      - v1/**
+      - tooling/**
+      - .github/workflows/mkdocs-browser.yml
+      - .github/workflows/mkdocs-unit.yml
+      - .github/workflows/verify.yml
+permissions:
+  contents: read
+  actions: read
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  plan:
+    name: mkdocs / browser plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      browser: ${{ steps.plan.outputs.browser }}
+      renderer: ${{ steps.plan.outputs.renderer }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - id: plan
+        shell: bash
+        run: |
+          python3 -B - <<'PY'
+          import importlib.util, json, os
+          p = 'v1/tests/bijux-docs/execution/browser_gate.py'
+          spec = importlib.util.spec_from_file_location('gate', p)
+          gate = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(gate)
+          roles = gate.load_module(gate.TESTS / 'execution/browser_roles.py', 'roles')
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+              print('browser=' + json.dumps({'batch': list(gate.BATCHES), 'engine': list(gate.ENGINES)}, separators=(',', ':')), file=output)
+              print('renderer=' + json.dumps({'group': list(roles.RENDERER_GROUPS)}, separators=(',', ':')), file=output)
+          PY
+  fixtures:
+    name: mkdocs / navigation fixtures
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      attempt: ${{ steps.identity.outputs.attempt }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.21.0'
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.13.18'
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+        with:
+          version: '0.11.17'
+      - id: runtime
+        run: python -B v1/tests/bijux-docs/execution/setup_runtime.py
+      - name: Build and identify strict browser fixtures once
+        shell: bash
+        run: |
+          set -euo pipefail
+          python='${{ steps.runtime.outputs.python }}'
+          "$python" -B v1/tests/bijux-docs/generated/build.py --output "$GITHUB_WORKSPACE/artifacts/v1/bijux-docs/generated"
+          "$python" -B v1/tests/bijux-docs/generated/build.py --output "$GITHUB_WORKSPACE/artifacts/v1/bijux-docs/contrast-generated" --base-url http://127.0.0.1:62599
+          "$python" -B v1/shared/bijux-docs/tooling/security/renderer_fingerprints.py --output artifacts/v1/bijux-docs/renderer-source-observation.json
+          python3 -B v1/tests/bijux-docs/execution/browser_gate.py prepare
+      - id: identity
+        run: echo "attempt=$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+      - name: Retain source-bound fixtures and canonical case inventory
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: docs-browser-fixtures-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            artifacts/v1/bijux-docs/browser-fixtures.tar.gz
+            artifacts/v1/bijux-docs/browser-fixtures.sha256
+            artifacts/v1/bijux-docs/browser-packages.tar.gz
+            artifacts/v1/bijux-docs/browser-packages.json
+            artifacts/v1/bijux-docs/producer-envelope.json
+            artifacts/v1/bijux-docs/inventories/*.json
+            artifacts/v1/bijux-docs/renderer-source-observation.json
+            artifacts/v1/bijux-docs/generated/build-*.log
+            artifacts/v1/bijux-docs/contrast-generated/build-*.log
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 14
+  browsers:
+    name: mkdocs / navigation ${{ matrix.batch }} / ${{ matrix.engine }}
+    needs: [plan, fixtures]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      max-parallel: 12
+      matrix: ${{ fromJSON(needs.plan.outputs.browser) }}
+    container:
+      image: mcr.microsoft.com/playwright@sha256:6446946a1d9fd62d9ae501312a2d76a43ee688542b21622056a372959b65d63d
+      options: --ipc=host
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Trust this checkout inside the isolated container
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.21.0'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        if: ${{ needs.fixtures.outputs.attempt == github.run_attempt }}
+        with:
+          name: docs-browser-fixtures-${{ github.sha }}-${{ github.run_attempt }}
+          path: artifacts/v1/bijux-docs
+      - name: Execute assigned browser journeys
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_WORKFLOW_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+          BATCH: ${{ matrix.batch }}
+          ENGINE: ${{ matrix.engine }}
+        run: |
+          export HOME=/root
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          python3 -B v1/tests/bijux-docs/execution/browser_gate.py run --batch "$BATCH" --engine "$ENGINE"
+      - name: Retain exact shard receipts and failure diagnostics
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: docs-browser-shard-${{ matrix.batch }}-${{ matrix.engine }}-${{ github.sha }}-${{ github.run_attempt }}
+          path: artifacts/v1/bijux-docs/shards
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 14
+  renderer:
+    name: mkdocs / renderer controls / ${{ matrix.group }}
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.renderer) }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.21.0'
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.13.18'
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+        with:
+          version: '0.11.17'
+      - id: runtime
+        run: python -B v1/tests/bijux-docs/execution/setup_runtime.py
+      - name: Execute every source-owned renderer control
+        env:
+          GROUP: ${{ matrix.group }}
+          PYTHON: ${{ steps.runtime.outputs.python }}
+        run: python3 -B v1/tests/bijux-docs/execution/renderer_controls.py run --python "$PYTHON" --node "$(command -v node)" --group "$GROUP" --output "$GITHUB_WORKSPACE/artifacts/v1/bijux-docs/renderer-controls/$GROUP"
+      - name: Retain native unit events and physical runtime receipts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: docs-renderer-controls-${{ matrix.group }}-${{ github.sha }}-${{ github.run_attempt }}
+          path: artifacts/v1/bijux-docs/renderer-controls
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 14
+  commands:
+    name: mkdocs / publication commands
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.21.0'
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.13.18'
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+        with:
+          version: '0.11.17'
+      - id: runtime
+        run: python -B v1/tests/bijux-docs/execution/setup_runtime.py
+      - name: Execute publication command controls
+        env:
+          PYTHON: ${{ steps.runtime.outputs.python }}
+        run: python3 -B v1/tests/bijux-docs/execution/publication_gate.py run --python "$PYTHON" --output "$GITHUB_WORKSPACE/artifacts/v1/bijux-docs/publication-commands"
+      - name: Retain command receipts and mutation witnesses
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: docs-publication-commands-${{ github.sha }}-${{ github.run_attempt }}
+          path: artifacts/v1/bijux-docs/publication-commands
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 14
+  persisted:
+    name: mkdocs / persisted native reader / chromium
+    needs: [plan, fixtures]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    container:
+      image: mcr.microsoft.com/playwright@sha256:6446946a1d9fd62d9ae501312a2d76a43ee688542b21622056a372959b65d63d
+      options: --ipc=host
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Trust this checkout inside the isolated container
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.21.0'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        if: ${{ needs.fixtures.outputs.attempt == github.run_attempt }}
+        with:
+          name: docs-browser-fixtures-${{ github.sha }}-${{ github.run_attempt }}
+          path: artifacts/v1/bijux-docs
+      - name: Execute persisted native reader journey
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_WORKFLOW_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: python3 -B v1/tests/bijux-docs/execution/persisted_reader.py run
+      - name: Retain native cached reader evidence and failures
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: docs-persisted-native-reader-${{ github.sha }}-${{ github.run_attempt }}
+          path: artifacts/v1/bijux-docs/persisted-reader
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 14
+  faults:
+    name: mkdocs / frontend fault controls / ${{ matrix.engine }}
+    needs: [plan, fixtures]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, firefox, webkit]
+    container:
+      image: mcr.microsoft.com/playwright@sha256:6446946a1d9fd62d9ae501312a2d76a43ee688542b21622056a372959b65d63d
+      options: --ipc=host
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Trust this checkout inside the isolated container
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.21.0'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        if: ${{ needs.fixtures.outputs.attempt == github.run_attempt }}
+        with:
+          name: docs-browser-fixtures-${{ github.sha }}-${{ github.run_attempt }}
+          path: artifacts/v1/bijux-docs
+      - name: Execute browser fault controls
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_WORKFLOW_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+          ENGINE: ${{ matrix.engine }}
+        run: |
+          export HOME=/root
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          python3 -B v1/tests/bijux-docs/execution/frontend_faults.py browser --engine "$ENGINE"
+      - name: Retain intentional failure reports and clean controls
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: docs-frontend-faults-browser-${{ matrix.engine }}-${{ github.sha }}-${{ github.run_attempt }}
+          path: artifacts/v1/bijux-docs/frontend-faults
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 14
+  public:
+    name: mkdocs / frontend public artifact fault controls
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.21.0'
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.13.18'
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+        with:
+          version: '0.11.17'
+      - id: runtime
+        run: python -B v1/tests/bijux-docs/execution/setup_runtime.py
+      - name: Execute public artifact fault controls
+        env:
+          PYTHON: ${{ steps.runtime.outputs.python }}
+        run: python3 -B v1/tests/bijux-docs/execution/frontend_faults.py public --python "$PYTHON"
+      - name: Retain real public fixture and mutated artifact receipts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: docs-frontend-faults-public-${{ github.sha }}-${{ github.run_attempt }}
+          path: artifacts/v1/bijux-docs/frontend-faults
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 14
+  navigation:
+    name: mkdocs / navigation
+    if: always()
+    needs: [plan, fixtures, browsers, renderer, commands, persisted, faults, public]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Download fixture evidence
+        if: ${{ github.run_attempt == 1 }}
+        continue-on-error: true
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: docs-browser-fixtures-${{ github.sha }}-${{ github.run_attempt }}
+          path: artifacts/v1/bijux-docs
+      - name: Download browser shard evidence
+        if: ${{ github.run_attempt == 1 }}
+        continue-on-error: true
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: docs-browser-shard-*-${{ github.sha }}-${{ github.run_attempt }}
+          path: artifacts/v1/bijux-docs/shards
+          merge-multiple: true
+      - name: Download renderer control evidence
+        if: ${{ github.run_attempt == 1 }}
+        continue-on-error: true
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: docs-renderer-controls-*-${{ github.sha }}-${{ github.run_attempt }}
+          path: artifacts/v1/bijux-docs/renderer-controls
+          merge-multiple: true
+      - name: Download command evidence
+        if: ${{ github.run_attempt == 1 }}
+        continue-on-error: true
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: docs-publication-commands-${{ github.sha }}-${{ github.run_attempt }}
+          path: artifacts/v1/bijux-docs/publication-commands
+      - name: Download persisted reader evidence
+        if: ${{ github.run_attempt == 1 }}
+        continue-on-error: true
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: docs-persisted-native-reader-${{ github.sha }}-${{ github.run_attempt }}
+          path: artifacts/v1/bijux-docs/persisted-reader
+      - name: Download browser fault evidence
+        if: ${{ github.run_attempt == 1 }}
+        continue-on-error: true
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: docs-frontend-faults-browser-*-${{ github.sha }}-${{ github.run_attempt }}
+          path: artifacts/v1/bijux-docs/frontend-faults
+          merge-multiple: true
+      - name: Download public fault evidence
+        if: ${{ github.run_attempt == 1 }}
+        continue-on-error: true
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: docs-frontend-faults-public-${{ github.sha }}-${{ github.run_attempt }}
+          path: artifacts/v1/bijux-docs/frontend-faults
+      - name: Reconcile browser execution and controls
+        if: always()
+        env:
+          FIXTURE_RESULT: ${{ needs.fixtures.result }}
+          BROWSER_RESULT: ${{ needs.browsers.result }}
+          RENDERER_RESULT: ${{ needs.renderer.result }}
+          COMMAND_RESULT: ${{ needs.commands.result }}
+          PERSISTED_RESULT: ${{ needs.persisted.result }}
+          FAULT_BROWSER_RESULT: ${{ needs.faults.result }}
+          FAULT_PUBLIC_RESULT: ${{ needs.public.result }}
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_WORKFLOW_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          if [ "$GITHUB_RUN_ATTEMPT" -gt 1 ]; then
+            python3 -B v1/tests/bijux-docs/execution/workflow_controllers.py aggregate
+          else
+            python3 -B v1/tests/bijux-docs/execution/browser_gate.py aggregate
+          fi
+      - name: Retain complete navigation qualification
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: docs-navigation-complete-${{ github.sha }}-${{ github.run_attempt }}
+          path: artifacts/v1/bijux-docs/navigation-qualification.json
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 14

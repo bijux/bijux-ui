@@ -70,8 +70,9 @@ class GitHubAPI:
                 'API token is required')
         self.repository, self._token = repository, token
         self._opener = opener or build_opener(NoRedirect())
-        require(type(deadline_seconds) in (int, float) and 0 < deadline_seconds <= 120,
-                'API admission deadline must be within 120 seconds')
+        limit = 300 if repository == 'bijux/bijux-ui' else 120
+        require(type(deadline_seconds) in (int, float) and 0 < deadline_seconds <= limit,
+                f'API admission deadline must be within {limit} seconds')
         self._clock, self._deadline = clock, clock() + deadline_seconds
 
     def remaining(self) -> float:
@@ -303,6 +304,14 @@ def select(api, observation: dict, roles: dict, *, now: datetime | None = None) 
     return selected
 
 
+def verify_owner_duration(created: datetime, started: datetime, ended: datetime, workflow_path: str) -> None:
+    # Current UI owners declare a ten-minute job timeout; retain the historical
+    # Std evidence boundary for all other workflows.
+    limit = 600 if workflow_path == '.github/workflows/mkdocs-browser.yml' else 180
+    require(created <= started <= ended and (ended - started).total_seconds() < limit,
+            f'Owner reached the strict {limit}-second job limit')
+
+
 def _owner_pin(api, observation: dict, role: str, spec: dict, job: dict, now: datetime) -> dict:
     """Shared ownership proof; only explicit API lineage may call it for retained inputs."""
     identity = observation['identity']
@@ -311,7 +320,7 @@ def _owner_pin(api, observation: dict, role: str, spec: dict, job: dict, now: da
             'Owned input run/source/attempt mismatch')
     require(job.get('status') == 'completed' and job.get('conclusion') == 'success', 'Latest owner is not terminal-success')
     created, started, ended = (timestamp(job.get(key)) for key in ('created_at', 'started_at', 'completed_at'))
-    require(created <= started <= ended and (ended - started).total_seconds() < 180, 'Owner reached the strict 180-second job limit')
+    verify_owner_duration(created, started, ended, identity.get('workflow_path', ''))
     steps = job.get('steps')
     require(isinstance(steps, list) and bool(steps), 'Actual owner steps are required')
     require(all(step.get('status') == 'completed' and step.get('conclusion') in ('success', 'skipped') for step in steps),

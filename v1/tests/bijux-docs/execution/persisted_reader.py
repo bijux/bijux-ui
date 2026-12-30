@@ -13,11 +13,12 @@ import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[3]
 TESTS = ROOT / 'tests/bijux-docs'
-ARTIFACTS = ROOT / 'artifacts/bijux-docs'
+ARTIFACTS = ROOT.parent / 'artifacts/v1/bijux-docs'
 SUITE = 'persisted-reader-history'
 SCOPE = 'persisted_native_diagram_reader_chromium'
 PROJECTS = ('chromium-reader-narrow', 'chromium-reader-phone', 'chromium-reader-desktop')
-JOB = 'std / persisted native reader / chromium'
+JOB = 'mkdocs / persisted native reader / chromium'
+HISTORICAL_JOB = 'std / persisted native reader / chromium'
 
 
 def require(condition: bool, message: str) -> None:
@@ -107,13 +108,7 @@ def qualify_journey(result: dict) -> dict:
 
 
 def current_source_identity() -> dict:
-    owner = subprocess.check_output(['git', 'rev-parse', '--show-toplevel'], cwd=ROOT, text=True).strip()
-    require(Path(owner) == ROOT, 'Dedicated cached reader source must own its Git root')
-    head = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
-    names = subprocess.check_output(['git', 'ls-files', '-z'], cwd=ROOT, text=True).split('\0')
-    hashes = {name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest() for name in sorted(filter(None, names))}
-    tree = hashlib.sha256(json.dumps(hashes, separators=(',', ':'), ensure_ascii=False).encode()).hexdigest()
-    return {'head': head, 'tree_sha256': tree, 'files': hashes}
+    return load(TESTS / 'execution/source_identity.py', 'cached_reader_source_identity').current(ROOT)
 
 
 def derive(output: Path, inventory_path: Path, original_source=None) -> dict:
@@ -164,7 +159,7 @@ def run() -> None:
     output.mkdir(parents=True, exist_ok=True)
     env = gate.environment(SUITE, output)
     env['BIJUX_UI_BROWSER_ENGINE'] = 'chromium'
-    command = [gate.playwright(), 'test', '--config', str(TESTS / f'playwright.{SUITE}.config.js')]
+    command = [gate.playwright(), 'test', '--config', str(gate.VIEW_TESTS / f'playwright.{SUITE}.config.js')]
     process = subprocess.run(command, cwd=ROOT, env=env)
     try:
         require(process.returncode == 0, 'Dedicated cached reader process was not terminal-success')

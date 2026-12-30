@@ -60,7 +60,7 @@ def qualify(api, root, plan):
     jobs = {row['name']: row for row in observation.observation['latest']['jobs']}
     SOURCE.require(set(jobs) == names and all(row.get('status') == 'completed' and row.get('conclusion') == 'success'
                     for row in jobs.values()), 'Accepted full producer has missing failed or skipped source-owned jobs')
-    roles = load('workflow_collection.py').registry()
+    roles = load('workflow_collection.py').registry(historical=True)
     wanted = {key: {name: value[name] for name in ('job_name', 'artifact_prefix', 'upload_step')}
               for key, value in roles.items() if key == 'producer' or key.startswith('fault-')}
     wanted['complete'] = {'job_name': 'std / navigation', 'artifact_prefix': 'docs-navigation-complete',

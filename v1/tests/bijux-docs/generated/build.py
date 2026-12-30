@@ -22,9 +22,10 @@ from fixtures.diagram_trust import authored_sources as diagram_trust_authored_so
 from fixtures.diagram_trust import pages as diagram_trust_pages
 from fixtures.native_reader import pages as native_reader_pages
 from fixtures.search_modality import pages as search_modality_pages
+from source_ownership import observe as observe_source_ownership
 
 ROOT = Path(__file__).resolve().parents[3]
-ARTIFACTS = ROOT / "artifacts/bijux-docs"
+ARTIFACTS = ROOT.parent / "artifacts/v1/bijux-docs"
 sys.path.insert(0, str(ROOT / "tests/bijux-docs/execution"))
 from fixture_archive import configurations_digest, open_directory, read_file
 MERMAID_SHA256 = "3a93016a73dc82ba890d919f9bbb176f3da9d98341650c0b517f2595cc68fef8"
@@ -296,16 +297,9 @@ def build(shared: Path, output: Path, base_url: str) -> None:
         shutil.copytree(work / "site", destination, dirs_exist_ok=True)
     if original != digest_tree(shared):
         raise RuntimeError("Canonical source changed while fixture rendering; rebuild a coherent candidate")
-    git_root = Path(subprocess.check_output(["git", "rev-parse", "--show-toplevel"], cwd=ROOT, text=True).strip())
-    owns_source = git_root == ROOT and shared.is_relative_to(ROOT)
-    if owns_source:
-        source_path = str(shared.relative_to(ROOT))
-        owns_source = bool(subprocess.check_output(["git", "ls-files", "--", source_path], cwd=ROOT, text=True).strip())
     manifest = {
         "schema": 1, "source_root": str(shared), "source_files": original,
-        "source_sha": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip() if owns_source else None,
-        "source_tree_dirty": bool(subprocess.check_output(["git", "status", "--porcelain", "--", source_path], cwd=ROOT, text=True).strip()) if owns_source else None,
-        "source_identity": "tracked repository source" if owns_source else "untracked artifact source; file digests are authoritative",
+        **observe_source_ownership(ROOT, shared),
         "toolchain": {name: importlib.metadata.version(name) for name in ["mkdocs", "mkdocs-material", "mkdocs-autorefs", "pymdown-extensions"]},
         "vendor": {"url": None if baseline.get("diagram") else MERMAID_URL, "sha256": baseline.get("diagram", {}).get("sha256", MERMAID_SHA256), "source": str(vendor_file)},
         "base_url": base_url, "scenarios": captured_scenarios,

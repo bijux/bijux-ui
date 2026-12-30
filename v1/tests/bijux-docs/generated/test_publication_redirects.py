@@ -19,7 +19,7 @@ class DocumentationRedirectTests(unittest.TestCase):
 
     def setUp(self):
         self.assertTrue(RUNTIME.is_file(), "Prepare actual renderer: make ui-test-install-docs; install mkdocs-redirects==1.2.3")
-        parent = ROOT / "artifacts/website-security/redirect-tests"
+        parent = ROOT.parent / "artifacts/v1/website-security/redirect-tests"
         parent.mkdir(parents=True, exist_ok=True)
         self.scratch = tempfile.TemporaryDirectory(dir=parent)
         self.addCleanup(self.scratch.cleanup)

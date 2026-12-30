@@ -3,6 +3,11 @@ const test = require("node:test"), assert = require("node:assert/strict");
 const fs = require("node:fs"), path = require("node:path"), cp = require("node:child_process"), crypto = require("node:crypto");
 const root = path.resolve(__dirname, "../../.."), tests = path.join(root, "tests/bijux-docs");
 const sha1 = text => crypto.createHash("sha1").update(text).digest("hex").slice(0, 20);
+// Copied contributor sources link their owned runtime here. Keep the same
+// module identity as the inventory process when Node preserves symlinks.
+const linkedPlaywright = path.join(tests, "node_modules/@playwright/test");
+const playwright = fs.existsSync(linkedPlaywright) ? linkedPlaywright : require.resolve("@playwright/test");
+const playwrightCli = fs.existsSync(linkedPlaywright) ? path.join(linkedPlaywright, "cli.js") : require.resolve("@playwright/test/cli");
 
 function environment(suite, output, fixture) {
   const program = [
@@ -57,7 +62,7 @@ test("concurrent helper inventories and real workers retain complete metadata wi
   }));
   const helper = path.join(source, "helper.js");
   const helperText = [
-    `const { test, expect } = require(${JSON.stringify(require.resolve("@playwright/test"))});`,
+    `const { test, expect } = require(${JSON.stringify(playwright)});`,
     'const fs = require("node:fs"), path = require("node:path");',
     'const barrier = process.env.BIJUX_COMPILER_CONTROL_BARRIER;',
     'fs.writeFileSync(path.join(barrier, process.env.BIJUX_COMPILER_CONTROL_OWNER), "collecting");',
@@ -119,7 +124,7 @@ test("concurrent helper inventories and real workers retain complete metadata wi
           env.BIJUX_COMPILER_CONTROL_OWNER = `${operation}-${suite}`;
           const args = operation === "inventory"
             ? [path.join(tests, "reporting/inventory.js"), "--config", config, "--output", path.join(output, "inventory.json")]
-            : [require.resolve("@playwright/test/cli"), "test", "--config", config, "--reporter", reporter];
+            : [playwrightCli, "test", "--config", config, "--reporter", reporter];
           executions.push(launch(args, env, path.join(output, `${state}.log`)));
         }
       }

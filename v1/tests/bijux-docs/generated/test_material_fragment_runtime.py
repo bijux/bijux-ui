@@ -18,7 +18,7 @@ spec.loader.exec_module(runtime)
 
 class MaterialFragmentRuntimeTests(unittest.TestCase):
     def setUp(self):
-        parent = ROOT / 'artifacts/bijux-docs/fragment-admission-tests'
+        parent = ROOT.parent / 'artifacts/v1/bijux-docs/fragment-admission-tests'
         parent.mkdir(parents=True, exist_ok=True)
         self.directory = tempfile.TemporaryDirectory(dir=parent)
         self.addCleanup(self.directory.cleanup)

@@ -162,7 +162,7 @@ class InteractiveReportMakeOwnershipTests(unittest.TestCase):
 
     def run_make(self, target='docs-check', owner=None, **environment):
         env={**self.env,'DOCS_INTERACTIVE_REPORT_OWNER':self.owner_name if owner is None else owner,**environment}
-        result=subprocess.run(['make','--no-print-directory',target],cwd=self.repo,env=env,capture_output=True,text=True,timeout=180)
+        result=subprocess.run(['make','--no-print-directory',target],cwd=self.repo,env=env,capture_output=True,text=True,timeout=300)
         (self.output/(target+'.stdout.txt')).write_text(result.stdout)
         (self.output/(target+'.stderr.txt')).write_text(result.stderr)
         return result

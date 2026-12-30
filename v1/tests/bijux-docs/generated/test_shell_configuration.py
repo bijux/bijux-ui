@@ -19,7 +19,7 @@ SPEC.loader.exec_module(validator)
 
 class ShellConfigurationLoaderTests(unittest.TestCase):
     def parse(self, content):
-        parent = ROOT / "artifacts/bijux-docs/shell-configuration"
+        parent = ROOT.parent / "artifacts/v1/bijux-docs/shell-configuration"
         parent.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(dir=parent) as directory:
             path = Path(directory) / "authored.yml"
@@ -79,7 +79,7 @@ class ShellConfigurationLoaderTests(unittest.TestCase):
         return repo, config, root
 
     def test_real_cli_retains_valid_effective_configuration_without_writes(self):
-        parent = ROOT / "artifacts/bijux-docs/shell-configuration"
+        parent = ROOT.parent / "artifacts/v1/bijux-docs/shell-configuration"
         parent.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(dir=parent) as directory:
             repo, _, _ = self.cli_fixture(directory)
@@ -90,7 +90,7 @@ class ShellConfigurationLoaderTests(unittest.TestCase):
             self.assertEqual(before, {name: (repo / name).read_bytes() for name in before})
 
     def test_real_cli_names_root_mode_and_missing_shared_destination_without_writes(self):
-        parent = ROOT / "artifacts/bijux-docs/shell-configuration"
+        parent = ROOT.parent / "artifacts/v1/bijux-docs/shell-configuration"
         parent.mkdir(parents=True, exist_ok=True)
         for fault in ("mode", "destination"):
             with self.subTest(fault=fault), tempfile.TemporaryDirectory(dir=parent) as directory:

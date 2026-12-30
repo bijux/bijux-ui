@@ -66,7 +66,7 @@ def pack(runtime, source, archive):
     transport.require(npm.name == 'npm-cli.js' and npm.parent.name == 'bin', 'npm must use its installed package entrypoint')
     npm_root = npm.parent.parent
     archive.parent.mkdir(parents=True, exist_ok=True)
-    costs = root / 'artifacts/bijux-docs/cost-observations'
+    costs = root.parent / 'artifacts/v1/bijux-docs/cost-observations'
     transport.require(not any(path.is_symlink() for path in (costs, *costs.parents)), 'Linked package observation output')
     costs.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix='package-platform-', dir=archive.parent) as folder:

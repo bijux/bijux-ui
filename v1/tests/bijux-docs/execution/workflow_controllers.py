@@ -18,7 +18,7 @@ import sys
 from types import ModuleType
 
 ROOT = Path(__file__).resolve().parents[3]
-ARTIFACTS = ROOT / 'artifacts/bijux-docs'
+ARTIFACTS = ROOT.parent / 'artifacts/v1/bijux-docs'
 
 
 def require(condition: bool, message: str) -> None:
@@ -53,7 +53,7 @@ def recovery() -> bool:
     if context.gitlab():
         context.execution_identity()
         return False
-    if os.environ.get('GITHUB_REPOSITORY') != 'bijux/bijux-std':
+    if os.environ.get('GITHUB_REPOSITORY') != 'bijux/bijux-ui':
         return False
     attempt = os.environ.get('GITHUB_RUN_ATTEMPT', '1')
     require(re.fullmatch(r'[1-9][0-9]*', attempt) is not None, 'Actual positive workflow attempt is required')
@@ -85,7 +85,8 @@ def collect(stage: str, *, caller=None):
     require(isinstance(token, str) and bool(token), 'Read-only workflow token is required for recovery')
     require(isinstance(head, str) and re.fullmatch(r'[a-f0-9]{40}', head) is not None,
             'Actual full workflow source SHA is required for recovery')
-    api = collection.LINEAGE.ARTIFACTS.GitHubAPI(os.environ['GITHUB_REPOSITORY'], token)
+    deadline = 300 if stage == 'navigation' else 120
+    api = collection.LINEAGE.ARTIFACTS.GitHubAPI(os.environ['GITHUB_REPOSITORY'], token, deadline_seconds=deadline)
     def retain(record):
         folder = ARTIFACTS / 'collection'
         parent = collection._directory(folder)

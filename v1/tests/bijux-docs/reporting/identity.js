@@ -27,13 +27,14 @@ function operationCost(operation, procedure) {
 function sourceIdentity() { return operationCost("source_inventory", sourceInventory); }
 function sourceInventory() {
   let head = null, files;
+  let owner;
   try {
-    const owner = cp.execFileSync("git", ["rev-parse", "--show-toplevel"], { cwd: root, encoding: "utf8" }).trim();
-    if (owner === root) {
-      head = cp.execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim();
-      files = cp.execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8" }).split("\0").filter(Boolean);
-    }
+    owner = cp.execFileSync("git", ["rev-parse", "--show-toplevel"], { cwd: root, encoding: "utf8" }).trim();
   } catch { /* Artifact archives have no owned Git history; file identities remain authoritative. */ }
+  if (owner && fs.existsSync(path.join(owner, "v1")) && fs.realpathSync(path.join(owner, "v1")) === fs.realpathSync(root)) {
+    const helper = path.join(root, "tests/bijux-docs/execution/source_identity.py");
+    return JSON.parse(cp.execFileSync(process.env.BIJUX_UI_PYTHON || "python3", ["-B", helper], { cwd: root, encoding: "utf8" }));
+  }
   if (!files) {
     files = [];
     function walk(dir) { for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {

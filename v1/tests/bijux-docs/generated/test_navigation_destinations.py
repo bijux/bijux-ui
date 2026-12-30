@@ -33,7 +33,7 @@ def partition(destinations, owners=None):
 
 class NavigationDestinationsTests(unittest.TestCase):
     def test_expected_destinations_match_every_authored_branch_and_heading(self):
-        parent = ROOT / "artifacts/bijux-docs/navigation-graph-tests"
+        parent = ROOT.parent / "artifacts/v1/bijux-docs/navigation-graph-tests"
         parent.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(dir=parent) as directory:
             docs = Path(directory)
