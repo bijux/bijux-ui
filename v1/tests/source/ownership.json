@@ -353,6 +353,21 @@
         "v1/tests/bijux-docs/execution/browser_gate.py"
       ]
     },
+    "browser_qualification/test_operation_costs.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "browser_qualification.test_operation_costs.OperationCostTests.test_invalid_clocks_and_journal_alias_refuse",
+        "browser_qualification.test_operation_costs.OperationCostTests.test_native_javascript_source_inventory_keeps_stdout_identity_separate_from_cost_logs",
+        "browser_qualification.test_operation_costs.OperationCostTests.test_nested_runtime_inventories_do_not_count_the_same_interval_twice",
+        "browser_qualification.test_operation_costs.OperationCostTests.test_success_and_failure_preserve_return_and_exception_with_distinct_non_authority_observations"
+      ],
+      "fixtures": [
+        "v1/tests/source/browser_qualification/test_operation_costs.py",
+        "v1/tests/bijux-docs/execution/costs/observations.py",
+        "v1/tests/bijux-docs/reporting/identity.js"
+      ]
+    },
     "browser_qualification/test_partitions.py": {
       "owner": "ui",
       "status": "active",
