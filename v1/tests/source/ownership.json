@@ -150,6 +150,37 @@
         "v1/tests/bijux-docs/reporting/aggregate.py"
       ]
     },
+    "publication_qualification/test_publication_security.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_publication_security.PublicationSecurityTests.test_active_and_external_svg_document_content_rejected",
+        "publication_qualification.test_publication_security.PublicationSecurityTests.test_changed_added_and_removed_upload_bytes_rejected",
+        "publication_qualification.test_publication_security.PublicationSecurityTests.test_default_branch_and_version_tags_admitted",
+        "publication_qualification.test_publication_security.PublicationSecurityTests.test_empty_and_multiline_verifier_rejected",
+        "publication_qualification.test_publication_security.PublicationSecurityTests.test_escaped_code_example_remains_readable",
+        "publication_qualification.test_publication_security.PublicationSecurityTests.test_executable_attributes_and_wrong_canonical_rejected",
+        "publication_qualification.test_publication_security.PublicationSecurityTests.test_foreign_loopback_and_newline_site_identity_rejected",
+        "publication_qualification.test_publication_security.PublicationSecurityTests.test_missing_exact_output_does_not_admit_stale_candidate",
+        "publication_qualification.test_publication_security.PublicationSecurityTests.test_owned_map_exception_cannot_admit_private_dotfile",
+        "publication_qualification.test_publication_security.PublicationSecurityTests.test_policy_change_invalidates_previous_admission",
+        "publication_qualification.test_publication_security.PublicationSecurityTests.test_previous_byte_restore_qualifies_recovery_identity",
+        "publication_qualification.test_publication_security.PublicationSecurityTests.test_private_configs_maps_and_executables_rejected",
+        "publication_qualification.test_publication_security.PublicationSecurityTests.test_private_marker_error_never_prints_private_value",
+        "publication_qualification.test_publication_security.PublicationSecurityTests.test_scientific_metadata_cannot_admit_active_or_unscoped_foreign_content",
+        "publication_qualification.test_publication_security.PublicationSecurityTests.test_scientific_svg_remains_a_passive_public_figure",
+        "publication_qualification.test_publication_security.PublicationSecurityTests.test_size_and_file_budgets_reject_candidate",
+        "publication_qualification.test_publication_security.PublicationSecurityTests.test_svg_parser_declarations_and_asset_budget_fail_closed",
+        "publication_qualification.test_publication_security.PublicationSecurityTests.test_symlink_root_and_nested_file_rejected",
+        "publication_qualification.test_publication_security.PublicationSecurityTests.test_traversal_shell_and_foreign_output_paths_rejected",
+        "publication_qualification.test_publication_security.PublicationSecurityTests.test_untrusted_events_and_reusable_feature_refs_rejected"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_publication_security.py",
+        "v1/shared/bijux-docs/security/publication.py",
+        "v1/shared/bijux-docs/security/policy.json"
+      ]
+    },
     "test_browser_source_identity.py": {
       "owner": "ui",
       "status": "active",
