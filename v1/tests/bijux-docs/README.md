@@ -1,11 +1,19 @@
 # Generated navigation qualification
 
+For the supported contributor commands, prerequisites, evidence paths and
+cleanup behavior, see [MkDocs contributor checks](../../README.md#contributor-checks).
+From the repository root, use `python -m v1.tooling.development`; the bare
+`make ui-test-*` commands below describe the historical Std execution layout
+and are not current UI checkout instructions.
+
+## Historical generated-shell evidence
+
 The navigation gate renders canonical `shared/bijux-docs` through real MkDocs
 1.6.1 and Material 9.7.7, including the native layout, index, worker, configured
 imports and shell runtime. Its acceptance uses ordinary pointer and keyboard
 input. It never forces a click or mutates a checkbox to produce acceptance.
 
-## Setup and required gate
+## Historical setup and gate
 
 Use the CI-admitted Node 24.21.0 and the exact Playwright 1.58.2 lock. Renderer
 dependencies are locked in `generated/requirements.lock.txt`. Python environments,

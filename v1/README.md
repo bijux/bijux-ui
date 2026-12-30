@@ -10,13 +10,43 @@ snapshots and their pins remain supported while consumers adopt UI separately;
 a UI commit never changes the meaning of an existing Std pin. The current
 consumers may select UI source for publication using an explicit UI pin.
 That option does not by itself migrate a consumer or deploy a site.
-The legacy projection instructions in the imported shell describe the existing
-Std-based consumer path until that path is migrated.
 The imported test tree still requires its documented locked tools and generated
 fixtures. A successful unit run alone does not establish browser parity.
 The [consumer inventory](CONSUMERS.md) records discovered Std pins and the
 limits of that inspection. The [qualification boundaries](QUALIFICATION.md)
 identify tests that still exercise Std-owned interfaces.
+
+## Contributor checks
+
+From the repository root, select Python 3.13.18, Node 24.21.0 and uv 0.11.17.
+Git and npm are required. The full developer gate also requires Ruby with Psych.
+On Linux, browser system packages can be installed with the optional
+`--with-deps` flag; that operation may require system privileges.
+
+```sh
+python -m v1.tooling.development setup
+python -m v1.tooling.development quick
+python -m v1.tooling.development install-browsers --engine chromium
+python -m v1.tooling.development browser
+python -m v1.tooling.development install-browsers
+python -m v1.tooling.development full
+python -m v1.tooling.development clean
+```
+
+`setup` installs the exact Python and Node locks under `artifacts/v1/development`;
+repeating it reuses a matching runtime. `quick` runs the reader unit tests and
+focused Python controls. `browser` builds a source snapshot and runs one real
+Chromium search journey. It prints the evidence directory, which retains its
+source identity and JUnit report. `full` runs the current generated and source
+Python inventories and the complete nine-project generated-shell matrix. The
+broader browser programme, image publication and deployed-site verification have
+separate qualification requirements; this command does not claim those results.
+
+`clean` removes only unchanged, regenerable sites from successful reader or qualification runs
+when their captured source still matches. It retains source snapshots, reports,
+runtimes, changed files and failed-run evidence. Concurrent contributor commands
+are refused rather than sharing a mutable runtime. Run `install-browsers` without
+`--engine` to install all three engines for the full matrix.
 
 `tooling/verify_source.py` compares a source directory with the complete
 GitHub tree for an exact commit. It checks that the commit is in main history.
