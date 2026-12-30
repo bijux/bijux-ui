@@ -449,6 +449,31 @@
         "v1/tests/bijux-docs/execution/renderer_controls.py"
       ]
     },
+    "browser_qualification/test_runtime_transport.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "browser_qualification.test_runtime_transport.RuntimeTransportTests.test_archive_alias_links_duplicate_members_and_trailing_data_refuse",
+        "browser_qualification.test_runtime_transport.RuntimeTransportTests.test_changed_package_object_and_receipt_refuse",
+        "browser_qualification.test_runtime_transport.RuntimeTransportTests.test_container_preparation_refuses_missing_docker_foreign_source_and_failed_child_without_output",
+        "browser_qualification.test_runtime_transport.RuntimeTransportTests.test_container_preparation_uses_immutable_consumer_platform_and_real_readonly_toolchain",
+        "browser_qualification.test_runtime_transport.RuntimeTransportTests.test_exact_package_files_executable_modes_and_links_are_reconstructed_and_reobserved",
+        "browser_qualification.test_runtime_transport.RuntimeTransportTests.test_existing_destination_and_linked_ancestors_preserve_user_files",
+        "browser_qualification.test_runtime_transport.RuntimeTransportTests.test_fixture_inventory_overlaps_owned_pull_and_pack_requires_success_or_reaped_child",
+        "browser_qualification.test_runtime_transport.RuntimeTransportTests.test_gate_uses_verified_tree_without_npm_install_and_keeps_execution_required",
+        "browser_qualification.test_runtime_transport.RuntimeTransportTests.test_inapplicable_and_missing_transport_perform_fresh_install",
+        "browser_qualification.test_runtime_transport.RuntimeTransportTests.test_index_cannot_authorize_foreign_links_missing_parents_modes_or_excess_bytes",
+        "browser_qualification.test_runtime_transport.RuntimeTransportTests.test_installed_foreign_bin_link_version_missing_executable_and_hardlink_refuse",
+        "browser_qualification.test_runtime_transport.RuntimeTransportTests.test_mismatch_reports_known_changed_fields_and_redacts_arbitrary_values_before_output",
+        "browser_qualification.test_runtime_transport.RuntimeTransportTests.test_platform_node_npm_and_lock_change_each_refuses_before_output_creation",
+        "browser_qualification.test_runtime_transport.RuntimeTransportTests.test_refused_gate_retains_identical_diagnosis_in_assigned_group_without_authorizing_reuse"
+      ],
+      "fixtures": [
+        "v1/tests/source/browser_qualification/test_runtime_transport.py",
+        "v1/tests/bijux-docs/execution/runtime_transport/archive.py",
+        "v1/tests/bijux-docs/execution/runtime_transport/container.py"
+      ]
+    },
     "browser_qualification/test_workflow_artifacts.py": {
       "owner": "ui",
       "status": "active",
