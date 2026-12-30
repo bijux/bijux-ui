@@ -78,11 +78,14 @@
         "test_browser_source_identity.BrowserSourceIdentityTests.test_browser_collectors_agree_on_the_actual_repository_and_shared_inputs",
         "test_browser_source_identity.BrowserSourceIdentityTests.test_browser_runtime_preserves_unowned_source_dependencies",
         "test_browser_source_identity.BrowserSourceIdentityTests.test_browser_runtime_uses_owned_artifacts_without_source_links",
+        "test_browser_source_identity.BrowserSourceIdentityTests.test_child_controls_import_the_owning_repository_without_ambient_pythonpath",
         "test_browser_source_identity.BrowserSourceIdentityTests.test_failed_fault_owner_makes_browser_aggregate_fail",
         "test_browser_source_identity.BrowserSourceIdentityTests.test_fixture_provenance_distinguishes_checkout_from_copied_sources",
+        "test_browser_source_identity.BrowserSourceIdentityTests.test_projection_refusal_requires_the_expected_error_and_unchanged_public_bytes",
         "test_browser_source_identity.BrowserSourceIdentityTests.test_public_fixture_rejects_changed_or_wrong_source",
         "test_browser_source_identity.BrowserSourceIdentityTests.test_registry_uses_ui_roles_and_preserves_batched_logical_groups",
         "test_browser_source_identity.BrowserSourceIdentityTests.test_renderer_observation_binds_the_ui_workflow_and_clean_source",
+        "test_browser_source_identity.BrowserSourceIdentityTests.test_setup_runtime_owns_its_copy_and_preserves_existing_outputs",
         "test_browser_source_identity.BrowserSourceIdentityTests.test_shared_input_changes_are_bound_and_dirty_collection_is_rejected",
         "test_browser_source_identity.BrowserSourceIdentityTests.test_ui_rerun_recovery_is_not_enabled_for_unrelated_repositories"
       ],
@@ -96,6 +99,7 @@
       "ids": [
         "test_browser_workflow.BrowserWorkflowTests.test_aggregate_requires_every_execution_owner_and_preserves_failure_evidence",
         "test_browser_workflow.BrowserWorkflowTests.test_every_current_evidence_role_has_its_exact_job_and_upload",
+        "test_browser_workflow.BrowserWorkflowTests.test_producers_use_the_checked_runtime_without_local_actions",
         "test_browser_workflow.BrowserWorkflowTests.test_shards_use_same_attempt_fixtures_or_explicit_recovery",
         "test_browser_workflow.BrowserWorkflowTests.test_v1_and_shared_tool_changes_trigger_both_events"
       ],

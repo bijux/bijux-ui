@@ -2,21 +2,19 @@ name: MkDocs browser qualification
 on:
   pull_request:
     paths:
-      - 'v1/**'
-      - 'tooling/**'
-      - '.github/actions/mkdocs-browser-runtime/**'
-      - '.github/workflows/mkdocs-browser.yml'
-      - '.github/workflows/mkdocs-unit.yml'
-      - '.github/workflows/verify.yml'
+      - v1/**
+      - tooling/**
+      - .github/workflows/mkdocs-browser.yml
+      - .github/workflows/mkdocs-unit.yml
+      - .github/workflows/verify.yml
   push:
     branches: [main]
     paths:
-      - 'v1/**'
-      - 'tooling/**'
-      - '.github/actions/mkdocs-browser-runtime/**'
-      - '.github/workflows/mkdocs-browser.yml'
-      - '.github/workflows/mkdocs-unit.yml'
-      - '.github/workflows/verify.yml'
+      - v1/**
+      - tooling/**
+      - .github/workflows/mkdocs-browser.yml
+      - .github/workflows/mkdocs-unit.yml
+      - .github/workflows/verify.yml
 permissions:
   contents: read
   actions: read
@@ -60,8 +58,17 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.21.0'
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.13.18'
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+        with:
+          version: '0.11.17'
       - id: runtime
-        uses: ./.github/actions/mkdocs-browser-runtime
+        run: python -B v1/tests/bijux-docs/execution/setup_runtime.py
       - name: Build and identify strict browser fixtures once
         shell: bash
         run: |
@@ -108,6 +115,8 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+      - name: Trust this checkout inside the isolated container
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
           node-version: '24.21.0'
@@ -146,8 +155,17 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.21.0'
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.13.18'
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+        with:
+          version: '0.11.17'
       - id: runtime
-        uses: ./.github/actions/mkdocs-browser-runtime
+        run: python -B v1/tests/bijux-docs/execution/setup_runtime.py
       - name: Execute every source-owned renderer control
         env:
           GROUP: ${{ matrix.group }}
@@ -172,8 +190,17 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.21.0'
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.13.18'
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+        with:
+          version: '0.11.17'
       - id: runtime
-        uses: ./.github/actions/mkdocs-browser-runtime
+        run: python -B v1/tests/bijux-docs/execution/setup_runtime.py
       - name: Execute publication command controls
         env:
           PYTHON: ${{ steps.runtime.outputs.python }}
@@ -200,6 +227,8 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+      - name: Trust this checkout inside the isolated container
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
           node-version: '24.21.0'
@@ -240,6 +269,8 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+      - name: Trust this checkout inside the isolated container
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
           node-version: '24.21.0'
@@ -274,8 +305,17 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.21.0'
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.13.18'
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+        with:
+          version: '0.11.17'
       - id: runtime
-        uses: ./.github/actions/mkdocs-browser-runtime
+        run: python -B v1/tests/bijux-docs/execution/setup_runtime.py
       - name: Execute public artifact fault controls
         env:
           PYTHON: ${{ steps.runtime.outputs.python }}

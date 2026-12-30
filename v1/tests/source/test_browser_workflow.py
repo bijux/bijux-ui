@@ -79,7 +79,18 @@ class BrowserWorkflowTests(unittest.TestCase):
             downloads = [step for step in jobs[owner]['steps'] if 'download-artifact@' in step.get('uses', '')]
             self.assertEqual(len(downloads), 1)
             self.assertEqual(downloads[0]['if'], '${{ needs.fixtures.outputs.attempt == github.run_attempt }}')
+            trust = [step for step in jobs[owner]['steps'] if step.get('name') == 'Trust this checkout inside the isolated container']
+            self.assertEqual([step['run'] for step in trust], ['git config --global --add safe.directory "$GITHUB_WORKSPACE"'])
         self.assertEqual(jobs['fixtures']['outputs']['attempt'], '${{ steps.identity.outputs.attempt }}')
+
+    def test_producers_use_the_checked_runtime_without_local_actions(self):
+        jobs = workflow()['jobs']
+        for owner in ('fixtures', 'renderer', 'commands', 'public'):
+            steps = jobs[owner]['steps']
+            with self.subTest(owner=owner):
+                self.assertTrue(any(step.get('run') == 'python -B v1/tests/bijux-docs/execution/setup_runtime.py'
+                                    and step.get('id') == 'runtime' for step in steps))
+                self.assertFalse(any(step.get('uses', '').startswith('./') for step in steps))
 
     def test_v1_and_shared_tool_changes_trigger_both_events(self):
         document = workflow()

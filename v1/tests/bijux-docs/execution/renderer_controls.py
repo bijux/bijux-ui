@@ -168,7 +168,7 @@ def source_node_packages() -> dict:
 
 def node_environment(node: Path) -> dict:
     # Unit adapters and compiler subprocesses resolve only this owned installation.
-    return dict(os.environ, PYTHONDONTWRITEBYTECODE='1',
+    return dict(os.environ, PYTHONDONTWRITEBYTECODE='1', PYTHONPATH=str(ROOT.parent),
                 NODE_PATH=str(ARTIFACTS / 'node-runtime/node_modules'),
                 NODE_OPTIONS=(os.environ.get('NODE_OPTIONS', '') + ' --preserve-symlinks --preserve-symlinks-main').strip(),
                 PATH=str(node.absolute().parent) + os.pathsep + os.environ.get('PATH', ''))

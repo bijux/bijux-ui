@@ -19,6 +19,7 @@ SOURCE_PATHS = (
     "v1/tests/bijux-docs/generated/requirements.lock.txt",
     "v1/tests/bijux-docs/generated/build.py",
     "v1/tests/bijux-docs/generated/source_ownership.py",
+    "v1/tests/bijux-docs/execution/setup_runtime.py",
     "v1/makes/bijux-docs.mk",
     ".github/workflows/mkdocs-browser.yml",
     "v1/shared/bijux-docs/tooling/security/runtime_fingerprints.py",

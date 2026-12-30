@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import importlib.util
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -17,6 +18,8 @@ REPORTING = Path('v1/tests/bijux-docs/reporting/identity.js')
 FILES = (
     EXECUTION / 'source_identity.py', EXECUTION / 'browser_roles.py', EXECUTION / 'persisted_reader.py',
     EXECUTION / 'browser_gate.py', EXECUTION / 'frontend_faults.py', EXECUTION / 'costs/observations.py',
+    EXECUTION / 'publication_gate.py', EXECUTION / 'renderer_controls.py',
+    EXECUTION / 'setup_runtime.py',
     EXECUTION / 'workflow_collection.py', EXECUTION / 'workflow_lineage.py',
     EXECUTION / 'workflow_artifacts.py', EXECUTION / 'workflow_jobs.py',
     EXECUTION / 'workflow_controllers.py', EXECUTION / 'ci_context.py',
@@ -207,6 +210,53 @@ class BrowserSourceIdentityTests(unittest.TestCase):
         (self.root / '.github/workflows/mkdocs-browser.yml').write_text('changed workflow')
         with self.assertRaisesRegex(ValueError, 'Tracked source must be clean'):
             observer.source_snapshot(self.root)
+
+    def test_child_controls_import_the_owning_repository_without_ambient_pythonpath(self):
+        publication = self.module('publication_gate')
+        renderer = self.module('renderer_controls')
+        with mock.patch.dict(os.environ, {'PYTHONPATH': '/unrelated'}, clear=True):
+            self.assertEqual(publication.fixture_environment()['PYTHONPATH'], str(self.root))
+            self.assertEqual(renderer.node_environment(Path('/tools/node'))['PYTHONPATH'], str(self.root))
+
+    def test_setup_runtime_owns_its_copy_and_preserves_existing_outputs(self):
+        setup = self.module('setup_runtime')
+        runtime = self.root / 'artifacts/v1/development/runtimes/locked-fixture'
+        (runtime / 'node/node_modules').mkdir(parents=True)
+        (runtime / 'node/node_modules/owned').write_text('locked runtime')
+        state = runtime.parents[1] / 'runtime.json'
+        state.write_text(json.dumps({'runtime': str(runtime)}))
+        output = self.root / 'artifacts/runtime-output.txt'
+        with mock.patch.object(setup.subprocess, 'run'), mock.patch.dict(os.environ, {'GITHUB_OUTPUT': str(output)}):
+            self.assertEqual(setup.main(), 0)
+            with self.assertRaisesRegex(ValueError, 'Preserve the existing browser runtime'):
+                setup.main()
+        target = self.root / 'artifacts/v1/bijux-docs/node-runtime/node_modules/owned'
+        self.assertEqual(target.read_text(), 'locked runtime')
+        self.assertIn(str(runtime / 'python/bin/python'), output.read_text())
+        self.assertFalse((self.root / 'v1/tests/bijux-docs/node_modules').exists())
+
+    def test_projection_refusal_requires_the_expected_error_and_unchanged_public_bytes(self):
+        publication = self.module('publication_gate')
+        output = self.root / 'artifacts/command-control'
+        folder = output / 'case'
+        folder.mkdir(parents=True)
+        (folder / 'witness.txt').write_text('real fixture witness')
+        identifier = 'test_runtime_admission_rejects_changed_owned_bundle_before_cleanup'
+        original = {'id': identifier, 'status': 'passed', 'errors': [],
+                    'public_before': {'index.html': 'before'}, 'public_after': {'index.html': 'before'},
+                    'commands': [{'argv': ['make', 'docs-check'], 'returncode': 2,
+                                  'stderr': 'Generated docs projection differs'}],
+                    'artifacts': {'witness.txt': hashlib.sha256(b'real fixture witness').hexdigest()}}
+        def check(data):
+            body = json.dumps(data).encode()
+            (folder / 'case.json').write_bytes(body)
+            publication.validate_case({'id': identifier, 'receipt': 'case/case.json',
+                                       'receipt_sha256': hashlib.sha256(body).hexdigest()}, output)
+        check(original)
+        for changed in ({**original, 'public_after': {'index.html': 'changed'}},
+                        {**original, 'commands': [{'argv': ['make', 'docs-check'], 'returncode': 2, 'stderr': 'unrelated failure'}]}):
+            with self.subTest(changed=changed), self.assertRaisesRegex(ValueError, 'Changed projection'):
+                check(changed)
 
 
 if __name__ == '__main__':

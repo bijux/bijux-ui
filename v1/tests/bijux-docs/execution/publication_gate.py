@@ -242,8 +242,8 @@ def validate_case(case: dict, output: Path) -> None:
         raise ValueError('Command case did not execute its exact Make journey')
     command = commands[0]
     if 'test_runtime_admission_rejects' in case['id']:
-        if command['returncode'] == 0 or 'differs from exact admitted source' not in command['stderr'] or data['public_before'] != data['public_after']:
-            raise ValueError('Runtime rejection did not preserve the public artifact')
+        if command['returncode'] == 0 or 'Generated docs projection differs' not in command['stderr'] or data['public_before'] != data['public_after']:
+            raise ValueError('Changed projection was not rejected before public mutation')
         return
     availability = json.loads((path.parent / 'renderer-evidence/profile-availability.json').read_text())
     if command['returncode']:
@@ -289,6 +289,10 @@ def verify(output: Path, current_source: dict | None = None, workflow: dict | No
     return receipt
 
 
+def fixture_environment() -> dict[str, str]:
+    return dict(os.environ, PYTHONDONTWRITEBYTECODE='1', PYTHONPATH=str(ROOT.parent))
+
+
 def run(python: Path, output: Path) -> None:
     if output.exists() and any(output.iterdir()):
         raise ValueError('Preserve existing command evidence; select an empty output directory')
@@ -296,7 +300,7 @@ def run(python: Path, output: Path) -> None:
     source, workflow = source_identity(), workflow_identity()
     started = time.monotonic()
     child = subprocess.run([str(python.absolute()), str(Path(__file__).resolve()), '_execute', '--output', str(output)], cwd=ROOT,
-        env=dict(os.environ, PYTHONDONTWRITEBYTECODE='1'), capture_output=True, text=True)
+        env=fixture_environment(), capture_output=True, text=True)
     (output / 'runner.log').write_text(child.stdout + child.stderr)
     receipt = {'schema': 1, 'status': 'failed', 'verification_only': True, 'publication_approval': False,
         'workflow': workflow, 'source_before': source, 'source_after': source_identity(), 'child_exit': child.returncode,
