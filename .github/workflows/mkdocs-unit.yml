@@ -118,7 +118,7 @@ jobs:
         if: steps.plan.outputs.mkdocs == 'true'
         with:
           python-version: '3.14.4'
-      - name: Qualify catalogue source and renderer controls
+      - name: Qualify catalogue controls
         id: catalogue-source
         if: steps.plan.outputs.mkdocs == 'true'
         shell: bash
@@ -129,7 +129,10 @@ jobs:
           export UV_CACHE_DIR="$root/cache" TMPDIR="$root/scratch" PYTHONDONTWRITEBYTECODE=1
           python -m venv --without-pip "$root/python"
           uv pip sync --python "$root/python/bin/python" --require-hashes v1/tests/bijux-docs/catalogue/requirements.lock.txt
-          for group in source renderer; do
+          python -m venv --without-pip "$root/default-python"
+          uv pip sync --python "$root/default-python/bin/python" v1/tests/bijux-docs/generated/requirements.lock.txt
+          export BIJUX_CATALOGUE_DEFAULT_PYTHON="$root/default-python/bin/python"
+          for group in source renderer typed-entrypoint tracked-entrypoint; do
             "$root/python/bin/python" -B v1/tests/bijux-docs/catalogue/execution.py run --python "$root/python/bin/python" --group "$group" --output "$root/reports/$group"
             "$root/python/bin/python" -B v1/tests/bijux-docs/catalogue/execution.py verify --group "$group" --output "$root/reports/$group"
           done

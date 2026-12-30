@@ -26,12 +26,11 @@ they never create an actual accepted standard or publication profile. Renderer
 entrypoint and actual consumer reconstruction receipts remain separate evidence.
 
 
-The MkDocs unit workflow executes 46 source, checkpoint and input-identity
-controls and 23 native/renderer controls in an independent hash-locked CPython
-3.14.4 verification environment. The two renderer-entrypoint cases remain
-available as separate bounded groups; their recurring UI CI execution is not
-established by those receipts. The normal 32-package browser
-renderer and retained historical recipes stay independent.
+The MkDocs unit workflow executes all 71 catalogue controls in four bounded
+groups: 46 source, checkpoint and input-identity controls, 23 native/renderer
+controls, and two renderer-entrypoint cases. It uses an independent hash-locked
+CPython 3.14.4 verification environment and a separate environment for the
+32-package default renderer. Retained historical recipes stay independent.
 
 ```sh
 make ui-test-install-catalogue ui-test-install-catalogue-default
