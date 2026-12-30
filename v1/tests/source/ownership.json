@@ -1916,6 +1916,25 @@
         "v1/tests/source/publication_qualification/test_embedded_reports.py"
       ]
     },
+    "publication_qualification/test_workflow_boundary.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_workflow_boundary.WorkflowBoundaryTests.test_control_character_and_path_data_cannot_inject_job_outputs",
+        "publication_qualification.test_workflow_boundary.WorkflowBoundaryTests.test_deployment_privileges_and_command_data_stay_in_owned_boundaries",
+        "publication_qualification.test_workflow_boundary.WorkflowBoundaryTests.test_exact_selected_bundle_passes_without_rebuilding",
+        "publication_qualification.test_workflow_boundary.WorkflowBoundaryTests.test_missing_verifier_rejects_before_output_selection",
+        "publication_qualification.test_workflow_boundary.WorkflowBoundaryTests.test_only_main_workflow_dispatch_is_admitted",
+        "publication_qualification.test_workflow_boundary.WorkflowBoundaryTests.test_repository_defaults_produce_one_output_and_actual_verifier",
+        "publication_qualification.test_workflow_boundary.WorkflowBoundaryTests.test_stale_sibling_output_cannot_replace_missing_selected_bundle",
+        "publication_qualification.test_workflow_boundary.WorkflowBoundaryTests.test_symlink_or_noncanonical_output_fails",
+        "publication_qualification.test_workflow_boundary.WorkflowBoundaryTests.test_untrusted_events_feature_refs_and_malformed_release_tags_fail"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_workflow_boundary.py",
+        ".github/workflows/deploy-documentation.yml"
+      ]
+    },
     "test_browser_source_identity.py": {
       "owner": "ui",
       "status": "active",
