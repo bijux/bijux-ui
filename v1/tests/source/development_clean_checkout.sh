@@ -27,7 +27,9 @@ chmod -R a-w v1
 "${python_bin}" -B -m v1.tooling.development setup
 "${python_bin}" -B -m v1.tooling.development setup
 "${python_bin}" -B -m v1.tooling.development quick
-"${python_bin}" -B -m v1.tooling.development install-browsers --engine chromium --with-deps
+browser_options=(--engine chromium)
+if [[ "$(uname -s)" == Linux ]]; then browser_options+=(--with-deps); fi
+"${python_bin}" -B -m v1.tooling.development install-browsers "${browser_options[@]}"
 "${python_bin}" -B -m v1.tooling.development browser
 "${python_bin}" -B -m v1.tooling.development browser
 count="$(find artifacts/v1/development/runs -path '*/browser/junit.xml' -type f | wc -l | tr -d ' ')"
