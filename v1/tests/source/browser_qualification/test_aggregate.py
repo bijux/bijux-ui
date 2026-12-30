@@ -41,7 +41,8 @@ class BrowserAggregateTests(unittest.TestCase):
             junit.write_text('<testsuites tests="1" failures="0" errors="0" skipped="0"><testsuite hostname="desktop" tests="1"><testcase name="reader"/></testsuite></testsuites>')
             report['junit']['sha256'] = hashlib.sha256(junit.read_bytes()).hexdigest()
             for change in ({'retry': False}, {'errors': ''}, {'errors': {}}, {'duration_ms': -1},
-                           {'duration_ms': float('nan')}, {'duration_ms': True}, {'title': False},
+                           {'duration_ms': float('nan')}, {'duration_ms': float('inf')}, {'duration_ms': 10**400},
+                           {'duration_ms': True}, {'title': False},
                            {'annotations': [{'type': 'browser-version', 'description': 42}]},
                            {'annotations': [{'type': 'browser-version', 'description': '  '}]}):
                 changed = copy.deepcopy(report)

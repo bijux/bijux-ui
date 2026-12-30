@@ -55,7 +55,8 @@ def aggregate(inventories: list[dict], reports: list[dict]) -> dict:
                     and isinstance(result["errors"], list) and not result["errors"], "Failed, skipped or retried case")
             if "duration_ms" in result:
                 duration = result["duration_ms"]
-                require(type(duration) in (int, float) and math.isfinite(duration) and duration >= 0, "Invalid case duration")
+                require(type(duration) in (int, float) and 0 <= duration <= 2**53 - 1
+                        and (type(duration) is int or math.isfinite(duration)), "Invalid case duration")
             if "title" in result:
                 require(result["title"] == cases[identity]["title"], "Case title differs from inventory")
             annotations = result["annotations"]
