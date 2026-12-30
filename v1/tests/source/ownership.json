@@ -1,6 +1,47 @@
 {
   "schema": 1,
   "modules": {
+    "artifact_validation/test_monitor.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "artifact_validation.test_monitor.MonitorSecurityTests.test_asset_html_soft_404_and_missing_route_200_fail",
+        "artifact_validation.test_monitor.MonitorSecurityTests.test_canonical_uses_existing_strict_production_identity",
+        "artifact_validation.test_monitor.MonitorSecurityTests.test_complete_static_delivery_passes_with_five_bounded_requests",
+        "artifact_validation.test_monitor.MonitorSecurityTests.test_corpus_requires_real_location_title_and_text_types",
+        "artifact_validation.test_monitor.MonitorSecurityTests.test_critical_css_mime_and_declared_payload_length_are_enforced",
+        "artifact_validation.test_monitor.MonitorSecurityTests.test_cross_origin_redirect_refused_before_second_request",
+        "artifact_validation.test_monitor.MonitorSecurityTests.test_dot_encoded_and_backslash_paths_are_rejected_before_io",
+        "artifact_validation.test_monitor.MonitorSecurityTests.test_empty_asset_and_wrong_mime_html_payload_fail",
+        "artifact_validation.test_monitor.MonitorSecurityTests.test_empty_root_location_and_encoded_unicode_anchor_are_valid",
+        "artifact_validation.test_monitor.MonitorSecurityTests.test_explicit_product_boundary_cannot_be_a_prefix_or_sensitive_url",
+        "artifact_validation.test_monitor.MonitorSecurityTests.test_known_query_and_declared_asset_are_required_before_requests",
+        "artifact_validation.test_monitor.MonitorSecurityTests.test_loopback_wrong_canonical_fails_real_document_contract",
+        "artifact_validation.test_monitor.MonitorSecurityTests.test_missing_known_destination_and_anchor_are_real_failures",
+        "artifact_validation.test_monitor.MonitorSecurityTests.test_oversized_response_is_a_bounded_failure",
+        "artifact_validation.test_monitor.MonitorSecurityTests.test_paths_cannot_escape_product_or_include_query",
+        "artifact_validation.test_monitor.MonitorSecurityTests.test_proxy_environment_cannot_redirect_local_observation",
+        "artifact_validation.test_monitor.MonitorSecurityTests.test_query_never_retained_in_report",
+        "artifact_validation.test_monitor.MonitorSecurityTests.test_redirect_body_and_aggregate_payload_budget_are_enforced",
+        "artifact_validation.test_monitor.MonitorSecurityTests.test_redirect_hop_limit_and_unsafe_destination_do_not_continue",
+        "artifact_validation.test_monitor.MonitorSecurityTests.test_response_policy_and_html_values_are_not_retained",
+        "artifact_validation.test_monitor.MonitorSecurityTests.test_retained_manifest_matches_samples_and_rejects_changed_bytes",
+        "artifact_validation.test_monitor.MonitorSecurityTests.test_root_200_cannot_mask_missing_search",
+        "artifact_validation.test_monitor.MonitorSecurityTests.test_same_origin_cross_product_redirect_is_rejected_before_follow",
+        "artifact_validation.test_monitor.MonitorSecurityTests.test_same_origin_redirect_hops_are_recorded",
+        "artifact_validation.test_monitor.MonitorSecurityTests.test_schema_one_sampling_preserves_mechanical_admission",
+        "artifact_validation.test_monitor.MonitorSecurityTests.test_schema_two_sampling_is_physical_only_without_source_or_producer",
+        "artifact_validation.test_monitor.MonitorSecurityTests.test_schema_two_sampling_rejects_retained_file_change_after_requests",
+        "artifact_validation.test_monitor.MonitorSecurityTests.test_schema_two_sampling_rejects_selected_manifest_change_after_requests",
+        "artifact_validation.test_monitor.MonitorSecurityTests.test_sensitive_targets_and_nonloopback_local_mode_rejected",
+        "artifact_validation.test_monitor.MonitorSecurityTests.test_slow_body_hits_actual_transport_deadline",
+        "artifact_validation.test_monitor.MonitorSecurityTests.test_unknown_query_and_executable_search_destination_fail"
+      ],
+      "fixtures": [
+        "v1/tests/source/artifact_validation/test_monitor.py",
+        "v1/shared/bijux-docs/security/monitor.py"
+      ]
+    },
     "artifact_validation/test_origins.py": {
       "owner": "ui",
       "status": "active",
@@ -595,7 +636,8 @@
       ],
       "fixtures": [
         "v1/tests/source/publication_qualification/test_runtime.py",
-        "v1/shared/bijux-docs"
+        "v1/shared/bijux-docs/tooling/security/install_publication_renderer.py",
+        "v1/shared/bijux-docs/tooling/security/publication_builder.py"
       ]
     },
     "test_browser_source_identity.py": {
