@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-from v1.tooling.development import runtime
+from v1.tooling.development import commands, runtime
 
 
 class DevelopmentRuntimeTests(unittest.TestCase):
@@ -31,6 +31,7 @@ class DevelopmentRuntimeTests(unittest.TestCase):
             package = Path(argv[argv.index("--prefix") + 1]) / "node_modules/@playwright/test/package.json"
             package.parent.mkdir(parents=True)
             package.write_text("{}")
+            (package.parent / "cli.js").write_text("// fixture\n")
         return subprocess.CompletedProcess(argv, 0)
 
     def test_repeat_setup_reuses_its_runtime_and_preserves_authored_files(self):
@@ -49,10 +50,13 @@ class DevelopmentRuntimeTests(unittest.TestCase):
         with mock.patch.object(runtime.environment, "check", return_value=tools), \
              mock.patch.object(runtime.subprocess, "run", side_effect=self.install):
             first = runtime.setup(self.root)
+            _, _, first_env = commands.current(self.root, "browser")
             (self.root / "v1/tests/bijux-docs/package-lock.json").write_text("changed\n")
             second = runtime.setup(self.root)
+            _, _, second_env = commands.current(self.root, "browser")
         self.assertNotEqual(first["runtime"], second["runtime"])
         self.assertTrue(Path(first["runtime"]).is_dir())
+        self.assertEqual(first_env["PLAYWRIGHT_BROWSERS_PATH"], second_env["PLAYWRIGHT_BROWSERS_PATH"])
 
     def test_failed_install_does_not_publish_a_runtime(self):
         tools = {"node": "/tools/node", "npm": "/tools/npm", "git": "/tools/git", "uv": "/tools/uv"}

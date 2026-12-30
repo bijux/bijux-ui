@@ -90,10 +90,11 @@ def current(root: Path, operation: str) -> tuple[dict, dict[str, str], dict[str,
     except (OSError, ValueError, KeyError, TypeError) as error:
         raise environment.PrerequisiteError("Run the contributor setup command for the current dependency locks") from error
     scratch = environment.artifact_path(root, artifacts / "scratch")
+    browsers = environment.artifact_path(root, artifacts / "browsers")
     scratch.mkdir(parents=True, exist_ok=True)
     env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1", "TMPDIR": str(scratch),
            "NODE_PATH": str(selected / "node/node_modules"),
-           "PLAYWRIGHT_BROWSERS_PATH": str(selected / "browsers"),
+           "PLAYWRIGHT_BROWSERS_PATH": str(browsers),
            "PATH": str(selected / "python/bin") + os.pathsep + os.environ.get("PATH", "")}
     return state, tools, env
 
