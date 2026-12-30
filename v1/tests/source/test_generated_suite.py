@@ -3,8 +3,10 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+import subprocess
 import tempfile
 import unittest
+from unittest import mock
 
 from v1.tests.source.generated_suite import execute
 
@@ -85,6 +87,18 @@ class GeneratedSuiteTests(unittest.TestCase):
         )
         self.declaration({"nested/test_case.py": {"owner": "ui", "status": "active", "ids": ["nested.test_case.Example.test_case"]}})
         self.assertEqual(execute(self.suite, self.manifest, self.report, top_level=self.suite), 0)
+
+    def test_timeout_retains_a_failed_inventory(self):
+        (self.suite / "test_case.py").write_text("import unittest\n")
+        self.declaration({"test_case.py": {"owner": "ui", "status": "active", "ids": ["test_case.Example.test_case"]}})
+        def timeout(*args, **kwargs):
+            self.assertEqual(json.loads(self.report.read_text())["modules"][0]["status"], "running")
+            raise subprocess.TimeoutExpired(args[0], kwargs["timeout"])
+        with mock.patch("v1.tests.source.generated_suite.subprocess.run", side_effect=timeout):
+            self.assertEqual(execute(self.suite, self.manifest, self.report), 1)
+        report = json.loads(self.report.read_text())
+        self.assertEqual(report["qualification"], "failed")
+        self.assertEqual(report["modules"][0]["status"], "failed")
 
     def test_pending_is_explicitly_incomplete(self):
         (self.suite / "test_pending.py").write_text("raise RuntimeError('not executed')\n")

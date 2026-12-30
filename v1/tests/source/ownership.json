@@ -189,6 +189,7 @@
         "test_generated_suite.GeneratedSuiteTests.test_nested_package_tests_use_their_package_imports",
         "test_generated_suite.GeneratedSuiteTests.test_pending_is_explicitly_incomplete",
         "test_generated_suite.GeneratedSuiteTests.test_test_output_cannot_turn_failure_into_success",
+        "test_generated_suite.GeneratedSuiteTests.test_timeout_retains_a_failed_inventory",
         "test_generated_suite.GeneratedSuiteTests.test_warning_inside_test_does_not_obscure_its_identity"
       ],
       "fixtures": [

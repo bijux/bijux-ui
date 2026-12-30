@@ -35,7 +35,13 @@ def run_module(path: Path, result_path: Path, top_level: Path | None = None) -> 
 
 def execute(root: Path, manifest: Path, report: Path, allow_pending: bool = False,
             top_level: Path | None = None) -> int:
-    result = {"schema": 1, "modules": [], "errors": []}
+    result = {"schema": 1, "qualification": "running", "modules": [], "errors": []}
+    report.parent.mkdir(parents=True, exist_ok=True)
+
+    def retain():
+        report.write_text(json.dumps(result, indent=2) + "\n")
+
+    retain()
     try:
         declared = json.loads(manifest.read_text())
         if not isinstance(declared, dict) or declared.get("schema") != 1 or not isinstance(declared.get("modules"), dict):
@@ -65,14 +71,21 @@ def execute(root: Path, manifest: Path, report: Path, allow_pending: bool = Fals
                 result["errors"].append(f"invalid expected test IDs: {name}")
                 continue
             path = root / name
-            report.parent.mkdir(parents=True, exist_ok=True)
+            result["modules"].append({"path": name, "status": "running"})
+            retain()
             with tempfile.TemporaryDirectory(dir=report.parent) as directory:
                 result_path = Path(directory) / "result.json"
-                proc = subprocess.run(
-                    [sys.executable, "-B", str(Path(__file__).resolve()), "--worker", str(path), str(result_path),
-                     *([str(top_level)] if top_level else [])],
-                    capture_output=True, text=True, check=False,
-                )
+                try:
+                    proc = subprocess.run(
+                        [sys.executable, "-B", str(Path(__file__).resolve()), "--worker", str(path), str(result_path),
+                         *([str(top_level)] if top_level else [])],
+                        capture_output=True, text=True, check=False, timeout=600,
+                    )
+                except subprocess.TimeoutExpired:
+                    result["modules"][-1] = {"path": name, "status": "failed", "tests": 0, "ids": [], "output": "Test module exceeded 600 seconds"}
+                    result["errors"].append(f"generated test module timed out: {name}")
+                    retain()
+                    continue
                 try:
                     observed = json.loads(result_path.read_text())
                 except (OSError, ValueError):
@@ -84,11 +97,12 @@ def execute(root: Path, manifest: Path, report: Path, allow_pending: bool = Fals
                       and isinstance(ids, list)
                       and len(ids) > 0 and len(ids) == len(set(ids))
                       and set(ids) == set(expected))
-            result["modules"].append({"path": name, "status": "passed" if passed else "failed", "tests": len(ids), "ids": ids, "output": output})
+            result["modules"][-1] = {"path": name, "status": "passed" if passed else "failed", "tests": len(ids), "ids": ids, "output": output}
             if set(ids) != set(expected):
                 result["errors"].append(f"test ID mismatch in {name}: missing {sorted(set(expected) - set(ids))}; unexpected {sorted(set(ids) - set(expected))}")
             if not passed:
                 result["errors"].append(f"generated test module failed, skipped or collected no tests: {name}")
+            retain()
         pending = any(item["status"] == "pending" for item in result["modules"])
         result["qualification"] = "failed" if result["errors"] else "incomplete" if pending else "complete"
     except (OSError, ValueError, TypeError) as error:
