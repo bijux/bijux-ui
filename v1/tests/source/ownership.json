@@ -212,6 +212,23 @@
         "v1/tests/bijux-docs/generated/requirements.lock.txt"
       ]
     },
+    "publication_qualification/test_committed_links.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_committed_links.CommittedLinks.test_directory_alias_binds_committed_tree_and_still_is_not_renderer_source",
+        "publication_qualification.test_committed_links.CommittedLinks.test_external_and_uncommitted_targets_are_rejected",
+        "publication_qualification.test_committed_links.CommittedLinks.test_file_alias_is_link_blob_metadata_without_target_bytes",
+        "publication_qualification.test_committed_links.CommittedLinks.test_hidden_link_blob_mutation_is_rejected",
+        "publication_qualification.test_committed_links.CommittedLinks.test_link_chains_cannot_borrow_regular_target_ownership",
+        "publication_qualification.test_committed_links.CommittedLinks.test_regular_file_cannot_impersonate_committed_link_mode"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_committed_links.py",
+        "v1/shared/bijux-docs/security/producer_authority.py",
+        "v1/shared/bijux-docs/security/build_identity.py"
+      ]
+    },
     "publication_qualification/test_csp.py": {
       "owner": "ui",
       "status": "active",
@@ -233,7 +250,8 @@
       ],
       "fixtures": [
         "v1/tests/source/publication_qualification/test_csp.py",
-        "v1/shared/bijux-docs/security/csp.py"
+        "v1/shared/bijux-docs/security/csp.py",
+        "v1/shared/bijux-docs/security/redirects.py"
       ]
     },
     "publication_qualification/test_publication_security.py": {
@@ -277,6 +295,25 @@
       "fixtures": [
         "v1/tests/source/publication_qualification/test_redirect_targets.py",
         "v1/shared/bijux-docs/security/redirects.py"
+      ]
+    },
+    "publication_qualification/test_revision_history.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_revision_history.RevisionHistory.test_absent_revision_plugin_has_no_fictional_history",
+        "publication_qualification.test_revision_history.RevisionHistory.test_empty_docs_history_cannot_claim_freshness",
+        "publication_qualification.test_revision_history.RevisionHistory.test_foreign_plugin_class_cannot_use_installed_version",
+        "publication_qualification.test_revision_history.RevisionHistory.test_publication_requires_each_tracked_source_and_history",
+        "publication_qualification.test_revision_history.RevisionHistory.test_reviewed_versions_preserve_source_and_authored_configuration",
+        "publication_qualification.test_revision_history.RevisionHistory.test_shadowed_module_cannot_use_distribution_identity",
+        "publication_qualification.test_revision_history.RevisionHistory.test_tracked_page_without_history_cannot_use_build_date_fallback",
+        "publication_qualification.test_revision_history.RevisionHistory.test_unreviewed_versions_fail_before_history",
+        "publication_qualification.test_revision_history.RevisionHistory.test_untracked_publication_page_cannot_use_build_date_fallback"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_revision_history.py",
+        "v1/shared/bijux-docs/security/producer_capabilities.py"
       ]
     },
     "test_browser_source_identity.py": {
