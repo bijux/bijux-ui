@@ -105,6 +105,16 @@ class BrowserInventoryTests(unittest.TestCase):
                 GATE.prepare_inventories()
         run.assert_not_called()
 
+    def test_ambient_project_selection_refuses_before_source_or_inventory_work(self):
+        for name in ('BIJUX_UI_BROWSER_ENGINE', 'BIJUX_UI_PROJECTS', 'BIJUX_UI_PROFILE'):
+            with self.subTest(name=name), patch.dict(GATE.os.environ, {name: 'selected'}, clear=True), \
+                 patch.object(GATE, 'prepare_source_view') as source_view, \
+                 patch.object(GATE, 'prepare_inventories') as prepare:
+                with self.assertRaisesRegex(ValueError, 'must not select projects'):
+                    GATE.prepare()
+                source_view.assert_not_called()
+                prepare.assert_not_called()
+
     def test_single_cpu_still_runs_every_inventory(self):
         with patch.object(GATE, 'SUITES', ('one', 'two')), \
              patch.object(GATE, 'PERSISTED_SUITE', 'persisted'), \

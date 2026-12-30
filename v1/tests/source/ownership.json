@@ -342,6 +342,7 @@
       "owner": "ui",
       "status": "active",
       "ids": [
+        "browser_qualification.test_inventories.BrowserInventoryTests.test_ambient_project_selection_refuses_before_source_or_inventory_work",
         "browser_qualification.test_inventories.BrowserInventoryTests.test_compiler_cache_is_owned_by_each_inventory_and_executor_output",
         "browser_qualification.test_inventories.BrowserInventoryTests.test_distinct_suites_run_once_with_bounded_concurrency",
         "browser_qualification.test_inventories.BrowserInventoryTests.test_duplicate_suite_is_refused_before_execution",
