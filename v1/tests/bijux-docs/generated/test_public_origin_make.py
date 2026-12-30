@@ -1,26 +1,59 @@
 """Render actual !ENV production defaults through the documentation Make recipes."""
 from __future__ import annotations
 
-import importlib.util
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
+import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[3]
-spec = importlib.util.spec_from_file_location("bijux_public_origin_fixture", ROOT / "tests/test_docs_public_origin.py")
-fixture = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(fixture)
 
 
 class DocsPublicOriginMakeTests(unittest.TestCase):
-    write_makefile = fixture.DocsPublicOriginTests.write_makefile
-    make = fixture.DocsPublicOriginTests.make
-
     def setUp(self):
-        fixture.DocsPublicOriginTests.setUp(self)
+        parent = ROOT.parent / 'artifacts/v1/public-origin'
+        parent.mkdir(parents=True, exist_ok=True)
+        self.sandbox = tempfile.TemporaryDirectory(dir=parent)
+        self.addCleanup(self.sandbox.cleanup)
+        self.repo = Path(self.sandbox.name)
+        self.ui = self.repo / 'ui'
+        (self.ui / 'v1/makes').mkdir(parents=True)
+        shutil.copytree(ROOT / 'makes/python', self.ui / 'v1/makes/python')
+        validator = self.ui / 'v1/shared/bijux-docs/tooling/quality/validate_production_url.py'
+        validator.parent.mkdir(parents=True)
+        shutil.copy2(ROOT / 'shared/bijux-docs/tooling/quality/validate_production_url.py', validator)
+        for args in (('init', '-q'), ('config', 'user.name', 'Bijux fixture'),
+                     ('config', 'user.email', 'fixture@bijux.invalid'),
+                     ('remote', 'add', 'origin', 'https://github.com/bijux/bijux-ui.git'),
+                     ('add', 'v1/makes/python'), ('commit', '-qm', 'test(docs): retain make source')):
+            subprocess.run(['git', '-C', str(self.ui), *args], check=True, capture_output=True)
+        ref = subprocess.check_output(['git', '-C', str(self.ui), 'rev-parse', 'HEAD'], text=True).strip()
+        self.events = self.repo / 'events.jsonl'
+        self.seed = self.repo / 'artifacts/docs/site/index.html'
+        self.seed.parent.mkdir(parents=True)
+        self.seed.write_text('Existing qualified documentation')
+        self.python = self.repo / 'python-renderer'
+        compiler = self.repo / 'compiler.py'
+        compiler.write_text('')
+        verifier = self.repo / 'verifier.sh'
+        verifier.write_text('#!/bin/sh\nexit 0\n')
+        (self.repo / 'Makefile').write_text(
+            'PROJECT_DIR := $(CURDIR)\nPROJECT_ARTIFACTS_DIR := $(CURDIR)/artifacts\n'
+            'MKDOCS_CFG := $(CURDIR)/mkdocs.yml\n'
+            f'DOCS_PYTHON := {self.python}\nDOCS_SOURCE_VERIFIER := {verifier}\n'
+            f'DOCS_MATERIAL_COMPILER := {compiler}\n'
+            'DOCS_BUILD_PRE_CLEAN_PATHS := $(CURDIR)/artifacts/docs/site\n'
+            'DOCS_CHECK_PRE_CLEAN_PATHS := $(CURDIR)/artifacts/docs/site\n'
+            'DOCS_BUILD_PREPARE_TARGETS :=\nDOCS_CHECK_PREPARE_TARGETS :=\n'
+            f'include {self.ui}/v1/makes/python/ci/docs.mk\n')
+        self.env = {name: value for name, value in os.environ.items()
+                    if name != 'SITE_URL' and not name.startswith(('DOCS_', 'ROOT_DOCS_', 'MAKE'))}
+        self.env.update(BIJUX_UI_ROOT=str(self.ui), BIJUX_UI_REF=ref,
+                        BIJUX_ORIGIN_EVENTS=str(self.events), PYTHONDONTWRITEBYTECODE='1')
         self.url = "https://bijux.io/bijux-core/"
         (self.repo / "docs").mkdir()
         (self.repo / "docs/index.md").write_text("# Public documentation\n\nA real canonical reader page.\n")
@@ -41,6 +74,14 @@ if args and args[0].endswith("compiler.py"):
     raise SystemExit(0)
 raise SystemExit(subprocess.call([sys.executable, *args]))
 ''')
+        self.python.chmod(0o755)
+
+    def make(self, goal, **variables):
+        result = subprocess.run(['make', '--no-print-directory', goal,
+                                 *(f'{name}={value}' for name, value in variables.items())],
+                                cwd=self.repo, env=self.env, text=True, capture_output=True, timeout=30)
+        events = [json.loads(line) for line in self.events.read_text().splitlines()] if self.events.exists() else []
+        return result, events
 
     def render(self, goal="docs-check", **variables):
         result, events = self.make(goal, **variables)

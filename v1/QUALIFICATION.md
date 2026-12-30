@@ -10,9 +10,6 @@ qualification of those interfaces.
 | `generated/test_common_renderer_admission.py` | Common and Rust Make entrypoints and renderer admission. |
 | `generated/test_interactive_report_make.py` | Python Make dispatch and the interactive renderer fixture. |
 | `generated/test_interactive_report_renderer.py` | Renderer behavior and the publication command fixture. |
-| `generated/test_material_make_admission.py` | Python Make profiles and Material runtime admission. |
-| `generated/test_public_origin_make.py` | Make recipes and Std's public-origin fixture. |
-| `generated/test_publication_renderer_receipts.py` | Renderer receipts and Std's publication-security fixture. |
 | `generated/test_standalone_reader_renderer.py` | Passive reader rendering and the publication command fixture. |
 | `generated/commands/test_publication_renderer_commands.py` | Renderer command checks and Std's site-verification fixture. |
 
@@ -30,9 +27,19 @@ The command writes a per-module report under `artifacts/v1/generated-tests/`;
 it refuses missing or unclassified modules, empty or skipped suites and test
 failures. Its default exit status is nonzero while any module remains pending.
 `--allow-pending` is available for partial local execution and still reports
-qualification as incomplete. It is not a release or CI qualification. The eight
+qualification as incomplete. It is not a release or CI qualification. The five
 mixed-boundary modules above remain pending until their fixtures and owners are
 resolved; this inventory does not claim their assertions have passed.
+
+`generated/test_material_make_admission.py` now exercises the UI-owned Python
+Make profile with a local source-authority stub. Separate UI source and Make
+authority tests exercise authentication; this isolated Material suite does not
+establish accepted-source provenance.
+The public-origin Make suite also uses an isolated UI Make checkout, a real
+MkDocs renderer and explicit source/compiler stubs. It checks origin handling;
+it does not establish source authority or qualify the production renderer.
+The renderer receipt suite reuses UI's local-Git checkpoint fixture. Its
+stubbed fetch checks receipt behavior without proving remote source acceptance.
 
 ## Local browser comparison
 
