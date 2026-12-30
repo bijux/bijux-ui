@@ -26,6 +26,8 @@ REQUIRED_GATE_STEPS = (
     'Retain source test inventory',
     'Run bash v1/tests/source/development_clean_checkout.sh',
     'Retain clean-checkout evidence',
+    'Qualify catalogue source controls',
+    'Retain catalogue source evidence',
     'Run bash v1/tests/source/native_publication_installer.sh',
     'Run set -eu',
     'Reconcile current engine execution',

@@ -38,6 +38,8 @@ def load(path):
 
 
 helpers = load(ROOT / 'tests/bijux-docs/execution/publication_gate.py')
+STORAGE = load(HERE / 'storage.py')
+ARTIFACT_ROOT = STORAGE.artifacts(ROOT)
 
 
 def pins():
@@ -82,7 +84,7 @@ def artifacts(group):
     locations = ARTIFACT_PATHS[group]
     result = {}
     for name in locations:
-        path = ROOT / 'artifacts' / name
+        path = ARTIFACT_ROOT / name
         if path.is_dir():
             result[name] = helpers.inventory(path)
         elif path.is_file() and not path.is_symlink():
@@ -158,7 +160,7 @@ def main():
     parser.add_argument('--python')
     options = parser.parse_args()
     output = options.output.absolute()
-    if not output.resolve().is_relative_to((ROOT / 'artifacts').resolve()) or any(path.is_symlink() for path in [output, *output.parents]):
+    if not output.resolve().is_relative_to(ARTIFACT_ROOT.resolve()) or any(path.is_symlink() for path in [output, *output.parents]):
         parser.error('Catalogue receipts must use ordinary paths under repository artifacts')
     if options.operation == 'run':
         if not options.python:

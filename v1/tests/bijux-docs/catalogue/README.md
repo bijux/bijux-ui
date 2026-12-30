@@ -26,10 +26,12 @@ they never create an actual accepted standard or publication profile. Renderer
 entrypoint and actual consumer reconstruction receipts remain separate evidence.
 
 
-The required catalogue CI jobs use an independent hash-locked CPython 3.14.4
-verification environment. They cover 46 source/checkpoint/input-identity, 23 native/renderer,
-and two complete renderer-entrypoint cases in four bounded groups. The normal
-32-package browser renderer and retained historical recipes stay independent.
+The MkDocs unit workflow executes the 46 source, checkpoint and input-identity
+controls in an independent hash-locked CPython 3.14.4 verification environment.
+The 23 native/renderer controls and two renderer-entrypoint cases remain
+available as separate bounded groups; their recurring UI CI execution is not
+established by the source-control receipt. The normal 32-package browser
+renderer and retained historical recipes stay independent.
 
 ```sh
 make ui-test-install-catalogue ui-test-install-catalogue-default
@@ -48,7 +50,7 @@ explicitly verification-only profile inside their isolated synthetic source.
 They assert that publication remains rejected. This exercises the production
 entrypoints; it does not add or approve a production/Linux publication profile.
 
-The hosted catalogue jobs select an artifact-owned standalone CPython 3.14.4
+The standalone catalogue interpreter recipe selects an artifact-owned CPython 3.14.4
 through pinned uv 0.11.17. This is a distinct verification runtime; its recipe,
 interpreter digest and full physical source/cache checks remain recorded. The
 installer preserves existing destinations and rejects alternate download

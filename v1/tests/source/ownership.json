@@ -169,6 +169,7 @@
       "owner": "ui",
       "status": "active",
       "ids": [
+        "catalogue_qualification.test_execution.CatalogueExecution.test_artifacts_follow_ui_repository_root_and_consumer_root",
         "catalogue_qualification.test_execution.CatalogueExecution.test_complete_exact_case_identity_is_accepted",
         "catalogue_qualification.test_execution.CatalogueExecution.test_cross_group_receipt_is_rejected",
         "catalogue_qualification.test_execution.CatalogueExecution.test_duplicate_executed_case_is_rejected",
@@ -185,7 +186,8 @@
       ],
       "fixtures": [
         "v1/tests/source/catalogue_qualification/test_execution.py",
-        "v1/tests/bijux-docs/catalogue/execution.py"
+        "v1/tests/bijux-docs/catalogue/execution.py",
+        "v1/tests/bijux-docs/catalogue/storage.py"
       ]
     },
     "publication_qualification/test_command_receipts.py": {
@@ -566,6 +568,7 @@
         "test_distribution_admission.DistributionAdmissionTests.test_current_main_and_exact_current_attempt_job_pass",
         "test_distribution_admission.DistributionAdmissionTests.test_current_profile_and_image_labels_keep_both_lines_separate",
         "test_distribution_admission.DistributionAdmissionTests.test_dispatch_keeps_full_source_and_consumer_proofs_separate",
+        "test_distribution_admission.DistributionAdmissionTests.test_missing_or_skipped_catalogue_evidence_cannot_qualify_a_candidate",
         "test_distribution_admission.DistributionAdmissionTests.test_native_source_actor_host_event_and_workflow_are_closed",
         "test_distribution_admission.DistributionAdmissionTests.test_newer_consumer_dispatch_does_not_replace_release_proof",
         "test_distribution_admission.DistributionAdmissionTests.test_newer_failed_retry_and_changed_main_cannot_reuse_old_success",

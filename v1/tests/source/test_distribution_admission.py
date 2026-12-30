@@ -22,6 +22,8 @@ EXECUTED_STEPS = [
     'Retain source test inventory',
     'Run bash v1/tests/source/development_clean_checkout.sh',
     'Retain clean-checkout evidence',
+    'Qualify catalogue source controls',
+    'Retain catalogue source evidence',
     'Run bash v1/tests/source/native_publication_installer.sh',
     'Run set -eu',
     'Reconcile current engine execution',
@@ -146,6 +148,19 @@ class DistributionAdmissionTests(unittest.TestCase):
                 data['actions/runs/42/attempts/1/jobs?per_page=100'] = {'total_count': 0, 'jobs': []}
             with self.subTest(change=change), self.assertRaises(ValueError):
                 admission.current(SOURCE, data.__getitem__)
+
+    def test_missing_or_skipped_catalogue_evidence_cannot_qualify_a_candidate(self):
+        for name in ('Qualify catalogue source controls', 'Retain catalogue source evidence'):
+            for change in ('missing', 'skipped'):
+                data = metadata()
+                steps = data['actions/runs/42/attempts/2/jobs?per_page=100']['jobs'][0]['steps']
+                step = next(row for row in steps if row['name'] == name)
+                if change == 'missing':
+                    steps.remove(step)
+                else:
+                    step['conclusion'] = 'skipped'
+                with self.subTest(name=name, change=change), self.assertRaises(ValueError):
+                    admission.current(SOURCE, data.__getitem__)
 
     def test_observed_success_with_skipped_renderer_remains_ineligible(self):
         # Push run 52670287828 reported a successful job without executing the renderer.

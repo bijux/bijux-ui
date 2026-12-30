@@ -1,5 +1,6 @@
 """Complete typed and ordinary tracked renderer paths in isolated test fixtures."""
 from pathlib import Path
+from storage import artifacts
 import json
 import os
 import subprocess
@@ -12,7 +13,7 @@ from entrypoint_fixture import execute
 HERE = Path(__file__).resolve()
 REPO = next(parent for parent in HERE.parents
             if (parent / 'shared/bijux-docs/security/catalogue_recipe.py').is_file())
-OUTPUT = REPO / 'artifacts/catalogue-entrypoint-tests'
+OUTPUT = artifacts(REPO) / 'catalogue-entrypoint-tests'
 OUTPUT.mkdir(parents=True, exist_ok=True)
 
 

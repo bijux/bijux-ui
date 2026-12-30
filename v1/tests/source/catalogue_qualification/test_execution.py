@@ -2,6 +2,7 @@
 from pathlib import Path
 import copy
 import importlib.util
+import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[4]
@@ -84,6 +85,18 @@ class CatalogueExecution(unittest.TestCase):
     def test_other_workflow_attempt_is_rejected(self):
         self.receipt['workflow'] = {'workflow_run_id': 'unexpected', 'workflow_attempt': '9'}
         with self.assertRaises(ValueError): self.check(self.receipt)
+
+    def test_artifacts_follow_ui_repository_root_and_consumer_root(self):
+        with tempfile.TemporaryDirectory(dir=ROOT / 'artifacts') as directory:
+            repository = Path(directory)
+            source = repository / 'v1'
+            source.mkdir()
+            (repository / 'tooling').mkdir()
+            (repository / 'tooling/verification-plan.ts').write_text('')
+            self.assertEqual(gate.STORAGE.artifacts(source), repository / 'artifacts')
+            consumer = repository / 'consumer'
+            consumer.mkdir()
+            self.assertEqual(gate.STORAGE.artifacts(consumer), consumer / 'artifacts')
 
     def test_publication_approval_is_rejected(self):
         self.receipt['publication_approval'] = True

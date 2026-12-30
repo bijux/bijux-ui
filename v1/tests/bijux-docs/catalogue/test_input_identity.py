@@ -1,5 +1,6 @@
 """Catalogue receipt identities agree with independent physical tree admission."""
 from pathlib import Path
+from storage import artifacts
 import importlib.util
 import tempfile
 import types
@@ -7,7 +8,7 @@ import unittest
 
 REPO = Path(__file__).resolve().parents[3]
 SHARED = REPO / 'shared/bijux-docs'
-OUTPUT = REPO / 'artifacts/catalogue-input-identity-tests'
+OUTPUT = artifacts(REPO) / 'catalogue-input-identity-tests'
 OUTPUT.mkdir(parents=True, exist_ok=True)
 
 
