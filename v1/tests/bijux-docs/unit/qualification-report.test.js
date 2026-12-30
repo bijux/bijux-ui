@@ -7,10 +7,11 @@ const root = path.resolve(__dirname, "../../../../artifacts/v1/bijux-docs/report
 fs.mkdirSync(root, { recursive: true });
 const projects = ["chromium", "firefox", "webkit"].flatMap((engine) => ["phone", "compact", "desktop"].map((profile) => `${engine}-${profile}`));
 function item(project) { return { title: "required journey", parent: { project: () => ({ name: project }) }, annotations: [] }; }
-function run(label, names, statuses, full = false, required = 1) {
+function run(label, names, statuses, full = false, required = 1, annotations = []) {
   const output = path.join(root, `${label}.json`);
   const reporter = new Reporter({ output, liveBaseUrl: "https://example.invalid/" });
   const items = names.map(item);
+  items.forEach((entry) => { entry.annotations = annotations; });
   const previous = process.env.BIJUX_UI_FULL_GATE;
   if (full) process.env.BIJUX_UI_FULL_GATE = "1";
   else delete process.env.BIJUX_UI_FULL_GATE;
@@ -36,7 +37,10 @@ test("a missing required engine rejects full qualification", () => {
   assert.deepEqual(result.receipt.missing_projects, projects.filter((name) => name.startsWith("firefox")));
 });
 test("skipped and unexecuted cases cannot become passing evidence", () => {
-  assert.equal(run("skipped", ["chromium-phone"], ["skipped"]).result.status, "failed");
+  const reason = { type: "skip", description: "This browser feature is unavailable in the control fixture" };
+  const skipped = run("skipped", ["chromium-phone"], ["skipped"], false, 1, [reason]);
+  assert.equal(skipped.result.status, "failed");
+  assert.deepEqual(skipped.receipt.results[0].annotations, [reason]);
   assert.equal(run("unexecuted", ["chromium-phone"], []).result.status, "failed");
 });
 test("failed ordinary input remains failure despite a green outer status", () => {
