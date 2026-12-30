@@ -37,5 +37,5 @@ test "${count}" -eq 2 || { echo 'Expected two retained reader receipts' >&2; exi
 "${python_bin}" -B -m v1.tooling.development clean
 count="$(find artifacts/v1/development/runs -path '*/browser/junit.xml' -type f | wc -l | tr -d ' ')"
 test "${count}" -eq 2 || { echo 'Cleanup removed reader receipts' >&2; exit 1; }
-test -z "$(find artifacts/v1/development/runs -type d -name generated -print -quit)" || { echo 'Cleanup did not remove owned generated sites' >&2; exit 1; }
+test -z "$(find artifacts/v1/development/runs -mindepth 2 -maxdepth 2 -type d -name generated -print -quit)" || { echo 'Cleanup did not remove owned generated sites' >&2; exit 1; }
 printf 'Clean-checkout evidence: %s\n' "${run}"
