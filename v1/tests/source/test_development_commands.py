@@ -90,6 +90,16 @@ class DevelopmentCommandTests(unittest.TestCase):
         self.assertIn("--source", execute.call_args_list[1].args[0])
         self.assertTrue(reader.call_args.kwargs["full"])
 
+    def test_full_rejects_source_changes_before_running_more_checks(self):
+        state = {"runtime": str(self.root / "runtime")}
+        with mock.patch.object(commands, "current", return_value=(state, {}, {})), \
+             mock.patch.object(commands, "quick"), \
+             mock.patch.object(commands, "source_identity", side_effect=["before", "after"]), \
+             mock.patch.object(commands.subprocess, "run") as execute:
+            with self.assertRaisesRegex(environment.PrerequisiteError, "source changed"):
+                commands.full(self.root)
+        execute.assert_not_called()
+
 
 if __name__ == "__main__":
     unittest.main()

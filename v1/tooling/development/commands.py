@@ -111,11 +111,17 @@ def capture_source(root: Path, state: dict, purpose: str) -> tuple[Path, Path]:
     return run, source
 
 
+def require_stable_source(root: Path, expected: str) -> None:
+    if source_identity(root / "v1") != expected:
+        raise environment.PrerequisiteError("MkDocs source changed during verification; rerun against stable files")
+
+
 def quick(root: Path) -> None:
     root = root.resolve()
     state, tools, env = current(root, "quick")
     python = Path(state["runtime"]) / "python/bin/python"
     run, source = capture_source(root, state, "quick")
+    identity = json.loads((run / "source.json").read_text())["v1_sha256"]
     print("Quick-check evidence:", run, flush=True)
     tests = sorted((source / "tests/bijux-docs/unit").glob("*.test.js"))
     tests += sorted((source / "tests/bijux-docs/unit").glob("*.test.cjs"))
@@ -123,8 +129,10 @@ def quick(root: Path) -> None:
         raise environment.PrerequisiteError("Reader unit tests are missing; restore the checkout")
     subprocess.run([tools["node"], "--test", *(str(path) for path in tests)], cwd=root, env=env, check=True)
     subprocess.run([str(python), "-B", "-m", "unittest", "v1.tests.source.test_generated_suite",
-                    "v1.tests.source.test_development_environment", "v1.tests.source.test_development_runtime"],
+                    "v1.tests.source.test_development_environment", "v1.tests.source.test_development_runtime",
+                    "v1.tests.source.test_development_commands"],
                    cwd=root, env=env, check=True)
+    require_stable_source(root, identity)
 
 
 def install_browsers(root: Path) -> None:
@@ -141,6 +149,7 @@ def reader(root: Path, state: dict, tools: dict[str, str], env: dict[str, str], 
     if not browsers.is_dir() or any(not any(path.name.startswith(prefix) for path in browsers.iterdir()) for prefix in required):
         raise environment.PrerequisiteError("Browser binaries are missing; run the contributor install-browsers command")
     run, source = capture_source(root, state, "qualification" if full else "reader")
+    identity = json.loads((run / "source.json").read_text())["v1_sha256"]
     generated = run / "generated"
     env.update(BIJUX_GENERATED_ROOT=str(generated), BIJUX_UI_ARTIFACT_ROOT=str(run / "browser"))
     for key in ("BIJUX_UI_BROWSER_ENGINE", "BIJUX_UI_PROJECTS", "BIJUX_UI_PROFILE"):
@@ -157,6 +166,7 @@ def reader(root: Path, state: dict, tools: dict[str, str], env: dict[str, str], 
     subprocess.run([tools["node"], str(playwright), "test", "--config",
                     str(source / ("tests/bijux-docs/playwright.config.js" if full else "tests/bijux-docs/playwright.development.config.cjs"))],
                    cwd=root, env=env, check=True)
+    require_stable_source(root, identity)
     (run / "cleanup.json").write_text(json.dumps({"schema": 1, "generated_sha256": tree_identity(generated)}, indent=2) + "\n")
 
 
@@ -171,11 +181,15 @@ def full(root: Path) -> None:
     root = root.resolve()
     state, tools, env = current(root, "full")
     python = str(Path(state["runtime"]) / "python/bin/python")
+    identity = source_identity(root / "v1")
     quick(root)
+    require_stable_source(root, identity)
     for args in ([], ["--source"]):
         subprocess.run([python, "-B", str(root / "v1/tests/source/generated_suite.py"), *args],
                        cwd=root, env=env, check=True)
+        require_stable_source(root, identity)
     reader(root, state, tools, env, full=True)
+    require_stable_source(root, identity)
 
 
 def clean(root: Path) -> tuple[int, int]:
