@@ -1259,6 +1259,40 @@
         "v1/shared/bijux-docs/security/publication.py"
       ]
     },
+    "publication_qualification/test_reader_publication.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_reader_publication.PreviousGoodRecovery.test_offline_bytes_do_not_retain_historical_profile_or_qualification_claims",
+        "publication_qualification.test_reader_publication.PreviousGoodRecovery.test_offline_cli_uses_only_retained_bytes_without_receipt_reconstruction",
+        "publication_qualification.test_reader_publication.PreviousGoodRecovery.test_offline_inventory_changes_and_unsafe_links_are_rejected",
+        "publication_qualification.test_reader_publication.PreviousGoodRecovery.test_offline_mode_cannot_be_requested_as_qualified_publication",
+        "publication_qualification.test_reader_publication.PreviousGoodRecovery.test_require_qualified_cli_reconstructs_once",
+        "publication_qualification.test_reader_publication.PublicationCliOutput.test_admit_keeps_full_manifest_while_stdout_omits_large_authority",
+        "publication_qualification.test_reader_publication.PublicationCliOutput.test_changed_source_rejects_both_cli_operations_without_success_output",
+        "publication_qualification.test_reader_publication.PublicationCliOutput.test_hidden_authority_changes_still_reject_verification",
+        "publication_qualification.test_reader_publication.PublicationCliOutput.test_verify_reconstructs_full_manifest_before_printing_summary",
+        "publication_qualification.test_reader_publication.ReaderPublicationComposition.test_changed_search_sitemap_and_report_reject_with_rehashed_bundle",
+        "publication_qualification.test_reader_publication.ReaderPublicationComposition.test_changed_source_cannot_rehash_into_descriptor_admission",
+        "publication_qualification.test_reader_publication.ReaderPublicationComposition.test_committed_unknown_descriptor_version_cannot_rehash_into_composition",
+        "publication_qualification.test_reader_publication.ReaderPublicationComposition.test_external_descriptor_never_selects_authority",
+        "publication_qualification.test_reader_publication.ReaderPublicationComposition.test_interactive_and_unknown_class_need_their_own_producer_review",
+        "publication_qualification.test_reader_publication.ReaderPublicationComposition.test_local_false_source_and_uncompleted_build_remain_rejected",
+        "publication_qualification.test_reader_publication.ReaderPublicationComposition.test_missing_independent_source_verifier_or_checkpoint_cannot_grant_authority",
+        "publication_qualification.test_reader_publication.ReaderPublicationComposition.test_missing_reader_purpose_cannot_be_ignored_by_publication",
+        "publication_qualification.test_reader_publication.ReaderPublicationComposition.test_real_source_verifier_failure_is_not_replaced_by_receipt_claim",
+        "publication_qualification.test_reader_publication.ReaderPublicationComposition.test_self_declared_profiles_and_extra_descriptor_authority_reject",
+        "publication_qualification.test_reader_publication.ReaderPublicationComposition.test_source_checkpoint_and_passive_discovery_rederive_without_runtime_approval",
+        "publication_qualification.test_reader_publication.ReaderPublicationComposition.test_untracked_descriptor_cannot_rehash_into_source_admission",
+        "publication_qualification.test_reader_publication.SerializedPublicationClaims.test_arbitrary_qualification_and_profile_claims_do_not_survive_exact_byte_check",
+        "publication_qualification.test_reader_publication.SerializedPublicationClaims.test_changed_actual_qualification_file_fails_even_if_manifest_bytes_still_match"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_reader_publication.py",
+        "v1/tests/source/publication_qualification/test_standalone_readers.py",
+        "v1/tests/source/publication_qualification/test_qualified_manifest.py"
+      ]
+    },
     "publication_qualification/test_redirect_targets.py": {
       "owner": "ui",
       "status": "active",
