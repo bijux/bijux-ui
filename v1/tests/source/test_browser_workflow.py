@@ -97,7 +97,9 @@ class BrowserWorkflowTests(unittest.TestCase):
         for owner, name in (('browsers', 'Execute assigned browser journeys'),
                             ('faults', 'Execute browser fault controls')):
             step = next(step for step in jobs[owner]['steps'] if step.get('name') == name)
-            self.assertEqual(step['env']['HOME'], '/root')
+            self.assertNotIn('HOME', step['env'])
+            self.assertIn('export HOME=/root\n', step['run'])
+            self.assertIn('git config --global --add safe.directory "$GITHUB_WORKSPACE"\n', step['run'])
 
     def test_v1_and_shared_tool_changes_trigger_both_events(self):
         document = workflow()

@@ -127,13 +127,15 @@ jobs:
           path: artifacts/v1/bijux-docs
       - name: Execute assigned browser journeys
         env:
-          HOME: /root
           PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
           GH_TOKEN: ${{ github.token }}
           EXPECTED_WORKFLOW_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
           BATCH: ${{ matrix.batch }}
           ENGINE: ${{ matrix.engine }}
-        run: python3 -B v1/tests/bijux-docs/execution/browser_gate.py run --batch "$BATCH" --engine "$ENGINE"
+        run: |
+          export HOME=/root
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          python3 -B v1/tests/bijux-docs/execution/browser_gate.py run --batch "$BATCH" --engine "$ENGINE"
       - name: Retain exact shard receipts and failure diagnostics
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -282,12 +284,14 @@ jobs:
           path: artifacts/v1/bijux-docs
       - name: Execute browser fault controls
         env:
-          HOME: /root
           PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
           GH_TOKEN: ${{ github.token }}
           EXPECTED_WORKFLOW_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
           ENGINE: ${{ matrix.engine }}
-        run: python3 -B v1/tests/bijux-docs/execution/frontend_faults.py browser --engine "$ENGINE"
+        run: |
+          export HOME=/root
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          python3 -B v1/tests/bijux-docs/execution/frontend_faults.py browser --engine "$ENGINE"
       - name: Retain intentional failure reports and clean controls
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
