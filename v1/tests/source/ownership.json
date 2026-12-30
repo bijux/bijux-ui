@@ -511,6 +511,25 @@
         "v1/shared/bijux-docs/tooling/configuration/branding.py"
       ]
     },
+    "publication_qualification/test_callback_capabilities.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_callback_capabilities.RegisteredCallbacks.test_actual_bound_method_matches_loaded_owned_source",
+        "publication_qualification.test_callback_capabilities.RegisteredCallbacks.test_changed_callback_source_rejected",
+        "publication_qualification.test_callback_capabilities.RegisteredCallbacks.test_foreign_method_owner_rejected",
+        "publication_qualification.test_callback_capabilities.RegisteredCallbacks.test_missing_source_rejected",
+        "publication_qualification.test_callback_capabilities.RegisteredCallbacks.test_mutated_registered_method_rejected",
+        "publication_qualification.test_callback_capabilities.RegisteredCallbacks.test_native_or_opaque_callback_rejected",
+        "publication_qualification.test_callback_capabilities.RegisteredCallbacks.test_registered_callback_order_is_part_of_identity",
+        "publication_qualification.test_callback_capabilities.RegisteredCallbacks.test_symlink_source_rejected",
+        "publication_qualification.test_callback_capabilities.RegisteredCallbacks.test_unregistered_plain_function_rejected"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_callback_capabilities.py",
+        "v1/shared/bijux-docs/security/producer_capabilities.py"
+      ]
+    },
     "publication_qualification/test_command_receipts.py": {
       "owner": "ui",
       "status": "active",
@@ -729,6 +748,24 @@
         "v1/shared/bijux-docs/security/embedded_reports/external_runtime.py"
       ]
     },
+    "publication_qualification/test_hook_inputs.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_hook_inputs.CommittedHookInputs.test_asset_digest_must_match_captured_committed_bytes",
+        "publication_qualification.test_hook_inputs.CommittedHookInputs.test_clean_committed_hook_source_and_input_are_accepted",
+        "publication_qualification.test_hook_inputs.CommittedHookInputs.test_empty_hook_set_requires_no_extra_owner_input",
+        "publication_qualification.test_hook_inputs.CommittedHookInputs.test_hook_source_digest_must_match_captured_committed_bytes",
+        "publication_qualification.test_hook_inputs.CommittedHookInputs.test_ignored_fallback_input_is_rejected_despite_clean_git_status",
+        "publication_qualification.test_hook_inputs.CommittedHookInputs.test_missing_hook_source_is_rejected",
+        "publication_qualification.test_hook_inputs.CommittedHookInputs.test_noncanonical_declared_paths_cannot_alias_committed_inputs",
+        "publication_qualification.test_hook_inputs.CommittedHookInputs.test_verification_fixture_keeps_existing_uncommitted_input_behavior"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_hook_inputs.py",
+        "v1/shared/bijux-docs/security/producer_authority.py"
+      ]
+    },
     "publication_qualification/test_managed_assets.py": {
       "owner": "ui",
       "status": "active",
@@ -773,6 +810,22 @@
         "v1/shared/bijux-docs/security/csp.py"
       ]
     },
+    "publication_qualification/test_producer_routes.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_producer_routes.NativeReferenceEqualityTests.test_changed_html_body_cannot_borrow_identical_native_references",
+        "publication_qualification.test_producer_routes.NativeRouteTests.test_foreign_or_nonstring_index_base_remains_rejected",
+        "publication_qualification.test_producer_routes.NativeRouteTests.test_foreign_worker_origin_and_malformed_resource_remain_rejected",
+        "publication_qualification.test_producer_routes.NativeRouteTests.test_hub_and_product_deep_paths_follow_actual_material_url_semantics",
+        "publication_qualification.test_producer_routes.NativeRouteTests.test_index_cannot_ascend_outside_product_mount",
+        "publication_qualification.test_producer_routes.NativeRouteTests.test_worker_cannot_ascend_outside_product_mount"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_producer_routes.py",
+        "v1/shared/bijux-docs/security/producer_authority.py"
+      ]
+    },
     "publication_qualification/test_publication_security.py": {
       "owner": "ui",
       "status": "active",
@@ -814,6 +867,23 @@
       "fixtures": [
         "v1/tests/source/publication_qualification/test_redirect_targets.py",
         "v1/shared/bijux-docs/security/redirects.py"
+      ]
+    },
+    "publication_qualification/test_render_clock.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_render_clock.CommittedRenderClockTests.test_another_revision_cannot_select_its_timestamp",
+        "publication_qualification.test_render_clock.CommittedRenderClockTests.test_clock_exit_refuses_a_changed_source_revision_and_restores_environment",
+        "publication_qualification.test_render_clock.CommittedRenderClockTests.test_epoch_comes_from_actual_selected_commit_not_ambient_clock",
+        "publication_qualification.test_render_clock.CommittedRenderClockTests.test_epoch_receipt_requires_the_exact_native_integer_schema",
+        "publication_qualification.test_render_clock.CommittedRenderClockTests.test_native_clock_mutation_is_refused_and_environment_restored",
+        "publication_qualification.test_render_clock.CommittedRenderClockTests.test_render_exception_restores_absent_or_matching_environment",
+        "publication_qualification.test_render_clock.CommittedRenderClockTests.test_repeated_invocations_preserve_epoch_and_restore_environment"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_render_clock.py",
+        "v1/shared/bijux-docs/security/build_identity.py"
       ]
     },
     "publication_qualification/test_renderer_bytecode_links.py": {
