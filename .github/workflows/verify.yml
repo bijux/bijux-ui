@@ -86,8 +86,8 @@ jobs:
           PYTHONDONTWRITEBYTECODE: '1'
         run: |
           node tooling/verification-plan.ts plan artifacts/verification/required.json
-          python3 -B -m unittest tests.test_required_verdict
-          python3 -B -m tooling.verification.observe
+          node --test tests/required-verdict.test.ts
+          node tooling/verification/observe.ts
       - name: Retain required UI verification observation
         if: always() && steps.required-observation.outcome == 'success'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
