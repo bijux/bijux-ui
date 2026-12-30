@@ -45,8 +45,8 @@ export function roleRegistry(): Record<string, any> {
   return python(`import importlib.util,json\np='v1/tests/bijux-docs/execution/workflow_collection.py'\ns=importlib.util.spec_from_file_location('required_roles',p)\nm=importlib.util.module_from_spec(s)\ns.loader.exec_module(m)\nprint(json.dumps(m.registry()))`);
 }
 
-export function unitJob(population: any, run: any, head: string): any {
-  return python(`import json,sys\nfrom v1.tooling.distribution.admission import gate_job\nv=json.load(sys.stdin)\nprint(json.dumps(gate_job(v['jobs'],v['run'],v['head'])))`, { jobs: population, run, head });
+export function unitJob(population: any, run: any, head: string, original?: any): any {
+  return python(`import json,sys\nfrom v1.tooling.distribution.admission import gate_job\nv=json.load(sys.stdin)\nprint(json.dumps(gate_job(v['jobs'],v['run'],v['head'],v.get('original'))))`, { jobs: population, run, head, original });
 }
 
 export function unitProducer(check: any, run: any, job: any, head: string): void {
@@ -132,7 +132,10 @@ export function evaluate(read: Read, bytes: Bytes, context: any, plan: any, node
   if (plan.mkdocs) {
     const unit = matching(read, 'mkdocs-unit.yml', head, branch, event, headRepository);
     requireEvidence(unit.path === unitPath, 'unit workflow differs');
-    const unitResult = unitJob(jobs(read, unit), unit, head);
+    const population = jobs(read, unit);
+    const original = unit.run_attempt > 1 && population.total_count === 1
+      ? read(`actions/runs/${unit.id}/attempts/1/jobs?per_page=100`) : undefined;
+    const unitResult = unitJob(population, unit, head, original);
     unitProducer(read(`check-runs/${unitResult.id}`), unit, unitResult, head);
     const browser = matching(read, 'mkdocs-browser.yml', head, branch, event, headRepository);
     requireEvidence(browser.path === browserPath, 'browser workflow differs');

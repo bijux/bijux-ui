@@ -113,6 +113,25 @@ class DistributionAdmissionTests(unittest.TestCase):
             else: jobs['jobs'][0]['id'] = True
             with self.subTest(change=change), self.assertRaises(ValueError): admission.current(SOURCE, data.__getitem__)
 
+    def test_targeted_unit_rerun_recovers_only_the_original_skipped_role(self):
+        data = metadata()
+        current = data['actions/runs/42/attempts/2/jobs?per_page=100']
+        original = copy.deepcopy(current)
+        for job in original['jobs']:
+            job['id'] += 10
+            job['run_attempt'] = 1
+        data['actions/runs/42/attempts/1/jobs?per_page=100'] = original
+        current['jobs'].pop()
+        current['total_count'] = 1
+        self.assertEqual(admission.current(SOURCE, data.__getitem__)['gate_job'], 84)
+        for change in ('executed-exclusion', 'wrong-attempt', 'wrong-source'):
+            altered = copy.deepcopy(data)
+            skipped = altered['actions/runs/42/attempts/1/jobs?per_page=100']['jobs'][1]
+            if change == 'executed-exclusion': skipped.update(conclusion='success', steps=[{'name': 'unexpected'}])
+            elif change == 'wrong-attempt': skipped['run_attempt'] = 2
+            else: skipped['head_sha'] = 'b' * 40
+            with self.subTest(change=change), self.assertRaises(ValueError): admission.current(SOURCE, altered.__getitem__)
+
     def test_skipped_or_duplicate_renderer_work_cannot_qualify_a_candidate(self):
         for change in ['skipped', 'missing', 'duplicate', 'dispatch-executed', 'dispatch-missing']:
             data = metadata()
@@ -122,7 +141,9 @@ class DistributionAdmissionTests(unittest.TestCase):
             elif change == 'missing': steps.pop(0)
             elif change == 'duplicate': steps.append(copy.deepcopy(steps[0]))
             elif change == 'dispatch-executed': jobs['jobs'][1]['conclusion'] = 'success'
-            else: jobs['jobs'].pop(); jobs['total_count'] = 1
+            else:
+                jobs['jobs'].pop(); jobs['total_count'] = 1
+                data['actions/runs/42/attempts/1/jobs?per_page=100'] = {'total_count': 0, 'jobs': []}
             with self.subTest(change=change), self.assertRaises(ValueError):
                 admission.current(SOURCE, data.__getitem__)
 

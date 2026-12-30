@@ -61,22 +61,40 @@ def read(path: str) -> dict:
     return value
 
 
-def gate_roles(jobs: dict, run: dict, source: str) -> dict:
+def gate_roles(jobs: dict, run: dict, source: str, original: dict | None = None) -> dict:
     population = jobs.get('jobs')
-    require(type(jobs.get('total_count')) is int and jobs['total_count'] == 2
-            and isinstance(population, list) and len(population) == 2, 'MkDocs physical job population is incomplete')
+    require(type(jobs.get('total_count')) is int and isinstance(population, list)
+            and len(population) == jobs['total_count'] and 1 <= len(population) <= 2,
+            'MkDocs physical job population is incomplete')
     require(all(isinstance(item, dict) and type(item.get('id')) is int and item['id'] > 0
                 and item.get('run_id') == run['id'] and item.get('head_sha') == source
                 and item.get('run_attempt') == run['run_attempt']
                 and item.get('status') == 'completed' for item in population), 'MkDocs physical job identity differs')
+    expected = {'mkdocs-unit', 'consumer-publication-proof'}
+    require(len({item['id'] for item in population}) == len(population)
+            and len({item.get('name') for item in population}) == len(population)
+            and {item.get('name') for item in population} <= expected, 'MkDocs physical job roles differ')
+    if len(population) == 1:
+        require(run['run_attempt'] > 1 and isinstance(original, dict), 'MkDocs original skipped role is unavailable')
+        previous = original.get('jobs')
+        require(type(original.get('total_count')) is int and original['total_count'] == 2
+                and isinstance(previous, list) and len(previous) == 2, 'MkDocs original job population is incomplete')
+        missing = expected - {population[0]['name']}
+        matches = [item for item in previous if isinstance(item, dict) and item.get('name') in missing]
+        require(len(matches) == 1 and type(matches[0].get('id')) is int and matches[0]['id'] > 0
+                and matches[0].get('run_id') == run['id'] and matches[0].get('run_attempt') == 1
+                and matches[0].get('head_sha') == source and matches[0].get('status') == 'completed'
+                and matches[0].get('conclusion') == 'skipped' and matches[0].get('steps') == [],
+                'MkDocs original exclusion is not a skipped role')
+        population = [*population, matches[0]]
     require(len({item['id'] for item in population}) == 2
-            and {item.get('name') for item in population} == {'mkdocs-unit', 'consumer-publication-proof'},
+            and {item.get('name') for item in population} == expected,
             'MkDocs physical job roles differ')
     return {item['name']: item for item in population}
 
 
-def gate_job(jobs: dict, run: dict, source: str) -> dict:
-    roles = gate_roles(jobs, run, source)
+def gate_job(jobs: dict, run: dict, source: str, original: dict | None = None) -> dict:
+    roles = gate_roles(jobs, run, source, original)
     job = roles['mkdocs-unit']
     require(job.get('conclusion') == 'success', 'MkDocs physical job did not pass')
     dispatch = roles['consumer-publication-proof']
@@ -124,11 +142,17 @@ def current(source: str, observe=read) -> dict:
                 'MkDocs gate history contains another source or workflow')
         runs.extend(run for run in population if run['head_branch'] == 'main')
     require(bool(runs) and len({run['id'] for run in runs}) == len(runs), 'MkDocs gate history is empty or duplicated')
+    def capture(run):
+        jobs = observe(f"actions/runs/{run['id']}/attempts/{run['run_attempt']}/jobs?per_page=100")
+        original = (observe(f"actions/runs/{run['id']}/attempts/1/jobs?per_page=100")
+                    if run['run_attempt'] > 1 and jobs.get('total_count') == 1 else None)
+        return jobs, original
+
     latest = None
     for run in sorted(runs, key=lambda item: item['id'], reverse=True):
         if run['event'] == 'workflow_dispatch':
-            dispatch_jobs = observe(f"actions/runs/{run['id']}/attempts/{run['run_attempt']}/jobs?per_page=100")
-            roles = gate_roles(dispatch_jobs, run, source)
+            dispatch_jobs, original = capture(run)
+            roles = gate_roles(dispatch_jobs, run, source, original)
             if roles['mkdocs-unit'].get('conclusion') == 'skipped' and roles['mkdocs-unit'].get('steps') == []:
                 require(roles['consumer-publication-proof'].get('conclusion') in ('success', 'failure', 'cancelled'),
                         'consumer dispatch outcome is unavailable')
@@ -141,8 +165,8 @@ def current(source: str, observe=read) -> dict:
                 and latest.get('triggering_actor', {}).get('id') == OWNER_ID,
                 'full-source qualification was not requested by the owner')
     require(latest.get('status') == 'completed' and latest.get('conclusion') == 'success', 'latest current-main MkDocs gate did not pass')
-    jobs = observe(f"actions/runs/{latest['id']}/attempts/{latest['run_attempt']}/jobs?per_page=100")
-    job = gate_job(jobs, latest, source)
+    jobs, original = capture(latest)
+    job = gate_job(jobs, latest, source, original)
     gate_producer(observe(f"check-runs/{job['id']}"), latest, job, source)
     # Read the mutable default reference again after the full gate census.
     final = observe('git/ref/heads/main').get('object', {})

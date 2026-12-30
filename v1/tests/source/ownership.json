@@ -198,6 +198,7 @@
         "test_distribution_admission.DistributionAdmissionTests.test_revocation_inventory_denies_image_and_source_and_malformed_records",
         "test_distribution_admission.DistributionAdmissionTests.test_same_source_dispatch_on_another_branch_does_not_replace_main_proof",
         "test_distribution_admission.DistributionAdmissionTests.test_skipped_or_duplicate_renderer_work_cannot_qualify_a_candidate",
+        "test_distribution_admission.DistributionAdmissionTests.test_targeted_unit_rerun_recovers_only_the_original_skipped_role",
         "test_distribution_admission.DistributionAdmissionTests.test_unknown_physical_jobs_boolean_attempts_and_inactive_jobs_refuse",
         "test_distribution_admission.DistributionAdmissionTests.test_wrong_check_producer_or_suite_cannot_qualify_a_candidate",
         "test_distribution_admission.DistributionAdmissionTests.test_wrong_failed_missing_and_incomplete_gate_metadata_refuse"

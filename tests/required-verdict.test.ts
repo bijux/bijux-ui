@@ -131,6 +131,12 @@ test('the complete verdict refuses failed unit work, omitted browser work, integ
   const execute = (input: Record<string, any>) => evaluate(path => input[path], () => Buffer.alloc(0), context, plan, 'success',
     () => ({ producer: { job_name: 'mkdocs / navigation fixtures' } }), () => value);
   assert.equal(execute(data).browser_run, 3);
+  const retried = structuredClone(data);
+  retried[unitKey].workflow_runs[0].run_attempt = 2;
+  const retriedUnit = { ...retried['actions/runs/2/attempts/1/jobs?per_page=100'].jobs[0], id: 24, run_attempt: 2 };
+  retried['actions/runs/2/attempts/2/jobs?per_page=100'] = { total_count: 1, jobs: [retriedUnit] };
+  retried['check-runs/24'] = checked(retriedUnit, 72);
+  assert.equal(execute(retried).unit_attempt, 2);
   for (const change of ['unit', 'browser', 'integration', 'producer']) {
     const changed = structuredClone(data);
     if (change === 'unit') changed['actions/runs/2/attempts/1/jobs?per_page=100'].jobs[0].conclusion = 'failure';
