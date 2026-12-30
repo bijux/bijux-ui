@@ -45,6 +45,17 @@ class GeneratedSuiteTests(unittest.TestCase):
             self.assertEqual(execute(self.suite, self.manifest, self.report), 1)
             self.assertEqual(json.loads(self.report.read_text())["qualification"], "failed")
 
+    def test_warning_inside_test_does_not_obscure_its_identity(self):
+        (self.suite / "test_warning.py").write_text(
+            "import unittest, warnings\nclass Example(unittest.TestCase):\n"
+            " def test_case(self): warnings.warn('diagnostic', UserWarning)\n"
+        )
+        self.declaration({"test_warning.py": {"owner": "ui", "status": "active"}})
+        self.assertEqual(execute(self.suite, self.manifest, self.report), 0)
+        module = json.loads(self.report.read_text())["modules"][0]
+        self.assertEqual(module["ids"], ["test_warning.Example.test_case"])
+        self.assertIn("diagnostic", module["output"])
+
     def test_pending_is_explicitly_incomplete(self):
         (self.suite / "test_pending.py").write_text("raise RuntimeError('not executed')\n")
         self.declaration({"test_pending.py": {"owner": "ui", "status": "pending", "reason": "fixture unavailable"}})

@@ -4,9 +4,31 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
-import re
 import subprocess
 import sys
+import tempfile
+import unittest
+
+
+class InventoryResult(unittest.TextTestResult):
+    """Record test identities independently of test and warning output."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.ids = []
+
+    def startTest(self, test):
+        self.ids.append(test.id())
+        super().startTest(test)
+
+
+def run_module(path: Path, result_path: Path) -> int:
+    suite = unittest.defaultTestLoader.discover(str(path.parent), pattern=path.name)
+    result = unittest.TextTestRunner(verbosity=2, resultclass=InventoryResult).run(suite)
+    result_path.write_text(json.dumps({"ids": result.ids, "skipped": len(result.skipped),
+                                       "expected_failures": len(result.expectedFailures),
+                                       "successful": result.wasSuccessful()}))
+    return 0 if result.wasSuccessful() else 1
 
 
 def execute(root: Path, manifest: Path, report: Path, allow_pending: bool = False) -> int:
@@ -34,17 +56,24 @@ def execute(root: Path, manifest: Path, report: Path, allow_pending: bool = Fals
                 result["modules"].append({"path": name, "status": "pending", "reason": item.get("reason")})
                 continue
             path = root / name
-            proc = subprocess.run(
-                [sys.executable, "-B", "-m", "unittest", "discover", "-v", "-s", str(path.parent), "-p", path.name],
-                capture_output=True, text=True, check=False,
-            )
+            report.parent.mkdir(parents=True, exist_ok=True)
+            with tempfile.TemporaryDirectory(dir=report.parent) as directory:
+                result_path = Path(directory) / "result.json"
+                proc = subprocess.run(
+                    [sys.executable, "-B", str(Path(__file__).resolve()), "--worker", str(path), str(result_path)],
+                    capture_output=True, text=True, check=False,
+                )
+                try:
+                    observed = json.loads(result_path.read_text())
+                except (OSError, ValueError):
+                    observed = {}
             output = proc.stdout + proc.stderr
-            count = re.search(r"^Ran (\d+) tests? in ", proc.stderr, re.MULTILINE)
-            skips = re.search(r"\bskipped=([0-9]+)", proc.stderr)
-            ids = re.findall(r"^\S+ \(([^)]+)\) \.\.\. ok$", proc.stderr, re.MULTILINE)
-            passed = (proc.returncode == 0 and count is not None and int(count.group(1)) > 0
-                      and not skips and len(ids) == len(set(ids)) == int(count.group(1)))
-            result["modules"].append({"path": name, "status": "passed" if passed else "failed", "tests": int(count.group(1)) if count else 0, "ids": ids, "output": output})
+            ids = observed.get("ids", [])
+            passed = (proc.returncode == 0 and observed.get("successful") is True
+                      and observed.get("skipped") == 0 and observed.get("expected_failures") == 0
+                      and isinstance(ids, list)
+                      and len(ids) > 0 and len(ids) == len(set(ids)))
+            result["modules"].append({"path": name, "status": "passed" if passed else "failed", "tests": len(ids), "ids": ids, "output": output})
             if not passed:
                 result["errors"].append(f"generated test module failed, skipped or collected no tests: {name}")
         pending = any(item["status"] == "pending" for item in result["modules"])
@@ -59,6 +88,8 @@ def execute(root: Path, manifest: Path, report: Path, allow_pending: bool = Fals
 
 
 def main() -> int:
+    if len(sys.argv) == 4 and sys.argv[1] == "--worker":
+        return run_module(Path(sys.argv[2]), Path(sys.argv[3]))
     repo = Path(__file__).resolve().parents[3]
     root = repo / "v1/tests/bijux-docs/generated"
     parser = argparse.ArgumentParser(description=__doc__)
