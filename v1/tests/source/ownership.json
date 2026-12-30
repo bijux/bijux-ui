@@ -591,6 +591,19 @@
         "v1/shared/bijux-docs/security/redirects.py"
       ]
     },
+    "publication_qualification/test_dependency_security.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_dependency_security.DocumentationDependencySecurity.test_active_verification_and_publication_locks_meet_security_floors",
+        "publication_qualification.test_dependency_security.DocumentationDependencySecurity.test_every_admitted_runtime_meets_the_same_security_floors",
+        "publication_qualification.test_dependency_security.DocumentationDependencySecurity.test_source_wheel_builder_meets_security_floor_and_matches_its_recipe"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_dependency_security.py",
+        "v1/shared/bijux-docs/security/runtime"
+      ]
+    },
     "publication_qualification/test_embedded_reports.py": {
       "owner": "ui",
       "status": "active",
