@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
@@ -50,9 +51,17 @@ def aggregate(inventories: list[dict], reports: list[dict]) -> dict:
             require(identity in cases and result["project"] == cases[identity]["project"], "Unknown case execution")
             require((scope, identity) not in seen, "Duplicate case execution")
             seen.add((scope, identity))
-            require(result["status"] == "passed" and result["retry"] == 0 and not result["errors"], "Failed, skipped or retried case")
-            values = [entry["description"] for entry in result["annotations"] if entry["type"] == "browser-version"]
-            require(len(values) == 1 and bool(values[0]), "Missing or ambiguous engine version")
+            require(result["status"] == "passed" and type(result["retry"]) is int and result["retry"] == 0
+                    and isinstance(result["errors"], list) and not result["errors"], "Failed, skipped or retried case")
+            if "duration_ms" in result:
+                duration = result["duration_ms"]
+                require(type(duration) in (int, float) and math.isfinite(duration) and duration >= 0, "Invalid case duration")
+            if "title" in result:
+                require(result["title"] == cases[identity]["title"], "Case title differs from inventory")
+            annotations = result["annotations"]
+            require(isinstance(annotations, list) and all(isinstance(entry, dict) for entry in annotations), "Invalid case annotations")
+            values = [entry.get("description") for entry in annotations if entry.get("type") == "browser-version"]
+            require(len(values) == 1 and isinstance(values[0], str) and bool(values[0].strip()), "Missing or ambiguous engine version")
             engine = canonical[result["project"]]["engine"]
             require(engine not in versions or versions[engine] == values[0], "Engine version mismatch")
             versions[engine] = values[0]
@@ -68,6 +77,8 @@ def aggregate(inventories: list[dict], reports: list[dict]) -> dict:
         for suite in xml.findall("testsuite"):
             project = suite.get("hostname")
             require(project in names and int(suite.get("tests", "-1")) == len(suite.findall("testcase")), "JUnit project count mismatch")
+            require(all(suite.get(key) is None or int(suite.get(key)) == 0 for key in ("failures", "skipped", "errors")),
+                    "JUnit project reports a nonpassing status")
             xml_cases.extend((project, case.get("name")) for case in suite.findall("testcase"))
         require(sorted(xml_cases) == sorted((case["project"], case["title"]) for case in expected), "JUnit case identity mismatch")
     expected_all = {(scope, case["id"]) for scope, inventory in scopes.items() for case in inventory["cases"]}

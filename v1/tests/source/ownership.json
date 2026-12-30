@@ -207,6 +207,17 @@
         "v1/shared/bijux-docs/tooling/quality/validate_source_layout.py"
       ]
     },
+    "browser_qualification/test_aggregate.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "browser_qualification.test_aggregate.BrowserAggregateTests.test_child_status_cannot_contradict_a_passing_root"
+      ],
+      "fixtures": [
+        "v1/tests/source/browser_qualification/test_aggregate.py",
+        "v1/tests/bijux-docs/reporting/aggregate.py"
+      ]
+    },
     "browser_qualification/test_batch_ownership.py": {
       "owner": "ui",
       "status": "active",
