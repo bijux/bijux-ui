@@ -58,7 +58,8 @@ jobs:
           python-version: '3.13.18'
       - id: python-restored-install
         if: steps.plan.outputs.mkdocs == 'true'
-        run: python -m pip install --only-binary=:all: --no-deps -r v1/tests/bijux-docs/generated/requirements.lock.txt
+        run: |
+          python -m pip install --only-binary=:all: --no-deps -r v1/tests/bijux-docs/generated/requirements.lock.txt
       - id: python-restored
         if: steps.plan.outputs.mkdocs == 'true'
         env:
