@@ -70,6 +70,9 @@ class BrowserWorkflowTests(unittest.TestCase):
             self.assertIn(name, aggregate['env'])
         self.assertEqual(aggregate['if'], 'always()')
         self.assertIn('workflow_controllers.py aggregate', aggregate['run'])
+        downloads = [step for step in job['steps'] if 'download-artifact@' in step.get('uses', '')]
+        self.assertEqual(len(downloads), 7)
+        self.assertTrue(all(step.get('if') == '${{ github.run_attempt == 1 }}' for step in downloads))
         self.assertTrue(any(step.get('name') == 'Retain complete navigation qualification'
                             and step.get('if') == 'always()' for step in job['steps']))
 

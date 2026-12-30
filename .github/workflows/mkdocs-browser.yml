@@ -347,12 +347,14 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
       - name: Download fixture evidence
+        if: ${{ github.run_attempt == 1 }}
         continue-on-error: true
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           name: docs-browser-fixtures-${{ github.sha }}-${{ github.run_attempt }}
           path: artifacts/v1/bijux-docs
       - name: Download browser shard evidence
+        if: ${{ github.run_attempt == 1 }}
         continue-on-error: true
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
@@ -360,6 +362,7 @@ jobs:
           path: artifacts/v1/bijux-docs/shards
           merge-multiple: true
       - name: Download renderer control evidence
+        if: ${{ github.run_attempt == 1 }}
         continue-on-error: true
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
@@ -367,18 +370,21 @@ jobs:
           path: artifacts/v1/bijux-docs/renderer-controls
           merge-multiple: true
       - name: Download command evidence
+        if: ${{ github.run_attempt == 1 }}
         continue-on-error: true
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           name: docs-publication-commands-${{ github.sha }}-${{ github.run_attempt }}
           path: artifacts/v1/bijux-docs/publication-commands
       - name: Download persisted reader evidence
+        if: ${{ github.run_attempt == 1 }}
         continue-on-error: true
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           name: docs-persisted-native-reader-${{ github.sha }}-${{ github.run_attempt }}
           path: artifacts/v1/bijux-docs/persisted-reader
       - name: Download browser fault evidence
+        if: ${{ github.run_attempt == 1 }}
         continue-on-error: true
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
@@ -386,6 +392,7 @@ jobs:
           path: artifacts/v1/bijux-docs/frontend-faults
           merge-multiple: true
       - name: Download public fault evidence
+        if: ${{ github.run_attempt == 1 }}
         continue-on-error: true
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
