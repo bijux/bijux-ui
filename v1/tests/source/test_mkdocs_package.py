@@ -44,6 +44,11 @@ class MkDocsPackageTests(unittest.TestCase):
         source.symlink_to(self.root / 'elsewhere')
         with self.assertRaises(ValueError):
             package.verify_install(wheel, installed)
+        source.unlink()
+        source.write_bytes(b'renderer')
+        (installed / '__pycache__').symlink_to(self.root, target_is_directory=True)
+        with self.assertRaises(ValueError):
+            package.verify_install(wheel, installed)
 
     def test_wheel_refuses_unsafe_or_foreign_namespaces(self):
         for entry in ('../escape', 'another_package/file.py', '/absolute'):

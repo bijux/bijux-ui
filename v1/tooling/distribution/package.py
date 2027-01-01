@@ -49,10 +49,10 @@ def verify_install(wheel: Path, installed: Path) -> int:
     observed = {}
     for path in sorted(installed.rglob('*')):
         relative = path.relative_to(installed)
-        if '__pycache__' in relative.parts or path.suffix == '.pyc':
-            continue
         if path.is_symlink():
             raise ValueError('installed resources cannot be symbolic links')
+        if '__pycache__' in relative.parts or path.suffix == '.pyc':
+            continue
         if path.is_file():
             observed[relative.as_posix()] = hashlib.sha256(path.read_bytes()).hexdigest()
     if observed != expected:

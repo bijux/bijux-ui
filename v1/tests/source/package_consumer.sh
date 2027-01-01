@@ -39,4 +39,11 @@ for site in root nested; do
         fi
     )
 done
+resource="$installed/tooling/configuration/shell_resources.py"
+mv "$resource" "$work/shell_resources.py"
+if ( cd "$work/root" && env -u PYTHONPATH -u PYTHONHOME "$work/python/bin/python" -m bijux_mkdocs.consumer --input "$PWD/input" --output "$PWD/output" --scratch "$PWD/scratch" --check "$PWD/receipt.json" > missing-resource.log 2>&1 ); then
+    echo 'Missing installed resource unexpectedly passed verification' >&2
+    exit 1
+fi
+mv "$work/shell_resources.py" "$resource"
 printf 'Installed MkDocs wheel built and checked root and nested consumers: %s\n' "$work"
