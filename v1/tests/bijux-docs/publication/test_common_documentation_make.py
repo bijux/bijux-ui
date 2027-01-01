@@ -83,6 +83,42 @@ class CommonDocumentationMake(unittest.TestCase):
         self.assertFalse((self.root / 'prepared').exists())
         self.assertEqual((prior / 'retained.txt').read_text(), 'previous')
 
+    def test_renderer_mutated_by_preparation_preserves_previous_output(self):
+        prior = self.root / 'artifacts/docs/site'
+        prior.mkdir(parents=True)
+        (prior / 'retained.txt').write_text('previous')
+        self.compiler.write_text("from pathlib import Path\n"
+                                 "if Path('invalid-renderer').exists(): raise SystemExit('renderer invalid')\n")
+        self.makefile(f'DOCS_RENDERER_PROFILE := bijux-material\nDOCS_PYTHON_RUN := {sys.executable}\n'
+                      f'DOCS_MATERIAL_COMPILER := {self.compiler}\nDOCS_PREPARE_TARGETS := mutate',
+                      'mutate:\n\t@touch invalid-renderer')
+        run = subprocess.run(['make', '--no-print-directory', 'docs'], cwd=self.root,
+                             text=True, capture_output=True, timeout=30)
+        self.assertNotEqual(run.returncode, 0)
+        self.assertIn('renderer invalid', run.stderr)
+        self.assertEqual((prior / 'retained.txt').read_text(), 'previous')
+
+    def test_external_managed_configuration_cannot_use_native_renderer(self):
+        external = self.root / 'external'
+        (external / '.bijux').mkdir(parents=True)
+        (external / '.bijux/docs-projection.json').write_text('{}\n')
+        (external / 'mkdocs.yml').write_text('site_name: External\n')
+        self.makefile(f'DOCS_RENDERER_PROFILE := native\nDOCS_RUN := {self.renderer}\n'
+                      f'DOCS_CONFIG := {external / "mkdocs.yml"}')
+        run = subprocess.run(['make', '--no-print-directory', 'docs'], cwd=self.root,
+                             text=True, capture_output=True, timeout=30)
+        self.assertNotEqual(run.returncode, 0)
+        self.assertIn('cannot bypass managed Bijux shell ownership', run.stderr)
+
+    def test_unconfigured_or_unknown_renderer_is_rejected(self):
+        for fields in ('', 'DOCS_RENDERER_PROFILE := unknown'):
+            with self.subTest(fields=fields):
+                self.makefile(fields)
+                run = subprocess.run(['make', '--no-print-directory', 'docs-require'], cwd=self.root,
+                                     text=True, capture_output=True, timeout=30)
+                self.assertNotEqual(run.returncode, 0)
+                self.assertIn('must explicitly select', run.stderr)
+
     def test_source_check_failure_preserves_previous_check_output(self):
         prior = self.root / 'artifacts/docs/check-site'
         prior.mkdir(parents=True)
