@@ -2024,7 +2024,8 @@
         "test_build_consumer.ConsumerBuildTests.test_refuses_directory_link_cycles",
         "test_build_consumer.ConsumerBuildTests.test_refuses_escaping_excluded_chained_and_directory_alias_targets",
         "test_build_consumer.ConsumerBuildTests.test_refuses_existing_output_and_authored_asset_conflicts",
-        "test_build_consumer.ConsumerBuildTests.test_refuses_noncanonical_link_that_depends_on_an_empty_intermediate_directory"
+        "test_build_consumer.ConsumerBuildTests.test_refuses_noncanonical_link_that_depends_on_an_empty_intermediate_directory",
+        "test_build_consumer.ConsumerBuildTests.test_shell_resource_destinations_match_projection_and_reject_unsafe_paths"
       ],
       "fixtures": [
         "v1/tests/source/test_build_consumer.py"

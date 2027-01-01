@@ -3,6 +3,7 @@
 from __future__ import annotations
 import argparse
 import hashlib
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -40,18 +41,17 @@ def source_destination(source: str) -> str:
     relative = Path(source)
     if relative.is_absolute() or '..' in relative.parts or relative.as_posix() != source:
         raise RuntimeError('Unsafe projection ownership source: ' + source)
-    if source.startswith('bijux-docs/partials/') and source.endswith('.html'):
-        part = source.removeprefix('bijux-docs/partials/')
-        return 'docs/overrides/main.html' if part == 'main.html' else 'docs/overrides/partials/' + part
-    if source.startswith('bijux-docs/assets/'):
-        return 'docs/assets/' + source.removeprefix('bijux-docs/assets/')
-    if source.startswith('bijux-docs/styles/') and relative.suffix == '.css' and len(relative.parts) == 3:
-        return 'docs/assets/styles/' + relative.name
-    if source.startswith('bijux-docs/scripts/') and relative.suffix == '.js' and len(relative.parts) == 3:
-        if relative.name == 'nav-sync.js': return 'docs/assets/javascripts/navigation-sync.js'
-        if relative.name == 'mermaid-init.js': return 'docs/assets/javascripts/mermaid-init.js'
-        if relative.name == 'external-links.js': return 'docs/assets/javascripts/external-links.js'
-        return 'docs/assets/javascripts/shell/' + relative.name
+    if source.startswith('bijux-docs/'):
+        path = Path(__file__).resolve().parent.parent / 'configuration/shell_resources.py'
+        spec = importlib.util.spec_from_file_location('bijux_shell_resources', path)
+        if spec is None or spec.loader is None:
+            raise RuntimeError('Shell resource mapping is unavailable')
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        try:
+            return 'docs/' + module.destination(source.removeprefix('bijux-docs/'))
+        except ValueError as error:
+            raise RuntimeError('Unmanaged projection ownership source: ' + source) from error
     if source in ('bijux-makes-py/root/docs.mk', 'bijux-makes-py/ci/docs.mk'):
         return 'makes/bijux-py/' + source.removeprefix('bijux-makes-py/')
     raise RuntimeError('Unmanaged projection ownership source: ' + source)

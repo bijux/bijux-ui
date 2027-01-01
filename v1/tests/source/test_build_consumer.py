@@ -129,6 +129,29 @@ class ConsumerBuildTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'canonical'):
             MODULE.inventory(self.source, authored=True)
 
+    def test_shell_resource_destinations_match_projection_and_reject_unsafe_paths(self):
+        shared = ROOT / 'shared/bijux-docs'
+        path = shared / 'tooling/configuration/shell_resources.py'
+        spec = importlib.util.spec_from_file_location('shell_resource_contract', path)
+        resources = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(resources)
+        projector_spec = importlib.util.spec_from_file_location('shell_projection', shared / 'tooling/scripts/project_bijux_docs.py')
+        projector = importlib.util.module_from_spec(projector_spec)
+        projector_spec.loader.exec_module(projector)
+        examples = {'partials/main.html': 'overrides/main.html',
+                    'partials/header.html': 'overrides/partials/header.html',
+                    'assets/bijux_icon.png': 'assets/bijux_icon.png',
+                    'styles/extra.css': 'assets/styles/extra.css',
+                    'scripts/nav-sync.js': 'assets/javascripts/navigation-sync.js',
+                    'scripts/bootstrap.js': 'assets/javascripts/shell/bootstrap.js'}
+        for source, expected in examples.items():
+            with self.subTest(source=source):
+                self.assertEqual(resources.destination(source), expected)
+                self.assertEqual(projector.source_destination('bijux-docs/' + source), 'docs/' + expected)
+        for source in ('../outside.js', 'scripts/../escape.js', '/assets/a', 'scripts/unknown.css'):
+            with self.subTest(source=source), self.assertRaises(ValueError):
+                resources.destination(source)
+
     def test_existing_bundled_templates_are_accepted_only_when_byte_identical(self):
         custom = self.source / 'overrides'
         custom.mkdir()

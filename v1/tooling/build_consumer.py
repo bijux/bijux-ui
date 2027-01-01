@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import importlib.metadata
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -232,13 +233,19 @@ def build(source: Path, output: Path, scratch: Path, config: str = 'mkdocs.yml')
         if not theme.get(name):
             theme[name] = baseline['theme'][name]
     configuration.theme = Theme(name='material', custom_dir=str(overrides), **theme)
-    for directory, prefix in [('assets', 'assets'), ('styles', 'assets/styles'), ('scripts', 'assets/javascripts/shell')]:
+    resource_spec = importlib.util.spec_from_file_location('bijux_shell_resources', BUNDLE / 'tooling/configuration/shell_resources.py')
+    if resource_spec is None or resource_spec.loader is None:
+        raise ValueError('bundled shell resource mapping is unavailable')
+    resources = importlib.util.module_from_spec(resource_spec)
+    resource_spec.loader.exec_module(resources)
+    for directory in ('assets', 'styles', 'scripts'):
         for name in inventory(BUNDLE / directory):
             if name.endswith('README.md'):
                 continue
-            install(BUNDLE / directory / name, docs / prefix / name)
-    for name, destination in [('nav-sync.js', 'navigation-sync.js'), ('mermaid-init.js', 'mermaid-init.js'), ('external-links.js', 'external-links.js')]:
-        install(BUNDLE / 'scripts' / name, docs / 'assets/javascripts' / destination)
+            destination = resources.destination(directory + '/' + name)
+            install(BUNDLE / directory / name, docs / destination)
+            if directory == 'scripts' and destination != 'assets/javascripts/shell/' + name:
+                install(BUNDLE / directory / name, docs / 'assets/javascripts/shell' / name)
     for field in ['extra_css', 'extra_javascript']:
         current = getattr(configuration, field)
         required = baseline[field]
