@@ -101,6 +101,24 @@ class ModuleBoundaryTests(unittest.TestCase):
         provider.write_text('import json\n')
         self.assertEqual(self.check(), [])
 
+    def test_shell_resource_inventory_refuses_orphans_collisions_and_wrong_owner(self):
+        for name in ('assets', 'partials', 'scripts', 'styles'):
+            (self.root / name).mkdir(exist_ok=True)
+        one = self.root / 'styles/theme.css'
+        one.write_text('body {}')
+        policy = {'schema': 1, 'resources': {'styles/theme.css': {'owner': 'bijux-ui', 'destination': 'assets/styles/theme.css'}}}
+        self.assertEqual(BOUNDARIES.validate_shell_resources(self.root, policy), [])
+        orphan = self.root / 'styles/other.css'
+        orphan.write_text('body {}')
+        self.assertTrue(any('ownership' in error for error in BOUNDARIES.validate_shell_resources(self.root, policy)))
+        policy['resources']['styles/other.css'] = {'owner': 'bijux-ui', 'destination': 'assets/styles/theme.css'}
+        self.assertTrue(any('also owned' in error for error in BOUNDARIES.validate_shell_resources(self.root, policy)))
+        policy['resources']['styles/other.css'] = {'owner': 'third-party', 'destination': 'assets/styles/other.css'}
+        self.assertTrue(any('custody' in error for error in BOUNDARIES.validate_shell_resources(self.root, policy)))
+        orphan.unlink()
+        orphan.symlink_to(one)
+        self.assertTrue(any('symbolic links' in error for error in BOUNDARIES.validate_shell_resources(self.root, policy)))
+
     def test_expired_or_invalid_policy_and_invalid_python_fail(self):
         self.policy['review_by'] = '2026-12-31'
         self.assertTrue(any('expired' in error for error in self.check()))

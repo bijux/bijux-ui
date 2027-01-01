@@ -1,5 +1,6 @@
 """Keep per-build projection separate from read-only authored inputs."""
 import importlib.util
+import json
 import os
 from pathlib import Path
 import shutil
@@ -148,6 +149,10 @@ class ConsumerBuildTests(unittest.TestCase):
             with self.subTest(source=source):
                 self.assertEqual(resources.destination(source), expected)
                 self.assertEqual(projector.source_destination('bijux-docs/' + source), 'docs/' + expected)
+        policy = json.loads((ROOT / 'tooling/quality/shell-resources.json').read_text())
+        for source, entry in policy['resources'].items():
+            self.assertEqual(resources.destination(source), entry['destination'], source)
+            self.assertEqual(projector.source_destination('bijux-docs/' + source), 'docs/' + entry['destination'])
         for source in ('../outside.js', 'scripts/../escape.js', '/assets/a', 'scripts/unknown.css'):
             with self.subTest(source=source), self.assertRaises(ValueError):
                 resources.destination(source)

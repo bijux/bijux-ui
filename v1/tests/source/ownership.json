@@ -2242,12 +2242,14 @@
         "test_module_boundaries.ModuleBoundaryTests.test_known_module_passes_and_added_or_renamed_module_is_visible",
         "test_module_boundaries.ModuleBoundaryTests.test_new_dynamic_loader_and_changed_count_are_reported",
         "test_module_boundaries.ModuleBoundaryTests.test_runtime_cannot_import_tests_or_node_line",
+        "test_module_boundaries.ModuleBoundaryTests.test_shell_resource_inventory_refuses_orphans_collisions_and_wrong_owner",
         "test_module_boundaries.ModuleBoundaryTests.test_static_package_import_cycle_is_reported"
       ],
       "fixtures": [
         "v1/tests/source/test_module_boundaries.py",
         "v1/tooling/quality/module_boundaries.py",
-        "v1/tooling/quality/module-boundaries.json"
+        "v1/tooling/quality/module-boundaries.json",
+        "v1/tooling/quality/shell-resources.json"
       ]
     },
     "test_quality_checks.py": {

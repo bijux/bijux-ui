@@ -175,12 +175,53 @@ def validate(root: Path, policy: dict, today: date | None = None) -> list[str]:
     return errors
 
 
+def validate_shell_resources(root: Path, policy: dict) -> list[str]:
+    """Reject missing, unclassified or colliding shell sources and destinations."""
+    if not isinstance(policy, dict) or set(policy) != {'schema', 'resources'} or type(policy['schema']) is not int or policy['schema'] != 1 or not isinstance(policy['resources'], dict):
+        return ['invalid shell resource policy']
+    actual: set[str] = set()
+    errors: list[str] = []
+    for name in ('assets', 'partials', 'scripts', 'styles'):
+        directory = root / name
+        if not directory.is_dir() or directory.is_symlink():
+            errors.append(f'{name}: shell resource directory is missing or linked')
+            continue
+        for path in directory.rglob('*'):
+            if path.is_symlink():
+                errors.append(f'{path.relative_to(root)}: shell resources cannot be symbolic links')
+            elif path.is_file() and path.name != 'README.md':
+                actual.add(path.relative_to(root).as_posix())
+    resources = policy['resources']
+    for name in sorted(actual ^ set(resources)):
+        errors.append(f'{name}: shell resource ownership is missing or stale')
+    destinations: dict[str, str] = {}
+    for name, record in resources.items():
+        if (not isinstance(name, str) or not isinstance(record, dict) or set(record) != {'owner', 'destination'}
+                or record.get('owner') not in {'bijux-ui', 'third-party'}
+                or not isinstance(record.get('destination'), str)):
+            errors.append(f'{name}: invalid shell resource ownership')
+            continue
+        expected_owner = 'third-party' if '/vendor/' in name or 'material-search.' in name else 'bijux-ui'
+        if record['owner'] != expected_owner:
+            errors.append(f'{name}: shell resource owner differs from its custody')
+        target = record['destination']
+        if (not target or target.startswith('/') or any(part in ('', '.', '..') for part in target.split('/'))):
+            errors.append(f'{name}: invalid shell resource destination')
+        elif target in destinations:
+            errors.append(f'{name}: shell destination is also owned by {destinations[target]}')
+        else:
+            destinations[target] = name
+    return errors
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--root', type=Path, default=ROOT)
     parser.add_argument('--policy', type=Path, default=POLICY)
     args = parser.parse_args()
     errors = validate(args.root, json.loads(args.policy.read_text()))
+    shell_policy = POLICY.with_name('shell-resources.json')
+    errors.extend(validate_shell_resources(args.root / 'shared/bijux-docs', json.loads(shell_policy.read_text())))
     if errors:
         raise SystemExit('\n'.join(errors))
     print('MkDocs module ownership and dynamic loader inventory passed')
