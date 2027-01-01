@@ -2,6 +2,11 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#179](https://github.com/bijux/bijux-ui/pull/179) — establish MkDocs runtime boundaries
+
+- Assign the shared cascade policy and token vocabulary to UI ownership.
+- Preserve rejection of unowned runtime writers and legacy ownership claims.
+
 ### [#178](https://github.com/bijux/bijux-ui/pull/178) — coordinate UI verification and browser scheduling
 
 - Consolidate related browser shards and increase their concurrency while retaining the full source-bound evidence inventory.
