@@ -95,6 +95,47 @@ class CommonDocumentationMake(unittest.TestCase):
         self.assertIn('rejected', run.stderr)
         self.assertEqual((prior / 'retained.txt').read_text(), 'previous')
 
+    def test_material_renderer_cannot_replace_the_admitted_launcher(self):
+        self.makefile('DOCS_RENDERER_PROFILE := bijux-material\nDOCS_RUN := true')
+        run = subprocess.run(['make', '--no-print-directory', 'docs'], cwd=self.root,
+                             text=True, capture_output=True, timeout=30)
+        self.assertNotEqual(run.returncode, 0)
+        self.assertIn('DOCS_RUN must equal', run.stderr)
+
+    def test_explicit_historical_compiler_remains_usable(self):
+        self.compiler.write_text("import sys\nassert sys.argv[1:] == ['--check']\nprint('admitted')\n")
+        self.makefile(f'DOCS_RENDERER_PROFILE := bijux-material\nDOCS_PYTHON_RUN := {sys.executable}\n'
+                      f'DOCS_MATERIAL_COMPILER := {self.compiler}')
+        run = subprocess.run(['make', '--no-print-directory', 'docs-require'], cwd=self.root,
+                             text=True, capture_output=True, timeout=30)
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertIn('admitted', run.stdout)
+
+    def test_selected_ui_verifier_must_match_its_commit(self):
+        ui = self.root / 'ui source'
+        compiler = ui / 'v1/shared/bijux-docs/tooling/material/build_runtime.py'
+        verifier = ui / 'v1/tooling/verify_source.py'
+        compiler.parent.mkdir(parents=True)
+        verifier.parent.mkdir(parents=True)
+        compiler.write_text("import sys\nassert sys.argv[1:] == ['--check']\nprint('compiler admitted')\n")
+        verifier.write_text("import sys\nassert '--commit' in sys.argv\nprint('source verified')\n")
+        for args in [('init', '-q'), ('config', 'user.email', 'bijux@example.invalid'),
+                     ('config', 'user.name', 'Bijux Tests'), ('add', 'v1'),
+                     ('commit', '-qm', 'test: define UI source')]:
+            subprocess.run(['git', '-C', str(ui), *args], check=True)
+        sha = subprocess.check_output(['git', '-C', str(ui), 'rev-parse', 'HEAD'], text=True).strip()
+        self.makefile(f'DOCS_RENDERER_PROFILE := bijux-material\nBIJUX_UI_ROOT := {ui}\nBIJUX_UI_REF := {sha}')
+        run = subprocess.run(['make', '--no-print-directory', 'docs-require'], cwd=self.root,
+                             text=True, capture_output=True, timeout=30)
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertIn('source verified', run.stdout)
+        verifier.write_text("raise SystemExit('untrusted verifier ran')\n")
+        run = subprocess.run(['make', '--no-print-directory', 'docs-require'], cwd=self.root,
+                             text=True, capture_output=True, timeout=30)
+        self.assertNotEqual(run.returncode, 0)
+        self.assertIn('UI source verifier differs', run.stderr)
+        self.assertNotIn('untrusted verifier ran', run.stderr)
+
 
 if __name__ == '__main__':
     unittest.main()
