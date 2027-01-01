@@ -14,6 +14,12 @@ uv pip install --python "$work/python/bin/python" --no-deps "$work/wheel"/*.whl
 uv pip check --python "$work/python/bin/python"
 installed=$(env -u PYTHONPATH -u PYTHONHOME "$work/python/bin/python" -c 'from pathlib import Path; import bijux_mkdocs; print(Path(bijux_mkdocs.__file__).resolve().parent)')
 "$python" -B -c 'from pathlib import Path; import sys; from v1.tooling.distribution.package import verify_install; print("Verified installed resources:", verify_install(Path(sys.argv[1]), Path(sys.argv[2])))' "$work/wheel"/*.whl "$installed"
+for excluded in security tooling/scripts tooling/quality tooling/diagrams; do
+    if [ -e "$installed/$excluded" ]; then
+        echo "Repository control resource entered the renderer package: $excluded" >&2
+        exit 1
+    fi
+done
 for site in root nested; do
     mkdir -p "$work/$site/input/docs" "$work/$site/scratch"
     if [ "$site" = root ]; then site_url='https://example.invalid/'; else site_url='https://example.invalid/docs/'; fi
