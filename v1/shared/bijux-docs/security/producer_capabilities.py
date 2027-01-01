@@ -82,7 +82,8 @@ def scientific_export_reader(root, name):
     for function in codes:
         actual = getattr(module, function, None)
         require(inspect.isfunction(actual) and actual.__code__ == codes[function]
-                and actual.__globals__ is vars(module) and actual.__closure__ is None,
+                and actual.__globals__ is vars(module) and actual.__closure__ is None
+                and actual.__defaults__ is None and actual.__kwdefaults__ is None,
                 'Producer capability: scientific export reader callable differs')
 
 
