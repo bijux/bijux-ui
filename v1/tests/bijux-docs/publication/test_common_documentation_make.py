@@ -1,0 +1,62 @@
+"""Exercise the shared documentation Make targets at their owning source."""
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[3]
+DOCS_MAKE = ROOT / 'makes/common/docs.mk'
+
+
+class CommonDocumentationMake(unittest.TestCase):
+    def setUp(self):
+        artifacts = ROOT / 'artifacts/qualification/common-documentation-make'
+        artifacts.mkdir(parents=True, exist_ok=True)
+        scratch = tempfile.TemporaryDirectory(dir=artifacts)
+        self.addCleanup(scratch.cleanup)
+        self.root = Path(scratch.name)
+        (self.root / 'mkdocs.yml').write_text('site_name: Fixture\n')
+        self.renderer = self.root / 'renderer'
+        self.renderer.write_text(
+            f'#!{sys.executable}\nimport pathlib,sys\n'
+            "site=pathlib.Path(sys.argv[sys.argv.index('--site-dir')+1])\n"
+            "site.mkdir(parents=True,exist_ok=True)\n(site/'built.txt').write_text('built')\n")
+        self.renderer.chmod(0o755)
+        self.compiler = self.root / 'compiler.py'
+        self.compiler.write_text("raise SystemExit('renderer rejected')\n")
+
+    def makefile(self, fields):
+        (self.root / 'Makefile').write_text(
+            f'PROJECT_ROOT := {self.root}\nARTIFACT_ROOT_ABS := {self.root}/artifacts\n'
+            f'BIJUX_MAKES_DIR := {ROOT}/makes/common\nBIJUX_MAKE := $(MAKE) --no-print-directory\n'
+            'define require_file\ntest -f "$(1)"\nendef\n'
+            'define require_tool\ncommand -v "$(1)" >/dev/null\nendef\n'
+            'define safe_remove\nrm -rf -- "$(1)"\nendef\n'
+            f'{fields}\ninclude {DOCS_MAKE}\n')
+
+    def test_native_renderer_builds_both_documentation_targets(self):
+        self.makefile(f'DOCS_RENDERER_PROFILE := native\nDOCS_RUN := {self.renderer}')
+        for target, directory in [('docs', 'site'), ('docs-check', 'check-site')]:
+            with self.subTest(target=target):
+                run = subprocess.run(['make', '--no-print-directory', target], cwd=self.root,
+                                     text=True, capture_output=True, timeout=30)
+                self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+                self.assertEqual((self.root / 'artifacts/docs' / directory / 'built.txt').read_text(), 'built')
+
+    def test_failed_material_admission_preserves_existing_output(self):
+        prior = self.root / 'artifacts/docs/site'
+        prior.mkdir(parents=True)
+        (prior / 'retained.txt').write_text('previous')
+        self.makefile(f'DOCS_RENDERER_PROFILE := bijux-material\nDOCS_PYTHON_RUN := {sys.executable}\n'
+                      f'DOCS_MATERIAL_COMPILER := {self.compiler}')
+        run = subprocess.run(['make', '--no-print-directory', 'docs'], cwd=self.root,
+                             text=True, capture_output=True, timeout=30)
+        self.assertNotEqual(run.returncode, 0)
+        self.assertIn('renderer rejected', run.stderr)
+        self.assertEqual((prior / 'retained.txt').read_text(), 'previous')
+
+
+if __name__ == '__main__':
+    unittest.main()
