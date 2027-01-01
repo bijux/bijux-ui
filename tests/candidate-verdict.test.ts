@@ -14,13 +14,14 @@ const passed = (name: string) => ({ name, status: 'completed', conclusion: 'succ
 
 function fixture(): Record<string, any> {
   const verdict = run(1, 'verify.yml', 71); const browser = run(2, 'mkdocs-browser.yml', 72);
-  const verify = job(11, 'verify', 1, [passed('Reconcile current engine execution'), passed('Enforce required UI verification')]);
+  const verify = job(11, 'verify', 1, [passed('Observe required UI verification'), passed('Retain required UI verification observation'), passed('Enforce required UI verification')]);
   const integration = job(12, 'integration', 1, [], 'skipped');
+  const node = job(13, 'node', 1, [passed('Reconcile current engine execution')]);
   const plan = job(21, 'mkdocs / browser plan', 2); const fixtureJob = job(22, 'mkdocs / navigation fixtures', 2);
   const aggregate = job(23, 'mkdocs / navigation', 2);
   return { 'git/ref/heads/main': { object: { type: 'commit', sha: source } },
     [`actions/workflows/verify.yml/runs?head_sha=${source}&event=push&per_page=100`]: { total_count: 1, workflow_runs: [verdict] },
-    'actions/runs/1/attempts/1/jobs?per_page=100': { total_count: 2, jobs: [verify, integration] }, 'check-runs/11': check(verify, 71),
+    'actions/runs/1/attempts/1/jobs?per_page=100': { total_count: 3, jobs: [verify, integration, node] }, 'check-runs/11': check(verify, 71), 'check-runs/13': check(node, 71),
     [`actions/workflows/mkdocs-browser.yml/runs?head_sha=${source}&event=push&per_page=100`]: { total_count: 1, workflow_runs: [browser] },
     [`actions/workflows/mkdocs-browser.yml/runs?head_sha=${source}&event=workflow_dispatch&per_page=100`]: { total_count: 0, workflow_runs: [] },
     'actions/runs/2/attempts/1/jobs?per_page=100': { total_count: 3, jobs: [plan, fixtureJob, aggregate] }, 'check-runs/23': check(aggregate, 72) };
@@ -34,11 +35,13 @@ const execute = (data: Record<string, any>, value = receipt()) => qualifyCandida
 
 test('candidate requires a current enforced verdict and complete browser evidence', () => {
   const data = fixture(); assert.equal(execute(data).browser_run, 2);
-  for (const change of ['verdict-not-enforced', 'browser-missing', 'browser-failed', 'wrong-producer', 'stale-main']) {
+  for (const change of ['verdict-not-enforced', 'browser-missing', 'browser-failed', 'wrong-producer', 'node-failed', 'node-producer', 'stale-main']) {
     const value = structuredClone(data);
     if (change === 'verdict-not-enforced') value['actions/runs/1/attempts/1/jobs?per_page=100'].jobs[0].steps.pop();
     else if (change === 'browser-missing') { value['actions/runs/2/attempts/1/jobs?per_page=100'].jobs.pop(); value['actions/runs/2/attempts/1/jobs?per_page=100'].total_count--; }
     else if (change === 'browser-failed') value['actions/runs/2/attempts/1/jobs?per_page=100'].jobs[1].conclusion = 'failure';
+    else if (change === 'node-failed') value['actions/runs/1/attempts/1/jobs?per_page=100'].jobs[2].conclusion = 'failure';
+    else if (change === 'node-producer') value['check-runs/13'].app.id = 1;
     else if (change === 'wrong-producer') value['check-runs/23'].app.id = 1;
     else value['git/ref/heads/main'].object.sha = 'b'.repeat(40);
     assert.throws(() => execute(value), change);
@@ -63,9 +66,9 @@ test('a targeted verdict rerun retains only the original verified push exclusion
   const data = fixture(); const history = data[`actions/workflows/verify.yml/runs?head_sha=${source}&event=push&per_page=100`];
   history.workflow_runs[0].run_attempt = 2;
   const current = structuredClone(data['actions/runs/1/attempts/1/jobs?per_page=100'].jobs[0]);
-  current.id = 13; current.run_attempt = 2;
+  current.id = 14; current.run_attempt = 2;
   data['actions/runs/1/attempts/2/jobs?per_page=100'] = { total_count: 1, jobs: [current] };
-  data['check-runs/13'] = check(current, 71);
+  data['check-runs/14'] = check(current, 71);
   assert.equal(execute(data).verdict_attempt, 2);
   data['actions/runs/1/attempts/1/jobs?per_page=100'].jobs[1].conclusion = 'success';
   assert.throws(() => execute(data));
@@ -78,5 +81,5 @@ test('candidate admission refuses main moving during evidence collection', () =>
     return data[path];
   };
   assert.throws(() => qualifyCandidate(read, () => Buffer.alloc(0), source,
-    () => ({ producer: { job_name: 'mkdocs / navigation fixtures' } }), () => receipt()));
+    () => ({ producer: { job_name: 'mkdocs / navigation fixtures' } }), () => receipt(), () => {}), /main.*changed|main.*move|current main/i);
 });

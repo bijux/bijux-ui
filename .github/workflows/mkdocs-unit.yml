@@ -159,6 +159,32 @@ jobs:
         if: steps.plan.outputs.mkdocs == 'true'
         with:
           python-version: '3.14.4'
+      - name: Remove standard-library bytecode from the ephemeral runner
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.purpose == 'release' }}
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: |
+          python -B - <<'PYCODE'
+          import os, pathlib, sysconfig
+          toolcache = pathlib.Path(os.environ['RUNNER_TOOL_CACHE']).resolve(strict=True)
+          stdlib = pathlib.Path(sysconfig.get_path('stdlib')).resolve(strict=True)
+          if os.environ.get('GITHUB_ACTIONS') != 'true' or not stdlib.is_relative_to(toolcache):
+              raise RuntimeError('Refusing to modify a non-runner Python installation')
+          removed = 0
+          for directory, children, names in os.walk(stdlib, followlinks=False):
+              children[:] = [name for name in children if name != 'site-packages']
+              parent = pathlib.Path(directory)
+              if parent.name != '__pycache__':
+                  continue
+              for name in names:
+                  path = parent / name
+                  if path.suffix == '.pyc':
+                      if path.is_symlink() or not path.is_file():
+                          raise RuntimeError('Refusing a non-regular bytecode cache')
+                      path.unlink()
+                      removed += 1
+          print(f'Removed {removed} regenerable standard-library bytecode files')
+          PYCODE
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
         if: steps.plan.outputs.mkdocs == 'true'
         with:

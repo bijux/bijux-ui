@@ -28,21 +28,37 @@ export function selectedRun(history: any, head: string, branch: string, event: s
   return latest;
 }
 
-export function integrationJob(population: any, run: any, head: string): any {
-  const jobs = population.jobs;
-  requireEvidence(Number.isSafeInteger(population.total_count) && Array.isArray(jobs)
-    && population.total_count === jobs.length, 'integration job population is incomplete');
-  const matches = jobs.filter((job: any) => job?.name === 'integration');
-  requireEvidence(matches.length === 1, 'integration job is missing or duplicated');
-  const job = matches[0];
-  requireEvidence(Number.isSafeInteger(job.id) && job.id > 0 && job.run_id === run.id
-    && job.run_attempt === run.run_attempt && job.head_sha === head, 'integration job identity differs');
-  if (job.status !== 'completed') throw new Pending('integration execution has not finished');
-  requireEvidence(job.conclusion === 'success' && Array.isArray(job.steps), 'integration execution did not pass');
+export function executionJob(population: any, run: any, head: string, name: string, history: any[] = []): any {
+  requireEvidence(['node', 'integration'].includes(name) && Number.isSafeInteger(run.run_attempt)
+    && run.run_attempt > 0 && run.run_attempt <= 20, 'execution role or attempt is invalid');
+  requireEvidence(history.length === 0 || history.length === run.run_attempt - 1, 'execution attempt history is incomplete');
+  let job: any;
+  const identities = new Set<number>();
+  for (const [index, item] of [...history, population].entries()) {
+    const attempt = history.length ? index + 1 : run.run_attempt;
+    const jobs = item?.jobs;
+    requireEvidence(Number.isSafeInteger(item?.total_count) && Array.isArray(jobs)
+      && item.total_count === jobs.length, 'execution job population is incomplete');
+    const matches = jobs.filter((candidate: any) => candidate?.name === name);
+    requireEvidence(matches.length <= 1, 'execution role is duplicated');
+    if (!matches.length) continue;
+    const candidate = matches[0];
+    requireEvidence(Number.isSafeInteger(candidate.id) && candidate.id > 0 && !identities.has(candidate.id)
+      && candidate.run_id === run.id && candidate.run_attempt === attempt && candidate.head_sha === head,
+    'execution job identity differs');
+    identities.add(candidate.id); job = candidate;
+  }
+  requireEvidence(job, 'execution role is missing');
+  if (job.status !== 'completed') throw new Pending('execution has not finished: ' + name);
+  requireEvidence(job.conclusion === 'success' && Array.isArray(job.steps), 'execution did not pass: ' + name);
   const steps = job.steps.filter((step: any) => step?.name === 'Reconcile current engine execution');
   requireEvidence(steps.length === 1 && steps[0].status === 'completed' && steps[0].conclusion === 'success',
-    'integration parent and work reconciliation did not pass');
+    'execution parent and work reconciliation did not pass: ' + name);
   return job;
+}
+
+export function integrationJob(population: any, run: any, head: string, history: any[] = []): any {
+  return executionJob(population, run, head, 'integration', history);
 }
 
 export function browserJob(population: any, run: any, head: string, expected: Set<string>): any {

@@ -106,7 +106,7 @@ jobs:
     timeout-minutes: 6
     strategy:
       fail-fast: false
-      max-parallel: 12
+      max-parallel: 32
       matrix: ${{ fromJSON(needs.plan.outputs.browser) }}
     container:
       image: mcr.microsoft.com/playwright@sha256:6446946a1d9fd62d9ae501312a2d76a43ee688542b21622056a372959b65d63d
@@ -147,6 +147,8 @@ jobs:
           include-hidden-files: true
           retention-days: 14
   renderer:
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
     name: mkdocs / renderer controls / ${{ matrix.group }}
     needs: plan
     if: needs.plan.outputs.mkdocs == 'true'
@@ -166,6 +168,31 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: '3.13.18'
+      - name: Remove standard-library bytecode from the ephemeral runner
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: |
+          python -B - <<'PYCODE'
+          import os, pathlib, sysconfig
+          toolcache = pathlib.Path(os.environ['RUNNER_TOOL_CACHE']).resolve(strict=True)
+          stdlib = pathlib.Path(sysconfig.get_path('stdlib')).resolve(strict=True)
+          if os.environ.get('GITHUB_ACTIONS') != 'true' or not stdlib.is_relative_to(toolcache):
+              raise RuntimeError('Refusing to modify a non-runner Python installation')
+          removed = 0
+          for directory, children, names in os.walk(stdlib, followlinks=False):
+              children[:] = [name for name in children if name != 'site-packages']
+              parent = pathlib.Path(directory)
+              if parent.name != '__pycache__':
+                  continue
+              for name in names:
+                  path = parent / name
+                  if path.suffix == '.pyc':
+                      if path.is_symlink() or not path.is_file():
+                          raise RuntimeError('Refusing a non-regular bytecode cache')
+                      path.unlink()
+                      removed += 1
+          print(f'Removed {removed} regenerable standard-library bytecode files')
+          PYCODE
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
         with:
           version: '0.11.17'

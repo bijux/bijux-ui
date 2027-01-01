@@ -20,6 +20,7 @@ test('only the required observer job receives Actions and checks read permission
   assert.deepEqual(document.permissions, { contents: 'read' });
   assert.deepEqual(document.jobs.verify.permissions, { contents: 'read', actions: 'read', checks: 'read' });
   assert.equal(document.jobs.integration.permissions, undefined);
+  assert.equal(document.jobs.node.permissions, undefined);
 });
 
 test('the stable verify job enforces both the observed result and retained evidence', () => {
@@ -27,7 +28,7 @@ test('the stable verify job enforces both the observed result and retained evide
   const document = JSON.parse(execFileSync('ruby', ['-e', parser, '.github/workflows/verify.yml'], { encoding: 'utf8' }));
   const step = document.jobs.verify.steps.find((item: any) => item.name === 'Enforce required UI verification');
   assert.equal(step.if, 'always()');
-  assert.equal(step.env.NODE_RESULT, '${{ steps.node-reconciliation.outcome }}');
+  assert.equal(step.env.NODE_RESULT, '${{ needs.node.result }}');
   assert.equal(step.env.OBSERVATION_RESULT, '${{ steps.required-observation.outcome }}');
   assert.equal(step.env.EVIDENCE_RESULT, '${{ steps.required-evidence.outcome }}');
   for (const name of ['NODE_RESULT', 'OBSERVATION_RESULT', 'EVIDENCE_RESULT']) assert.match(step.run, new RegExp(`\\$${name}.*success`));
@@ -140,6 +141,7 @@ test('the complete verdict refuses failed unit work, omitted browser work, integ
   const job = (id: number, name: string, runId: number, jobSteps: any[] = [], conclusion = 'success') => ({ id, name, run_id: runId, run_attempt: 1, head_sha: head, status: 'completed', conclusion, steps: jobSteps });
   const checked = (item: any, suite: number) => ({ id: item.id, name: item.name, head_sha: head, status: 'completed', conclusion: 'success', app: { id: 15368 }, check_suite: { id: suite } });
   const integration = job(11, 'integration', 1, [{ name: 'Reconcile current engine execution', status: 'completed', conclusion: 'success' }]);
+  const node = job(14, 'node', 1, [{ name: 'Reconcile current engine execution', status: 'completed', conclusion: 'success' }]);
   const unitJob = job(21, 'mkdocs-unit', 2, steps.map(name => ({ name, status: 'completed', conclusion: 'success' })));
   const dispatch = job(22, 'consumer-publication-proof', 2, [], 'skipped');
   const catalogue = ['source', 'renderer', 'typed-entrypoint', 'tracked-entrypoint'].map((group, index) =>
@@ -147,10 +149,10 @@ test('the complete verdict refuses failed unit work, omitted browser work, integ
   const planJob = job(31, 'mkdocs / browser plan', 3); const fixture = job(32, 'mkdocs / navigation fixtures', 3); const aggregate = job(33, 'mkdocs / navigation', 3);
   const unitKey = `actions/workflows/mkdocs-unit.yml/runs?head_sha=${head}&event=pull_request&per_page=100`;
   const browserKey = `actions/workflows/mkdocs-browser.yml/runs?head_sha=${head}&event=pull_request&per_page=100`;
-  const data: Record<string, any> = { 'actions/runs/1': current, 'actions/runs/1/attempts/1/jobs?per_page=100': { total_count: 1, jobs: [integration] },
+  const data: Record<string, any> = { 'actions/runs/1': current, 'actions/runs/1/attempts/1/jobs?per_page=100': { total_count: 2, jobs: [integration, node] },
     [unitKey]: { total_count: 1, workflow_runs: [unit] }, 'actions/runs/2/attempts/1/jobs?per_page=100': { total_count: 6, jobs: [unitJob, dispatch, ...catalogue] },
     [browserKey]: { total_count: 1, workflow_runs: [browser] }, 'actions/runs/3/attempts/1/jobs?per_page=100': { total_count: 3, jobs: [planJob, fixture, aggregate] },
-    'check-runs/11': checked(integration, 71), 'check-runs/21': checked(unitJob, 72), 'check-runs/33': checked(aggregate, 73) };
+    'check-runs/11': checked(integration, 71), 'check-runs/14': checked(node, 71), 'check-runs/21': checked(unitJob, 72), 'check-runs/33': checked(aggregate, 73) };
   const value = receipt(); value.producer_envelope.workflow_run_id = '3';
   const execute = (input: Record<string, any>) => evaluate(path => input[path], () => Buffer.alloc(0), context, plan, 'success',
     () => ({ producer: { job_name: 'mkdocs / navigation fixtures' } }), () => value,
@@ -162,7 +164,7 @@ test('the complete verdict refuses failed unit work, omitted browser work, integ
   retried['actions/runs/2/attempts/2/jobs?per_page=100'] = { total_count: 5, jobs: [retriedUnit, ...catalogue.map((item: any) => ({ ...item, id: item.id + 10, run_attempt: 2 }))] };
   retried['check-runs/24'] = checked(retriedUnit, 72);
   assert.equal(execute(retried).unit_attempt, 2);
-  for (const change of ['unit', 'catalogue-missing', 'catalogue-failed', 'diagram-missing', 'diagram-failed', 'browser', 'integration', 'producer']) {
+  for (const change of ['unit', 'catalogue-missing', 'catalogue-failed', 'diagram-missing', 'diagram-failed', 'browser', 'integration', 'node', 'node-producer', 'producer']) {
     const changed = structuredClone(data);
     if (change === 'unit') changed['actions/runs/2/attempts/1/jobs?per_page=100'].jobs[0].conclusion = 'failure';
     else if (change === 'catalogue-missing') { changed['actions/runs/2/attempts/1/jobs?per_page=100'].jobs.pop(); changed['actions/runs/2/attempts/1/jobs?per_page=100'].total_count--; }
@@ -170,6 +172,8 @@ test('the complete verdict refuses failed unit work, omitted browser work, integ
     else if (change === 'diagram-missing') changed['actions/runs/2/attempts/1/jobs?per_page=100'].jobs[0].steps = changed['actions/runs/2/attempts/1/jobs?per_page=100'].jobs[0].steps.filter((step: any) => step.name !== 'Install pinned diagram build dependencies');
     else if (change === 'diagram-failed') changed['actions/runs/2/attempts/1/jobs?per_page=100'].jobs[0].steps.find((step: any) => step.name === 'Install pinned diagram build dependencies').conclusion = 'failure';
     else if (change === 'browser') { changed['actions/runs/3/attempts/1/jobs?per_page=100'].jobs.pop(); changed['actions/runs/3/attempts/1/jobs?per_page=100'].total_count--; }
+    else if (change === 'node') changed['actions/runs/1/attempts/1/jobs?per_page=100'].jobs[1].conclusion = 'failure';
+    else if (change === 'node-producer') changed['check-runs/14'].app.id = 1;
     else if (change === 'integration') changed['actions/runs/1/attempts/1/jobs?per_page=100'].jobs[0].conclusion = 'failure';
     else changed['check-runs/33'].app.id = 1;
     assert.throws(() => execute(changed), change);
