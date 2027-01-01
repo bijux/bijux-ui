@@ -1,6 +1,7 @@
 """Exercise actual committed recipe in independent owned Git fixtures."""
 
 from pathlib import Path
+from storage import artifacts
 import importlib.util
 import os
 import shutil
@@ -17,7 +18,7 @@ REPO = next(
     for parent in HERE.parents
     if (parent / "shared/bijux-docs/security/catalogue_recipe.py").is_file()
 )
-OUTPUT = REPO / "artifacts/catalogue-recipe-tests"
+OUTPUT = artifacts(REPO) / "catalogue-recipe-tests"
 OUTPUT.mkdir(parents=True, exist_ok=True)
 
 

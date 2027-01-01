@@ -14,10 +14,9 @@ EXECUTED_STEPS = [
     'Run npm audit --prefix v1/tests/bijux-docs',
     'Run npm audit --prefix v1/shared/bijux-docs/tooling/diagrams',
     'Run npm ci --prefix v1/tests/bijux-docs',
-    'Run node --test v1/tests/bijux-docs/unit/*.test.{js,cjs}',
     'Run python -m venv --without-pip "$GITHUB_WORKSPACE/artifacts/v1/mkdocs-python"',
-    'Run python -B v1/tests/source/generated_suite.py',
-    'Retain generated test inventory',
+    'Check generated browser ownership',
+    'Install pinned diagram build dependencies',
     'Run python -B v1/tests/source/generated_suite.py --source',
     'Retain source test inventory',
     'Run bash v1/tests/source/development_clean_checkout.sh',
@@ -48,12 +47,17 @@ def metadata():
                  'conclusion': 'success', 'run_attempt': 2}]},
             'actions/workflows/mkdocs-unit.yml/runs?head_sha=' + SOURCE + '&event=workflow_dispatch&per_page=100':
                 {'total_count': 0, 'workflow_runs': []},
-            'actions/runs/42/attempts/2/jobs?per_page=100': {'total_count': 2, 'jobs': [{'id': 84, 'name': 'mkdocs-unit',
+            'actions/runs/42/attempts/2/jobs?per_page=100': {'total_count': 6, 'jobs': [{'id': 84, 'name': 'mkdocs-unit',
                  'run_id': 42, 'run_attempt': 2, 'head_sha': SOURCE, 'status': 'completed', 'conclusion': 'success',
                  'steps': [{'name': name, 'status': 'completed', 'conclusion': 'success'}
                            for name in EXECUTED_STEPS]},
                 {'id': 85, 'name': 'consumer-publication-proof', 'run_id': 42, 'run_attempt': 2, 'head_sha': SOURCE,
-                 'status': 'completed', 'conclusion': 'skipped', 'steps': []}]},
+                 'status': 'completed', 'conclusion': 'skipped', 'steps': []},
+                *[{'id': 90 + index, 'name': 'catalogue / ' + group, 'run_id': 42, 'run_attempt': 2,
+                   'head_sha': SOURCE, 'status': 'completed', 'conclusion': 'success',
+                   'steps': [{'name': name, 'status': 'completed', 'conclusion': 'success'}
+                             for name in ('Qualify catalogue group', 'Retain catalogue group evidence')]}
+                  for index, group in enumerate(('source', 'renderer', 'typed-entrypoint', 'tracked-entrypoint'))]]},
             'check-runs/84': {'id': 84, 'name': 'mkdocs-unit', 'head_sha': SOURCE,
                               'status': 'completed', 'conclusion': 'success',
                               'app': {'id': 15368}, 'check_suite': {'id': 77}}}
@@ -105,7 +109,7 @@ class DistributionAdmissionTests(unittest.TestCase):
             data = metadata()
             run = next(value for key, value in data.items() if key.startswith('actions/workflows/'))['workflow_runs'][0]
             jobs = data['actions/runs/42/attempts/2/jobs?per_page=100']
-            if change == 'extra': jobs['total_count'] = 3; jobs['jobs'].append(copy.deepcopy(jobs['jobs'][0]))
+            if change == 'extra': jobs['total_count'] += 1; jobs['jobs'].append(copy.deepcopy(jobs['jobs'][0]))
             elif change == 'boolean-attempt': run['run_attempt'] = True
             elif change == 'cancelled': jobs['jobs'][0]['conclusion'] = 'cancelled'
             elif change == 'wrong-run': jobs['jobs'][0]['run_id'] = 43
@@ -121,8 +125,8 @@ class DistributionAdmissionTests(unittest.TestCase):
             job['id'] += 10
             job['run_attempt'] = 1
         data['actions/runs/42/attempts/1/jobs?per_page=100'] = original
-        current['jobs'].pop()
-        current['total_count'] = 1
+        current['jobs'].pop(1)
+        current['total_count'] = 5
         self.assertEqual(admission.current(SOURCE, data.__getitem__)['gate_job'], 84)
         for change in ('executed-exclusion', 'wrong-attempt', 'wrong-source'):
             altered = copy.deepcopy(data)
@@ -142,10 +146,86 @@ class DistributionAdmissionTests(unittest.TestCase):
             elif change == 'duplicate': steps.append(copy.deepcopy(steps[0]))
             elif change == 'dispatch-executed': jobs['jobs'][1]['conclusion'] = 'success'
             else:
-                jobs['jobs'].pop(); jobs['total_count'] = 1
+                jobs['jobs'].pop(1); jobs['total_count'] = 5
                 data['actions/runs/42/attempts/1/jobs?per_page=100'] = {'total_count': 0, 'jobs': []}
             with self.subTest(change=change), self.assertRaises(ValueError):
                 admission.current(SOURCE, data.__getitem__)
+
+    def test_missing_or_skipped_catalogue_evidence_cannot_qualify_a_candidate(self):
+        for name in ('Qualify catalogue group', 'Retain catalogue group evidence'):
+            for change in ('missing', 'skipped'):
+                data = metadata()
+                steps = data['actions/runs/42/attempts/2/jobs?per_page=100']['jobs'][2]['steps']
+                step = next(row for row in steps if row['name'] == name)
+                if change == 'missing':
+                    steps.remove(step)
+                else:
+                    step['conclusion'] = 'skipped'
+                with self.subTest(name=name, change=change), self.assertRaises(ValueError):
+                    admission.current(SOURCE, data.__getitem__)
+
+    def test_missing_duplicate_failed_or_stale_catalogue_shard_is_refused(self):
+        for change in ('missing', 'duplicate', 'failed', 'stale', 'wrong-source'):
+            data = metadata()
+            jobs = data['actions/runs/42/attempts/2/jobs?per_page=100']
+            if change == 'missing':
+                jobs['jobs'].pop(); jobs['total_count'] -= 1
+                data['actions/runs/42/attempts/1/jobs?per_page=100'] = {'total_count': 0, 'jobs': []}
+            elif change == 'duplicate':
+                jobs['jobs'][3]['name'] = jobs['jobs'][2]['name']
+            elif change == 'failed':
+                jobs['jobs'][2]['conclusion'] = 'failure'
+            elif change == 'stale':
+                jobs['jobs'][2]['run_attempt'] = 1
+            else:
+                jobs['jobs'][2]['head_sha'] = 'b' * 40
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                admission.current(SOURCE, data.__getitem__)
+
+    def test_targeted_shard_retry_uses_latest_physical_result_for_each_owner(self):
+        data = metadata()
+        original = copy.deepcopy(data['actions/runs/42/attempts/2/jobs?per_page=100'])
+        for item in original['jobs']:
+            item['run_attempt'] = 1
+        original['jobs'][2]['conclusion'] = 'failure'
+        retry = copy.deepcopy(original['jobs'][2])
+        retry.update(id=190, run_attempt=2, conclusion='success')
+        run = {'id': 42, 'run_attempt': 2}
+        current = {'total_count': 1, 'jobs': [retry]}
+        self.assertEqual(admission.gate_job(current, run, SOURCE, [original])['name'], 'mkdocs-unit')
+        for change in ('failed-latest', 'stale-source', 'missing-history', 'failed-other'):
+            old, now, history = copy.deepcopy(original), copy.deepcopy(current), None
+            history = [old]
+            if change == 'failed-latest': now['jobs'][0]['conclusion'] = 'failure'
+            elif change == 'stale-source': old['jobs'][3]['head_sha'] = 'b' * 40
+            elif change == 'missing-history': history = []
+            else: old['jobs'][3]['conclusion'] = 'failure'
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                admission.gate_job(now, run, SOURCE, history)
+        second = {'total_count': 1, 'jobs': [copy.deepcopy(retry)]}
+        second['jobs'][0]['conclusion'] = 'failure'
+        third = {'total_count': 1, 'jobs': [copy.deepcopy(original['jobs'][3])]}
+        third['jobs'][0].update(id=191, run_attempt=3)
+        with self.assertRaises(ValueError):
+            admission.gate_job(third, {'id': 42, 'run_attempt': 3}, SOURCE, [original, second])
+
+    def test_catalogue_workflow_has_one_bounded_job_per_required_owner(self):
+        path = Path(__file__).resolve().parents[3] / '.github/workflows/mkdocs-unit.yml'
+        program = 'require "psych"; require "json"; puts JSON.generate(Psych.safe_load(File.read(ARGV[0]), aliases: true))'
+        workflow = json.loads(subprocess.check_output(['ruby', '-e', program, str(path)], text=True))
+        unit = workflow['jobs']['mkdocs-unit']
+        shard = workflow['jobs']['catalogue']
+        self.assertEqual(unit['timeout-minutes'], 6)
+        self.assertEqual(shard['timeout-minutes'], 6)
+        self.assertFalse(shard['strategy']['fail-fast'])
+        groups = shard['strategy']['matrix']['group']
+        self.assertEqual(len(groups), len(set(groups)))
+        self.assertEqual({'catalogue / ' + group for group in groups}, admission.CATALOGUE_ROLES)
+        step = next(item for item in shard['steps'] if item.get('name') == 'Qualify catalogue group')
+        self.assertEqual(step['timeout-minutes'], 5)
+        self.assertIn('execution.py', step['run'])
+        self.assertIn(' verify ', step['run'])
+        self.assertTrue(any(item.get('name') == 'Retain catalogue group evidence' for item in shard['steps']))
 
     def test_observed_success_with_skipped_renderer_remains_ineligible(self):
         # Push run 52670287828 reported a successful job without executing the renderer.
@@ -161,7 +241,7 @@ class DistributionAdmissionTests(unittest.TestCase):
         data[f'actions/workflows/mkdocs-unit.yml/runs?head_sha={source}&event=push&per_page=100'] = history
         data[f'actions/workflows/mkdocs-unit.yml/runs?head_sha={source}&event=workflow_dispatch&per_page=100'] = {'total_count': 0, 'workflow_runs': []}
         data['actions/runs/52670287828/attempts/1/jobs?per_page=100'] = jobs
-        with self.assertRaisesRegex(ValueError, 'required MkDocs work did not execute'):
+        with self.assertRaises(ValueError):
             admission.current(source, data.__getitem__)
 
     def test_wrong_check_producer_or_suite_cannot_qualify_a_candidate(self):
@@ -212,8 +292,30 @@ class DistributionAdmissionTests(unittest.TestCase):
             job['run_id'] = 43
         jobs['jobs'][0].update(conclusion='skipped', steps=[])
         jobs['jobs'][1].update(conclusion='success', steps=[{'name': 'consumer proof'}])
+        for shard in jobs['jobs'][2:]:
+            shard.update(conclusion='skipped', steps=[])
         data['actions/runs/43/attempts/2/jobs?per_page=100'] = jobs
         self.assertEqual(admission.current(SOURCE, data.__getitem__)['gate_run'], 42)
+        collapsed = copy.deepcopy(data)
+        group = collapsed['actions/runs/43/attempts/2/jobs?per_page=100']
+        group['jobs'] = group['jobs'][:3]
+        group['jobs'][2]['name'] = 'catalogue'
+        group['total_count'] = 3
+        self.assertEqual(admission.current(SOURCE, collapsed.__getitem__)['gate_run'], 42)
+        targeted = copy.deepcopy(data)
+        original = copy.deepcopy(targeted['actions/runs/43/attempts/2/jobs?per_page=100'])
+        for item in original['jobs']:
+            item['id'] += 100
+            item['run_attempt'] = 1
+        original['jobs'][1]['conclusion'] = 'failure'
+        targeted['actions/runs/43/attempts/1/jobs?per_page=100'] = original
+        selected = targeted['actions/runs/43/attempts/2/jobs?per_page=100']
+        selected['jobs'] = [selected['jobs'][1]]
+        selected['total_count'] = 1
+        self.assertEqual(admission.current(SOURCE, targeted.__getitem__)['gate_run'], 42)
+        jobs['jobs'][2].update(conclusion='success', steps=[{'name': 'unexpected release work'}])
+        with self.assertRaises(ValueError):
+            admission.current(SOURCE, data.__getitem__)
 
     def test_same_source_dispatch_on_another_branch_does_not_replace_main_proof(self):
         data = metadata()

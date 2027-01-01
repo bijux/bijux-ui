@@ -1,6 +1,145 @@
 {
   "schema": 1,
   "modules": {
+    "artifact_validation/test_cascade_contract.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "artifact_validation.test_cascade_contract.CascadeContractTests.test_actual_imported_styles_preserve_reviewed_exceptions_and_fallbacks",
+        "artifact_validation.test_cascade_contract.CascadeContractTests.test_canonical_sheet_must_not_link_to_an_unowned_resource",
+        "artifact_validation.test_cascade_contract.CascadeContractTests.test_case_and_escape_equivalent_layer_keywords_cannot_bypass_ownership",
+        "artifact_validation.test_cascade_contract.CascadeContractTests.test_case_and_escape_equivalent_properties_cannot_hide_duplicates",
+        "artifact_validation.test_cascade_contract.CascadeContractTests.test_case_sensitive_owned_reference_cannot_alias_the_canonical_name",
+        "artifact_validation.test_cascade_contract.CascadeContractTests.test_changed_and_reversed_viewport_fallbacks_are_not_generic_duplicate_exceptions",
+        "artifact_validation.test_cascade_contract.CascadeContractTests.test_changed_literal_token_value_requires_its_owned_binding_review",
+        "artifact_validation.test_cascade_contract.CascadeContractTests.test_changed_parser_source_fails_before_import",
+        "artifact_validation.test_cascade_contract.CascadeContractTests.test_component_cannot_override_an_owned_token_outside_its_declared_scope",
+        "artifact_validation.test_cascade_contract.CascadeContractTests.test_conditional_priority_cannot_reuse_an_unconditional_exception",
+        "artifact_validation.test_cascade_contract.CascadeContractTests.test_conflicting_duplicate_reports_both_values_and_source_locations",
+        "artifact_validation.test_cascade_contract.CascadeContractTests.test_definition_role_path_and_scope_metadata_cannot_grant_an_unbounded_override",
+        "artifact_validation.test_cascade_contract.CascadeContractTests.test_domain_import_cannot_hide_priority_outside_the_reviewed_source_graph",
+        "artifact_validation.test_cascade_contract.CascadeContractTests.test_duplicate_policy_identity_is_rejected",
+        "artifact_validation.test_cascade_contract.CascadeContractTests.test_empty_fallback_does_not_rescue_an_unresolved_owned_color",
+        "artifact_validation.test_cascade_contract.CascadeContractTests.test_entry_cannot_replace_canonical_edges_with_external_or_traversing_resources",
+        "artifact_validation.test_cascade_contract.CascadeContractTests.test_entry_conditions_cannot_demote_or_disable_a_canonical_sheet",
+        "artifact_validation.test_cascade_contract.CascadeContractTests.test_escaped_custom_properties_retain_native_case_sensitive_identity",
+        "artifact_validation.test_cascade_contract.CascadeContractTests.test_escaped_space_in_a_different_at_keyword_is_not_layer_ownership",
+        "artifact_validation.test_cascade_contract.CascadeContractTests.test_exception_cannot_allow_additional_identical_priority_use",
+        "artifact_validation.test_cascade_contract.CascadeContractTests.test_exception_without_ownership_reason_is_rejected",
+        "artifact_validation.test_cascade_contract.CascadeContractTests.test_explicit_optional_fallback_preserves_the_owned_token_value",
+        "artifact_validation.test_cascade_contract.CascadeContractTests.test_external_owner_does_not_become_shared_css_vocabulary",
+        "artifact_validation.test_cascade_contract.CascadeContractTests.test_footer_priorities_cannot_reclaim_normal_cascade_ownership",
+        "artifact_validation.test_cascade_contract.CascadeContractTests.test_foreign_install_lock_fails_before_import",
+        "artifact_validation.test_cascade_contract.CascadeContractTests.test_hidden_display_cannot_be_waived_by_altered_exception_policy",
+        "artifact_validation.test_cascade_contract.CascadeContractTests.test_import_keyword_forms_and_conditions_cannot_open_a_domain_leaf",
+        "artifact_validation.test_cascade_contract.CascadeContractTests.test_import_policy_cannot_silently_enable_arbitrary_graph_traversal",
+        "artifact_validation.test_cascade_contract.CascadeContractTests.test_import_text_in_comments_and_quoted_declarations_is_inert",
+        "artifact_validation.test_cascade_contract.CascadeContractTests.test_known_escaped_identifiers_and_commented_fallback_are_preserved",
+        "artifact_validation.test_cascade_contract.CascadeContractTests.test_layer_cannot_demote_existing_component_declarations_below_material",
+        "artifact_validation.test_cascade_contract.CascadeContractTests.test_layer_strategy_cannot_silently_admit_unreviewed_architecture",
+        "artifact_validation.test_cascade_contract.CascadeContractTests.test_layer_text_in_comments_and_quoted_values_does_not_change_ownership",
+        "artifact_validation.test_cascade_contract.CascadeContractTests.test_malformed_var_arguments_are_not_silent_reference_inventory_gaps",
+        "artifact_validation.test_cascade_contract.CascadeContractTests.test_material_runtime_and_consumer_variables_are_not_claimed_as_css_definitions",
+        "artifact_validation.test_cascade_contract.CascadeContractTests.test_missing_hidden_rule_remains_an_invariant_even_without_allowlist_entry",
+        "artifact_validation.test_cascade_contract.CascadeContractTests.test_missing_import_graph_is_not_implicit_traversal_authority",
+        "artifact_validation.test_cascade_contract.CascadeContractTests.test_missing_imported_file_fails",
+        "artifact_validation.test_cascade_contract.CascadeContractTests.test_missing_known_priority_exception_is_not_silently_baselined",
+        "artifact_validation.test_cascade_contract.CascadeContractTests.test_missing_layer_strategy_is_not_an_implicit_permission",
+        "artifact_validation.test_cascade_contract.CascadeContractTests.test_missing_owned_definition_cannot_be_certified_by_registry_name_alone",
+        "artifact_validation.test_cascade_contract.CascadeContractTests.test_named_anonymous_ordered_and_nested_layers_require_explicit_ownership",
+        "artifact_validation.test_cascade_contract.CascadeContractTests.test_native_priority_spellings_cannot_bypass_new_exception_review",
+        "artifact_validation.test_cascade_contract.CascadeContractTests.test_omitted_imported_sheet_fails_before_declaration_qualification",
+        "artifact_validation.test_cascade_contract.CascadeContractTests.test_owned_binding_cannot_be_repeated_in_another_rule",
+        "artifact_validation.test_cascade_contract.CascadeContractTests.test_owned_reference_identifiers_and_nested_fallbacks_are_parsed",
+        "artifact_validation.test_cascade_contract.CascadeContractTests.test_quoted_commented_and_url_token_text_is_not_a_reference",
+        "artifact_validation.test_cascade_contract.CascadeContractTests.test_quoted_or_function_argument_important_text_is_not_priority",
+        "artifact_validation.test_cascade_contract.CascadeContractTests.test_reviewed_same_scope_definition_cycles_cannot_be_rescued_by_fallbacks",
+        "artifact_validation.test_cascade_contract.CascadeContractTests.test_stale_binding_owner_scope_cannot_certify_current_source",
+        "artifact_validation.test_cascade_contract.CascadeContractTests.test_stale_external_runtime_source_or_invented_writer_is_rejected",
+        "artifact_validation.test_cascade_contract.CascadeContractTests.test_stale_priority_identity_requires_review_instead_of_unused_permission",
+        "artifact_validation.test_cascade_contract.CascadeContractTests.test_token_function_inventory_has_a_bounded_nesting_limit",
+        "artifact_validation.test_cascade_contract.CascadeContractTests.test_token_registry_owner_namespace_and_admission_fields_require_review",
+        "artifact_validation.test_cascade_contract.CascadeContractTests.test_unknown_local_remote_data_duplicate_and_cyclic_domain_edges_are_refused",
+        "artifact_validation.test_cascade_contract.CascadeContractTests.test_unknown_policy_fields_cannot_enable_an_unbounded_allowance",
+        "artifact_validation.test_cascade_contract.CascadeContractTests.test_unknown_priority_reports_actual_selector_property_and_source_line",
+        "artifact_validation.test_cascade_contract.CascadeContractTests.test_unknown_token_purpose_or_consumer_scope_cannot_expand_override_rights",
+        "artifact_validation.test_cascade_contract.CascadeContractTests.test_unresolved_footer_muted_token_is_not_qualified_as_inherited_color",
+        "artifact_validation.test_cascade_contract.CascadeContractTests.test_unreviewed_owned_definition_cannot_enter_the_shared_vocabulary",
+        "artifact_validation.test_cascade_contract.CascadeContractTests.test_unselected_consumer_styles_do_not_become_shared_graph_ownership",
+        "artifact_validation.test_cascade_contract.CascadeContractTests.test_vocabulary_selection_cannot_traverse_to_a_different_owner",
+        "artifact_validation.test_cascade_contract.CascadeContractTests.test_wrong_installed_parser_identity_fails"
+      ],
+      "fixtures": [
+        "v1/tests/source/artifact_validation/test_cascade_contract.py",
+        "v1/shared/bijux-docs/tooling/quality/styles/cascade.mjs",
+        "v1/shared/bijux-docs/config/cascade-contract.json",
+        "v1/shared/bijux-docs/config/style-tokens.json",
+        "v1/shared/bijux-docs/tooling/diagrams/provenance.json"
+      ]
+    },
+    "artifact_validation/test_diagram_dependencies.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "artifact_validation.test_diagram_dependencies.DiagramDependencyTests.test_build_output_symlink_cannot_overwrite_existing_data",
+        "artifact_validation.test_diagram_dependencies.DiagramDependencyTests.test_changed_install_lock_rejected_before_bundle_execution",
+        "artifact_validation.test_diagram_dependencies.DiagramDependencyTests.test_changed_install_manifest_rejected_before_bundle_execution",
+        "artifact_validation.test_diagram_dependencies.DiagramDependencyTests.test_governed_provenance_binds_builder_lock_and_legal_text",
+        "artifact_validation.test_diagram_dependencies.DiagramDependencyTests.test_install_manifest_symlink_rejected_before_npm",
+        "artifact_validation.test_diagram_dependencies.DiagramDependencyTests.test_install_outside_artifacts_rejected_before_npm",
+        "artifact_validation.test_diagram_dependencies.DiagramDependencyTests.test_installed_unpatched_dependency_version_rejected",
+        "artifact_validation.test_diagram_dependencies.DiagramDependencyTests.test_output_outside_artifacts_rejected",
+        "artifact_validation.test_diagram_dependencies.DiagramDependencyTests.test_repeated_real_build_produces_identical_artifact_and_provenance"
+      ],
+      "fixtures": [
+        "v1/tests/source/artifact_validation/test_diagram_dependencies.py",
+        "v1/shared/bijux-docs/tooling/diagrams/build.mjs",
+        "v1/shared/bijux-docs/tooling/diagrams/install.mjs",
+        "v1/shared/bijux-docs/tooling/diagrams/package-lock.json",
+        "v1/shared/bijux-docs/tooling/diagrams/provenance.json"
+      ]
+    },
+    "artifact_validation/test_monitor.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "artifact_validation.test_monitor.MonitorSecurityTests.test_asset_html_soft_404_and_missing_route_200_fail",
+        "artifact_validation.test_monitor.MonitorSecurityTests.test_canonical_uses_existing_strict_production_identity",
+        "artifact_validation.test_monitor.MonitorSecurityTests.test_complete_static_delivery_passes_with_five_bounded_requests",
+        "artifact_validation.test_monitor.MonitorSecurityTests.test_corpus_requires_real_location_title_and_text_types",
+        "artifact_validation.test_monitor.MonitorSecurityTests.test_critical_css_mime_and_declared_payload_length_are_enforced",
+        "artifact_validation.test_monitor.MonitorSecurityTests.test_cross_origin_redirect_refused_before_second_request",
+        "artifact_validation.test_monitor.MonitorSecurityTests.test_dot_encoded_and_backslash_paths_are_rejected_before_io",
+        "artifact_validation.test_monitor.MonitorSecurityTests.test_empty_asset_and_wrong_mime_html_payload_fail",
+        "artifact_validation.test_monitor.MonitorSecurityTests.test_empty_root_location_and_encoded_unicode_anchor_are_valid",
+        "artifact_validation.test_monitor.MonitorSecurityTests.test_explicit_product_boundary_cannot_be_a_prefix_or_sensitive_url",
+        "artifact_validation.test_monitor.MonitorSecurityTests.test_known_query_and_declared_asset_are_required_before_requests",
+        "artifact_validation.test_monitor.MonitorSecurityTests.test_loopback_wrong_canonical_fails_real_document_contract",
+        "artifact_validation.test_monitor.MonitorSecurityTests.test_missing_known_destination_and_anchor_are_real_failures",
+        "artifact_validation.test_monitor.MonitorSecurityTests.test_oversized_response_is_a_bounded_failure",
+        "artifact_validation.test_monitor.MonitorSecurityTests.test_paths_cannot_escape_product_or_include_query",
+        "artifact_validation.test_monitor.MonitorSecurityTests.test_proxy_environment_cannot_redirect_local_observation",
+        "artifact_validation.test_monitor.MonitorSecurityTests.test_query_never_retained_in_report",
+        "artifact_validation.test_monitor.MonitorSecurityTests.test_redirect_body_and_aggregate_payload_budget_are_enforced",
+        "artifact_validation.test_monitor.MonitorSecurityTests.test_redirect_hop_limit_and_unsafe_destination_do_not_continue",
+        "artifact_validation.test_monitor.MonitorSecurityTests.test_response_policy_and_html_values_are_not_retained",
+        "artifact_validation.test_monitor.MonitorSecurityTests.test_retained_manifest_matches_samples_and_rejects_changed_bytes",
+        "artifact_validation.test_monitor.MonitorSecurityTests.test_root_200_cannot_mask_missing_search",
+        "artifact_validation.test_monitor.MonitorSecurityTests.test_same_origin_cross_product_redirect_is_rejected_before_follow",
+        "artifact_validation.test_monitor.MonitorSecurityTests.test_same_origin_redirect_hops_are_recorded",
+        "artifact_validation.test_monitor.MonitorSecurityTests.test_schema_one_sampling_preserves_mechanical_admission",
+        "artifact_validation.test_monitor.MonitorSecurityTests.test_schema_two_sampling_is_physical_only_without_source_or_producer",
+        "artifact_validation.test_monitor.MonitorSecurityTests.test_schema_two_sampling_rejects_retained_file_change_after_requests",
+        "artifact_validation.test_monitor.MonitorSecurityTests.test_schema_two_sampling_rejects_selected_manifest_change_after_requests",
+        "artifact_validation.test_monitor.MonitorSecurityTests.test_sensitive_targets_and_nonloopback_local_mode_rejected",
+        "artifact_validation.test_monitor.MonitorSecurityTests.test_slow_body_hits_actual_transport_deadline",
+        "artifact_validation.test_monitor.MonitorSecurityTests.test_unknown_query_and_executable_search_destination_fail"
+      ],
+      "fixtures": [
+        "v1/tests/source/artifact_validation/test_monitor.py",
+        "v1/shared/bijux-docs/security/monitor.py"
+      ]
+    },
     "artifact_validation/test_origins.py": {
       "owner": "ui",
       "status": "active",
@@ -13,6 +152,101 @@
       "fixtures": [
         "v1/tests/source/artifact_validation/test_origins.py",
         "v1/tests/source/artifact_validation/support.py"
+      ]
+    },
+    "artifact_validation/test_production_origins.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "artifact_validation.test_production_origins.DocsPublicOriginTests.test_literal_ip_and_development_boundaries_survive_host_normalization",
+        "artifact_validation.test_production_origins.DocsPublicOriginTests.test_unicode_private_suffixes_and_compatibility_literals_are_private",
+        "artifact_validation.test_production_origins.DocsPublicOriginTests.test_unicode_public_hosts_preserve_public_origin_admission",
+        "artifact_validation.test_production_origins.DocsPublicOriginTests.test_unsupported_idna_hosts_fail_closed"
+      ],
+      "fixtures": [
+        "v1/tests/source/artifact_validation/test_production_origins.py",
+        "v1/shared/bijux-docs/tooling/quality/validate_production_url.py"
+      ]
+    },
+    "artifact_validation/test_public_routes.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "artifact_validation.test_public_routes.PublicSiteRouteTests.test_actual_refresh_destination_must_agree_with_canonical",
+        "artifact_validation.test_public_routes.PublicSiteRouteTests.test_actual_refresh_destination_requires_a_built_product_route",
+        "artifact_validation.test_public_routes.PublicSiteRouteTests.test_actual_refresh_fragment_requires_the_destination_anchor",
+        "artifact_validation.test_public_routes.PublicSiteRouteTests.test_bundle_digest_matches_publication_inventory_and_records_mechanical_scope",
+        "artifact_validation.test_public_routes.PublicSiteRouteTests.test_cli_requires_one_explicit_artifact_and_keeps_report_outside_public_bytes",
+        "artifact_validation.test_public_routes.PublicSiteRouteTests.test_complete_route_anchor_index_worker_artifact_passes",
+        "artifact_validation.test_public_routes.PublicSiteRouteTests.test_css_and_forms_are_checked_for_development_and_insecure_urls",
+        "artifact_validation.test_public_routes.PublicSiteRouteTests.test_css_artifact_escape_reports_failure_without_raising_from_resolver",
+        "artifact_validation.test_public_routes.PublicSiteRouteTests.test_css_comments_and_non_resource_strings_remain_inert",
+        "artifact_validation.test_public_routes.PublicSiteRouteTests.test_css_data_urls_and_public_https_resources_preserve_existing_boundary",
+        "artifact_validation.test_public_routes.PublicSiteRouteTests.test_css_decoded_resources_cannot_hide_private_or_insecure_hosts",
+        "artifact_validation.test_public_routes.PublicSiteRouteTests.test_css_import_strings_and_url_functions_keep_stylesheet_relative_base",
+        "artifact_validation.test_public_routes.PublicSiteRouteTests.test_css_malformed_literal_resources_cannot_silently_skip_destination_checks",
+        "artifact_validation.test_public_routes.PublicSiteRouteTests.test_css_material_data_svg_strings_preserve_complete_literal_payload",
+        "artifact_validation.test_public_routes.PublicSiteRouteTests.test_css_quoted_and_escaped_space_destinations_resolve_complete_names",
+        "artifact_validation.test_public_routes.PublicSiteRouteTests.test_css_resource_errors_name_raw_reference_source_line",
+        "artifact_validation.test_public_routes.PublicSiteRouteTests.test_css_resource_identifiers_are_case_insensitive_and_escaped",
+        "artifact_validation.test_public_routes.PublicSiteRouteTests.test_deep_route_cannot_reuse_root_canonical",
+        "artifact_validation.test_public_routes.PublicSiteRouteTests.test_development_link_exception_is_exact_documented_and_never_admits_resources",
+        "artifact_validation.test_public_routes.PublicSiteRouteTests.test_duplicate_ids_are_not_hidden_by_a_valid_target",
+        "artifact_validation.test_public_routes.PublicSiteRouteTests.test_duplicate_responsive_attributes_cannot_replace_browser_authority",
+        "artifact_validation.test_public_routes.PublicSiteRouteTests.test_each_responsive_candidate_requires_its_delivered_asset",
+        "artifact_validation.test_public_routes.PublicSiteRouteTests.test_empty_index_cannot_be_reported_as_working_search",
+        "artifact_validation.test_public_routes.PublicSiteRouteTests.test_empty_responsive_attribute_retains_ordinary_fallback_validation",
+        "artifact_validation.test_public_routes.PublicSiteRouteTests.test_encoded_hostname_and_browser_backslash_cannot_bypass_public_url_check",
+        "artifact_validation.test_public_routes.PublicSiteRouteTests.test_external_svg_resource_paths_keep_svg_file_relative_base",
+        "artifact_validation.test_public_routes.PublicSiteRouteTests.test_external_svg_style_refs_cannot_hide_missing_or_private_assets",
+        "artifact_validation.test_public_routes.PublicSiteRouteTests.test_finite_refresh_chain_reaches_existing_content",
+        "artifact_validation.test_public_routes.PublicSiteRouteTests.test_indexed_missing_heading_is_rejected",
+        "artifact_validation.test_public_routes.PublicSiteRouteTests.test_inline_svg_image_and_use_destinations_cannot_hide_from_route_census",
+        "artifact_validation.test_public_routes.PublicSiteRouteTests.test_invalid_or_loopback_sitemap_destination_is_rejected",
+        "artifact_validation.test_public_routes.PublicSiteRouteTests.test_loopback_canonical_is_rejected",
+        "artifact_validation.test_public_routes.PublicSiteRouteTests.test_malformed_placeholder_url_is_rejected_even_when_external",
+        "artifact_validation.test_public_routes.PublicSiteRouteTests.test_malformed_responsive_sets_cannot_hide_candidate_authority",
+        "artifact_validation.test_public_routes.PublicSiteRouteTests.test_missing_deep_destination_and_anchor_are_rejected",
+        "artifact_validation.test_public_routes.PublicSiteRouteTests.test_missing_download_and_css_import_are_rejected",
+        "artifact_validation.test_public_routes.PublicSiteRouteTests.test_nested_relative_redirect_canonical_identifies_the_built_destination",
+        "artifact_validation.test_public_routes.PublicSiteRouteTests.test_ordinary_html_image_named_href_does_not_create_svg_authority",
+        "artifact_validation.test_public_routes.PublicSiteRouteTests.test_ordinary_public_https_external_links_remain_external",
+        "artifact_validation.test_public_routes.PublicSiteRouteTests.test_public_external_development_links_cannot_hide_from_local_resolver",
+        "artifact_validation.test_public_routes.PublicSiteRouteTests.test_redirect_base_cannot_change_the_actual_refresh_destination",
+        "artifact_validation.test_public_routes.PublicSiteRouteTests.test_redirect_route_requires_built_production_target_without_full_search_ui",
+        "artifact_validation.test_public_routes.PublicSiteRouteTests.test_refresh_declaration_requires_one_unambiguous_destination",
+        "artifact_validation.test_public_routes.PublicSiteRouteTests.test_refresh_quotes_case_and_existing_fragment_preserve_valid_redirects",
+        "artifact_validation.test_public_routes.PublicSiteRouteTests.test_relative_canonical_remains_invalid_on_an_ordinary_content_route",
+        "artifact_validation.test_public_routes.PublicSiteRouteTests.test_relative_redirect_canonical_cannot_escape_or_misidentify_the_destination",
+        "artifact_validation.test_public_routes.PublicSiteRouteTests.test_responsive_data_uri_commas_preserve_the_following_network_boundary",
+        "artifact_validation.test_public_routes.PublicSiteRouteTests.test_responsive_insecure_public_asset_is_rejected",
+        "artifact_validation.test_public_routes.PublicSiteRouteTests.test_responsive_local_commas_and_encoded_paths_are_single_urls",
+        "artifact_validation.test_public_routes.PublicSiteRouteTests.test_responsive_private_assets_cannot_inherit_development_link_exceptions",
+        "artifact_validation.test_public_routes.PublicSiteRouteTests.test_root_hub_registry_links_do_not_require_other_products_inside_its_artifact",
+        "artifact_validation.test_public_routes.PublicSiteRouteTests.test_search_index_404_fails_before_browser_promotion",
+        "artifact_validation.test_public_routes.PublicSiteRouteTests.test_search_worker_404_fails_even_if_index_exists",
+        "artifact_validation.test_public_routes.PublicSiteRouteTests.test_self_refresh_and_multi_route_cycle_are_rejected",
+        "artifact_validation.test_public_routes.PublicSiteRouteTests.test_svg_duplicate_external_ids_are_not_fragment_authority",
+        "artifact_validation.test_public_routes.PublicSiteRouteTests.test_svg_duplicate_href_attributes_cannot_select_last_value_authority",
+        "artifact_validation.test_public_routes.PublicSiteRouteTests.test_svg_external_doctype_metadata_preserves_graphviz_assets_without_fetching",
+        "artifact_validation.test_public_routes.PublicSiteRouteTests.test_svg_href_and_xlink_assets_cannot_inherit_development_link_exceptions",
+        "artifact_validation.test_public_routes.PublicSiteRouteTests.test_svg_image_view_fragments_do_not_acquire_symbol_id_semantics",
+        "artifact_validation.test_public_routes.PublicSiteRouteTests.test_svg_internal_dtd_and_parameter_entities_cannot_admit_resource_authority",
+        "artifact_validation.test_public_routes.PublicSiteRouteTests.test_svg_matching_legacy_href_aliases_preserve_one_destination",
+        "artifact_validation.test_public_routes.PublicSiteRouteTests.test_svg_paint_and_style_refs_validate_finite_local_targets",
+        "artifact_validation.test_public_routes.PublicSiteRouteTests.test_svg_symbol_fragment_uses_actual_inline_or_external_owned_ids",
+        "artifact_validation.test_public_routes.PublicSiteRouteTests.test_svg_symbol_fragments_cannot_borrow_html_or_binary_asset_identity",
+        "artifact_validation.test_public_routes.PublicSiteRouteTests.test_svg_xml_base_cannot_rewrite_owned_resource_authority",
+        "artifact_validation.test_public_routes.PublicSiteRouteTests.test_svg_xml_comments_cdata_and_script_strings_remain_data",
+        "artifact_validation.test_public_routes.PublicSiteRouteTests.test_svg_xml_entity_authority_and_non_svg_roots_are_refused",
+        "artifact_validation.test_public_routes.PublicSiteRouteTests.test_symlink_asset_cannot_qualify_another_filesystem_source",
+        "artifact_validation.test_public_routes.PublicSiteRouteTests.test_unicode_route_uses_encoded_canonical_and_resolved_anchor",
+        "artifact_validation.test_public_routes.PublicSiteRouteTests.test_valid_responsive_density_and_width_sets_preserve_all_candidates",
+        "artifact_validation.test_public_routes.PublicSiteRouteTests.test_wrong_cross_product_search_scope_is_rejected"
+      ],
+      "fixtures": [
+        "v1/tests/source/artifact_validation/test_public_routes.py",
+        "v1/shared/bijux-docs/tooling/quality/validate_site_routes.py"
       ]
     },
     "artifact_validation/test_redirects.py": {
@@ -68,6 +302,1669 @@
       "fixtures": [
         "v1/tests/source/artifact_validation/test_sitemaps.py",
         "v1/tests/source/artifact_validation/support.py"
+      ]
+    },
+    "artifact_validation/test_source_layout.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "artifact_validation.test_source_layout.SourceLayoutTests.test_authored_frontend_sources_remain_allowed",
+        "artifact_validation.test_source_layout.SourceLayoutTests.test_broken_output_symlink_is_rejected",
+        "artifact_validation.test_source_layout.SourceLayoutTests.test_generated_root_paths_remain_rejected",
+        "artifact_validation.test_source_layout.SourceLayoutTests.test_material_output_is_rejected_without_root_html",
+        "artifact_validation.test_source_layout.SourceLayoutTests.test_scientific_assets_remain_intact"
+      ],
+      "fixtures": [
+        "v1/tests/source/artifact_validation/test_source_layout.py",
+        "v1/shared/bijux-docs/tooling/quality/validate_source_layout.py"
+      ]
+    },
+    "browser_qualification/test_aggregate.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "browser_qualification.test_aggregate.BrowserAggregateTests.test_child_status_cannot_contradict_a_passing_root",
+        "browser_qualification.test_aggregate.BrowserAggregateTests.test_distinct_fixture_scopes_require_distinct_physical_junit_evidence",
+        "browser_qualification.test_aggregate.BrowserAggregateTests.test_invalid_scope_and_duplicate_project_contract_are_refused"
+      ],
+      "fixtures": [
+        "v1/tests/source/browser_qualification/test_aggregate.py",
+        "v1/tests/bijux-docs/reporting/aggregate.py"
+      ]
+    },
+    "browser_qualification/test_batch_ownership.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "browser_qualification.test_batch_ownership.BrowserOwnershipTests.test_missing_duplicate_unknown_and_changed_schema_mapping_refuse",
+        "browser_qualification.test_batch_ownership.BrowserOwnershipTests.test_missing_group_swapped_declaration_and_foreign_namespace_refuse_before_output_plan",
+        "browser_qualification.test_batch_ownership.BrowserOwnershipTests.test_one_api_owner_admits_both_original_group_execution_declarations",
+        "browser_qualification.test_batch_ownership.BrowserOwnershipTests.test_one_failed_group_cannot_pass_batch_while_other_groups_still_execute",
+        "browser_qualification.test_batch_ownership.BrowserOwnershipTests.test_two_viewports_share_one_setup_and_keep_two_original_native_owners"
+      ],
+      "fixtures": [
+        "v1/tests/source/browser_qualification/test_batch_ownership.py",
+        "v1/tests/bijux-docs/execution/browser_ownership/batches.py",
+        "v1/tests/source/browser_qualification/test_workflow_collection.py"
+      ]
+    },
+    "browser_qualification/test_execution.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "browser_qualification.test_execution.FixtureTransferTests.test_archive_corruption_fails_before_extraction",
+        "browser_qualification.test_execution.FixtureTransferTests.test_exact_fixture_bytes_are_portable",
+        "browser_qualification.test_execution.FixtureTransferTests.test_failed_job_cannot_leave_passing_final_evidence",
+        "browser_qualification.test_execution.FixtureTransferTests.test_missing_shard_retains_failed_aggregate",
+        "browser_qualification.test_execution.FixtureTransferTests.test_path_escape_and_links_are_rejected",
+        "browser_qualification.test_execution.FixtureTransferTests.test_producer_observation_and_workflow_are_bound",
+        "browser_qualification.test_execution.RecoveryProducerOrderTests.test_admission_failure_prevents_inventory_reads_unpack_install_and_native_execution",
+        "browser_qualification.test_execution.RecoveryProducerOrderTests.test_cold_recovery_materializes_verified_producer_before_actual_partition_reads",
+        "browser_qualification.test_execution.RecoveryProducerOrderTests.test_external_selection_refuses_before_collection_and_native_execution",
+        "browser_qualification.test_execution.RecoveryProducerOrderTests.test_first_attempt_verifies_downloaded_producer_without_api_collection",
+        "browser_qualification.test_execution.RecoveryProducerOrderTests.test_invalid_assignment_refuses_before_collection_or_cold_inventory_reads",
+        "browser_qualification.test_execution.RecoveryProducerOrderTests.test_producer_verification_failure_prevents_partition_and_native_execution",
+        "browser_qualification.test_execution.RecoveryProducerOrderTests.test_verified_materialization_still_requires_actual_partition_coverage"
+      ],
+      "fixtures": [
+        "v1/tests/source/browser_qualification/test_execution.py",
+        "v1/tests/bijux-docs/execution/browser_gate.py"
+      ]
+    },
+    "browser_qualification/test_fixture_archive.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "browser_qualification.test_fixture_archive.FixtureArchiveTests.test_additional_owned_fixture_root_does_not_require_hardcoded_totals",
+        "browser_qualification.test_fixture_archive.FixtureArchiveTests.test_archive_digest_corruption_rejects_before_destination",
+        "browser_qualification.test_fixture_archive.FixtureArchiveTests.test_changed_effective_digest_cannot_be_hidden_by_site_inventory",
+        "browser_qualification.test_fixture_archive.FixtureArchiveTests.test_cold_reconstruction_retains_metadata_without_private_config_inputs",
+        "browser_qualification.test_fixture_archive.FixtureArchiveTests.test_conflicting_object_sizes_and_invalid_scalar_types_reject",
+        "browser_qualification.test_fixture_archive.FixtureArchiveTests.test_duplicate_json_key_rejects",
+        "browser_qualification.test_fixture_archive.FixtureArchiveTests.test_duplicate_member_rejects",
+        "browser_qualification.test_fixture_archive.FixtureArchiveTests.test_existing_downloaded_build_logs_are_preserved",
+        "browser_qualification.test_fixture_archive.FixtureArchiveTests.test_file_path_escape_and_aliases_reject",
+        "browser_qualification.test_fixture_archive.FixtureArchiveTests.test_incomplete_file_map_rejects_against_original_manifest",
+        "browser_qualification.test_fixture_archive.FixtureArchiveTests.test_links_and_special_files_reject",
+        "browser_qualification.test_fixture_archive.FixtureArchiveTests.test_member_after_tar_terminator_rejects",
+        "browser_qualification.test_fixture_archive.FixtureArchiveTests.test_missing_configuration_metadata_rejects_pack_and_preserves_archive",
+        "browser_qualification.test_fixture_archive.FixtureArchiveTests.test_missing_object_rejects",
+        "browser_qualification.test_fixture_archive.FixtureArchiveTests.test_nonmanifest_file_rejects",
+        "browser_qualification.test_fixture_archive.FixtureArchiveTests.test_object_corruption_rejects_even_with_recomputed_archive_digest",
+        "browser_qualification.test_fixture_archive.FixtureArchiveTests.test_oversized_header_rejects_without_reading_declared_body",
+        "browser_qualification.test_fixture_archive.FixtureArchiveTests.test_preserves_existing_destination_and_rejects_directory_links",
+        "browser_qualification.test_fixture_archive.FixtureArchiveTests.test_producer_rejects_missing_extra_corrupt_and_nonregular_outputs",
+        "browser_qualification.test_fixture_archive.FixtureArchiveTests.test_producer_rejects_source_directory_link",
+        "browser_qualification.test_fixture_archive.FixtureArchiveTests.test_reconstructs_every_exact_manifest_and_regular_site_file",
+        "browser_qualification.test_fixture_archive.FixtureArchiveTests.test_root_ownership_mismatch_rejects",
+        "browser_qualification.test_fixture_archive.FixtureArchiveTests.test_transports_identical_content_once_and_is_deterministic",
+        "browser_qualification.test_fixture_archive.FixtureArchiveTests.test_truncation_and_gzip_crc_reject",
+        "browser_qualification.test_fixture_archive.FixtureArchiveTests.test_undeclared_object_rejects",
+        "browser_qualification.test_fixture_archive.FixtureArchiveTests.test_unexpected_tar_path_rejects",
+        "browser_qualification.test_fixture_archive.FixtureArchiveTests.test_unique_content_and_member_limits_reject"
+      ],
+      "fixtures": [
+        "v1/tests/source/browser_qualification/test_fixture_archive.py",
+        "v1/tests/bijux-docs/execution/fixture_archive.py"
+      ]
+    },
+    "browser_qualification/test_frontend_faults.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "browser_qualification.test_frontend_faults.FrontendFaultReceiptTests.test_bundle_change_cannot_certify_earlier_faults",
+        "browser_qualification.test_frontend_faults.FrontendFaultReceiptTests.test_clean_failure_rejected",
+        "browser_qualification.test_frontend_faults.FrontendFaultReceiptTests.test_complete_actual_shape_accepts_only_exact_expected_statuses",
+        "browser_qualification.test_frontend_faults.FrontendFaultReceiptTests.test_corrupt_actual_junit_rejected",
+        "browser_qualification.test_frontend_faults.FrontendFaultReceiptTests.test_duplicate_case_rejected",
+        "browser_qualification.test_frontend_faults.FrontendFaultReceiptTests.test_duplicate_named_control_cannot_replace_missing_category",
+        "browser_qualification.test_frontend_faults.FrontendFaultReceiptTests.test_failed_unmodified_control_cannot_replace_a_fault",
+        "browser_qualification.test_frontend_faults.FrontendFaultReceiptTests.test_fault_error_cannot_certify_another_named_case",
+        "browser_qualification.test_frontend_faults.FrontendFaultReceiptTests.test_missing_version_rejected",
+        "browser_qualification.test_frontend_faults.FrontendFaultReceiptTests.test_omitted_case_rejected",
+        "browser_qualification.test_frontend_faults.FrontendFaultReceiptTests.test_retry_rejected",
+        "browser_qualification.test_frontend_faults.FrontendFaultReceiptTests.test_skip_rejected",
+        "browser_qualification.test_frontend_faults.FrontendFaultReceiptTests.test_source_change_cannot_certify_earlier_faults",
+        "browser_qualification.test_frontend_faults.FrontendFaultReceiptTests.test_unexpected_case_rejected",
+        "browser_qualification.test_frontend_faults.FrontendFaultReceiptTests.test_unknown_named_control_cannot_certify_coverage",
+        "browser_qualification.test_frontend_faults.FrontendFaultReceiptTests.test_unrelated_assertion_failure_does_not_prove_fault"
+      ],
+      "fixtures": [
+        "v1/tests/source/browser_qualification/test_frontend_faults.py",
+        "v1/tests/bijux-docs/execution/frontend_faults.py"
+      ]
+    },
+    "browser_qualification/test_input_planning.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "browser_qualification.test_input_planning.InputPlanningMutationTests.test_actual_cli_uses_current_source_bytes_despite_forged_unchecked_bytecode",
+        "browser_qualification.test_input_planning.InputPlanningMutationTests.test_explicit_qualification_requires_immutable_official_main_and_unchanged_mode",
+        "browser_qualification.test_input_planning.InputPlanningMutationTests.test_independent_baseline_and_foreign_remote_missing_plan_or_merge_context_refuse_narrowing",
+        "browser_qualification.test_input_planning.InputPlanningMutationTests.test_known_governance_change_runs_source_and_security_without_claiming_browser_execution",
+        "browser_qualification.test_input_planning.InputPlanningMutationTests.test_real_unknown_rename_delete_and_planner_changes_cannot_select_less_coverage",
+        "browser_qualification.test_input_planning.InputPlanningMutationTests.test_render_test_lock_shell_diagram_native_publication_workflow_inputs_select_full_closure",
+        "browser_qualification.test_input_planning.InputPlanningMutationTests.test_tampered_selection_changed_baseline_and_any_missing_or_skipped_selected_context_fail",
+        "browser_qualification.test_input_planning.InputPlanningMutationTests.test_unsafe_ambiguous_or_nonregular_inputs_and_dirty_checkout_force_full_verification"
+      ],
+      "fixtures": [
+        "v1/tests/source/browser_qualification/test_input_planning.py",
+        "v1/tests/bijux-docs/execution/input_planning"
+      ]
+    },
+    "browser_qualification/test_inventories.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "browser_qualification.test_inventories.BrowserInventoryTests.test_ambient_project_selection_refuses_before_source_or_inventory_work",
+        "browser_qualification.test_inventories.BrowserInventoryTests.test_compiler_cache_is_owned_by_each_inventory_and_executor_output",
+        "browser_qualification.test_inventories.BrowserInventoryTests.test_distinct_suites_run_once_with_bounded_concurrency",
+        "browser_qualification.test_inventories.BrowserInventoryTests.test_duplicate_suite_is_refused_before_execution",
+        "browser_qualification.test_inventories.BrowserInventoryTests.test_inventory_failure_prevents_plan_and_fixture_admission",
+        "browser_qualification.test_inventories.BrowserInventoryTests.test_single_cpu_still_runs_every_inventory"
+      ],
+      "fixtures": [
+        "v1/tests/source/browser_qualification/test_inventories.py",
+        "v1/tests/bijux-docs/execution/browser_gate.py"
+      ]
+    },
+    "browser_qualification/test_operation_costs.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "browser_qualification.test_operation_costs.OperationCostTests.test_invalid_clocks_and_journal_alias_refuse",
+        "browser_qualification.test_operation_costs.OperationCostTests.test_native_javascript_source_inventory_keeps_stdout_identity_separate_from_cost_logs",
+        "browser_qualification.test_operation_costs.OperationCostTests.test_nested_runtime_inventories_do_not_count_the_same_interval_twice",
+        "browser_qualification.test_operation_costs.OperationCostTests.test_success_and_failure_preserve_return_and_exception_with_distinct_non_authority_observations"
+      ],
+      "fixtures": [
+        "v1/tests/source/browser_qualification/test_operation_costs.py",
+        "v1/tests/bijux-docs/execution/costs/observations.py",
+        "v1/tests/bijux-docs/reporting/identity.js"
+      ]
+    },
+    "browser_qualification/test_partitions.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "browser_qualification.test_partitions.BrowserPartitionRegressionTests.test_complete_terminal_reports_pass_and_missing_or_duplicate_reports_refuse",
+        "browser_qualification.test_partitions.BrowserPartitionRegressionTests.test_contrast_assignments_preserve_every_engine_and_viewport",
+        "browser_qualification.test_partitions.BrowserPartitionRegressionTests.test_cross_viewport_receipt_swaps_refuse_even_when_counts_match",
+        "browser_qualification.test_partitions.BrowserPartitionRegressionTests.test_every_canonical_project_has_exactly_one_owner",
+        "browser_qualification.test_partitions.BrowserPartitionRegressionTests.test_execution_selector_refuses_unowned_group_suite_or_engine",
+        "browser_qualification.test_partitions.BrowserPartitionRegressionTests.test_missing_extra_duplicate_and_miscounted_inventory_refuses",
+        "browser_qualification.test_partitions.BrowserPartitionRegressionTests.test_missing_or_overlapping_viewport_ownership_refuses",
+        "browser_qualification.test_partitions.BrowserPartitionRegressionTests.test_nonterminal_failed_and_diagnostic_receipts_refuse",
+        "browser_qualification.test_partitions.BrowserPartitionRegressionTests.test_unknown_profiles_and_empty_partitions_refuse"
+      ],
+      "fixtures": [
+        "v1/tests/source/browser_qualification/test_partitions.py",
+        "v1/tests/bijux-docs/execution/browser_partitions.py",
+        "v1/tests/bijux-docs/execution/browser_partitions.json"
+      ]
+    },
+    "browser_qualification/test_persisted_reader.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "browser_qualification.test_persisted_reader.DedicatedReceiptTests.test_changed_after_verification_receipt_is_rederived_from_its_owned_inputs",
+        "browser_qualification.test_persisted_reader.DedicatedReceiptTests.test_changed_junit_bytes_are_not_hidden_by_a_passing_report",
+        "browser_qualification.test_persisted_reader.DedicatedReceiptTests.test_foreign_source_identity_cannot_reuse_a_self_consistent_receipt",
+        "browser_qualification.test_persisted_reader.DedicatedReceiptTests.test_missing_dedicated_case_refuses_complete_coverage",
+        "browser_qualification.test_persisted_reader.DedicatedReceiptTests.test_physical_dedicated_packet_requires_exact_projects_and_terminal_junit",
+        "browser_qualification.test_persisted_reader.NativeCacheAuthorityTests.test_actual_cache_disabling_argument_refuses_the_native_job",
+        "browser_qualification.test_persisted_reader.NativeCacheAuthorityTests.test_actual_two_cached_cycles_qualify_only_chromium",
+        "browser_qualification.test_persisted_reader.NativeCacheAuthorityTests.test_browser_cache_rejection_refuses_otherwise_complete_cycles",
+        "browser_qualification.test_persisted_reader.NativeCacheAuthorityTests.test_changed_actual_source_refuses_cached_inspection",
+        "browser_qualification.test_persisted_reader.NativeCacheAuthorityTests.test_closed_cached_disclosure_refuses_even_when_offset_passes",
+        "browser_qualification.test_persisted_reader.NativeCacheAuthorityTests.test_default_headless_shell_is_not_full_chromium_authority",
+        "browser_qualification.test_persisted_reader.NativeCacheAuthorityTests.test_duplicate_or_missing_runtime_annotation_refuses_a_retained_claim",
+        "browser_qualification.test_persisted_reader.NativeCacheAuthorityTests.test_malformed_protocol_lifecycle_refuses_the_native_cache_claim",
+        "browser_qualification.test_persisted_reader.NativeCacheAuthorityTests.test_missing_browser_load_observations_refuse_the_native_cache_claim",
+        "browser_qualification.test_persisted_reader.NativeCacheAuthorityTests.test_missing_diagnostics_refuses_the_native_cache_claim",
+        "browser_qualification.test_persisted_reader.NativeCacheAuthorityTests.test_missing_or_duplicate_cycle_is_not_complete_qualification",
+        "browser_qualification.test_persisted_reader.NativeCacheAuthorityTests.test_missing_physical_executable_digest_refuses_runtime_claim",
+        "browser_qualification.test_persisted_reader.NativeCacheAuthorityTests.test_native_cache_false_or_synthetic_event_cannot_substitute_for_cache",
+        "browser_qualification.test_persisted_reader.NativeCacheAuthorityTests.test_original_one_pixel_limit_is_strict",
+        "browser_qualification.test_persisted_reader.NativeCacheAuthorityTests.test_other_protocol_product_is_not_chromium",
+        "browser_qualification.test_persisted_reader.NativeCacheAuthorityTests.test_replayed_true_pageshow_cannot_stand_in_for_the_next_cached_journey",
+        "browser_qualification.test_persisted_reader.NativeCacheAuthorityTests.test_unexpected_provider_request_refuses_the_owned_local_fixture",
+        "browser_qualification.test_persisted_reader.NativeCacheAuthorityTests.test_url_key_and_realm_change_refuse_retained_source_authority"
+      ],
+      "fixtures": [
+        "v1/tests/source/browser_qualification/test_persisted_reader.py",
+        "v1/tests/bijux-docs/execution/persisted_reader.py",
+        "v1/tests/bijux-docs/reporting/aggregate.py"
+      ]
+    },
+    "browser_qualification/test_renderer_controls.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "browser_qualification.test_renderer_controls.PublicReceiptRendererOwnership.test_missing_or_relocated_public_receipt_controls_are_refused",
+        "browser_qualification.test_renderer_controls.PublicReceiptRendererOwnership.test_public_receipt_controls_keep_real_runtime_inventory_and_renderer_ownership",
+        "browser_qualification.test_renderer_controls.RendererControlReceiptTests.test_every_interactive_group_cannot_be_missing_or_exchange_same_count_cases",
+        "browser_qualification.test_renderer_controls.RendererControlReceiptTests.test_group_cannot_duplicate_or_move_passive_case_into_baseline",
+        "browser_qualification.test_renderer_controls.RendererControlReceiptTests.test_group_cannot_relabel_source_workflow_runtime_or_approval",
+        "browser_qualification.test_renderer_controls.RendererControlReceiptTests.test_group_inventory_rejects_unknown_group_or_missing_passive_source",
+        "browser_qualification.test_renderer_controls.RendererControlReceiptTests.test_group_physical_artifact_changes_remain_fail_closed",
+        "browser_qualification.test_renderer_controls.RendererControlReceiptTests.test_group_union_rejects_missing_extra_or_renamed_group",
+        "browser_qualification.test_renderer_controls.RendererControlReceiptTests.test_grouped_native_results_cover_all_python_and_node_controls",
+        "browser_qualification.test_renderer_controls.RendererControlReceiptTests.test_interactive_source_partitions_are_disjoint_and_required",
+        "browser_qualification.test_renderer_controls.RendererControlReceiptTests.test_make_source_unknown_or_relocated_ownership_is_refused",
+        "browser_qualification.test_renderer_controls.RendererControlReceiptTests.test_malformed_and_cross_identity_python_runtime_snapshots_fail",
+        "browser_qualification.test_renderer_controls.RendererControlReceiptTests.test_missing_duplicate_and_unowned_native_results_fail",
+        "browser_qualification.test_renderer_controls.RendererControlReceiptTests.test_missing_duplicate_unexpected_and_skipped_python_case_fail",
+        "browser_qualification.test_renderer_controls.RendererControlReceiptTests.test_missing_extra_and_corrupt_transported_artifacts_fail",
+        "browser_qualification.test_renderer_controls.RendererControlReceiptTests.test_native_skip_cancel_and_failure_summary_fail",
+        "browser_qualification.test_renderer_controls.RendererControlReceiptTests.test_node_dependency_link_escape_is_rejected",
+        "browser_qualification.test_renderer_controls.RendererControlReceiptTests.test_node_physical_manifests_and_links_remain_source_owned",
+        "browser_qualification.test_renderer_controls.RendererControlReceiptTests.test_nonzero_child_or_node_exit_is_not_success",
+        "browser_qualification.test_renderer_controls.RendererControlReceiptTests.test_partition_owner_rejects_full_local_receipt_instead_of_groups",
+        "browser_qualification.test_renderer_controls.RendererControlReceiptTests.test_partition_owner_rejects_group_symlink_and_non_directory",
+        "browser_qualification.test_renderer_controls.RendererControlReceiptTests.test_passive_group_cannot_supply_unowned_or_duplicate_node_results",
+        "browser_qualification.test_renderer_controls.RendererControlReceiptTests.test_physical_python_packages_must_match_source_lock_without_duplicate_ownership",
+        "browser_qualification.test_renderer_controls.RendererControlReceiptTests.test_python_only_groups_cannot_substitute_native_node_artifacts",
+        "browser_qualification.test_renderer_controls.RendererControlReceiptTests.test_real_native_events_and_complete_controlled_accounting_pass",
+        "browser_qualification.test_renderer_controls.RendererControlReceiptTests.test_passive_fixture_receives_only_a_copy_of_the_measured_runtime",
+        "browser_qualification.test_renderer_controls.RendererControlReceiptTests.test_runtime_mutation_or_missing_physical_identity_fails",
+        "browser_qualification.test_renderer_controls.RendererControlReceiptTests.test_selected_node_environment_replaces_inherited_foreign_module_path",
+        "browser_qualification.test_renderer_controls.RendererControlReceiptTests.test_unknown_publication_approval_is_not_unit_qualification",
+        "browser_qualification.test_renderer_controls.RendererControlReceiptTests.test_workflow_renderer_matrix_matches_source_owned_groups",
+        "browser_qualification.test_renderer_controls.RendererControlReceiptTests.test_wrong_source_and_workflow_cannot_relabel_execution",
+        "browser_qualification.test_renderer_controls.ScientificDownloadRendererOwnership.test_current_compiled_and_source_revision_controls_belong_to_required_renderer",
+        "browser_qualification.test_renderer_controls.ScientificDownloadRendererOwnership.test_missing_or_relocated_current_download_owners_refuse"
+      ],
+      "fixtures": [
+        "v1/tests/source/browser_qualification/test_renderer_controls.py",
+        "v1/tests/bijux-docs/execution/renderer_controls.py"
+      ]
+    },
+    "browser_qualification/test_runtime_transport.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "browser_qualification.test_runtime_transport.RuntimeTransportTests.test_archive_alias_links_duplicate_members_and_trailing_data_refuse",
+        "browser_qualification.test_runtime_transport.RuntimeTransportTests.test_changed_package_object_and_receipt_refuse",
+        "browser_qualification.test_runtime_transport.RuntimeTransportTests.test_container_preparation_refuses_missing_docker_foreign_source_and_failed_child_without_output",
+        "browser_qualification.test_runtime_transport.RuntimeTransportTests.test_container_preparation_uses_immutable_consumer_platform_and_real_readonly_toolchain",
+        "browser_qualification.test_runtime_transport.RuntimeTransportTests.test_exact_package_files_executable_modes_and_links_are_reconstructed_and_reobserved",
+        "browser_qualification.test_runtime_transport.RuntimeTransportTests.test_existing_destination_and_linked_ancestors_preserve_user_files",
+        "browser_qualification.test_runtime_transport.RuntimeTransportTests.test_fixture_inventory_overlaps_owned_pull_and_pack_requires_success_or_reaped_child",
+        "browser_qualification.test_runtime_transport.RuntimeTransportTests.test_gate_uses_verified_tree_without_npm_install_and_keeps_execution_required",
+        "browser_qualification.test_runtime_transport.RuntimeTransportTests.test_inapplicable_and_missing_transport_perform_fresh_install",
+        "browser_qualification.test_runtime_transport.RuntimeTransportTests.test_index_cannot_authorize_foreign_links_missing_parents_modes_or_excess_bytes",
+        "browser_qualification.test_runtime_transport.RuntimeTransportTests.test_installed_foreign_bin_link_version_missing_executable_and_hardlink_refuse",
+        "browser_qualification.test_runtime_transport.RuntimeTransportTests.test_mismatch_reports_known_changed_fields_and_redacts_arbitrary_values_before_output",
+        "browser_qualification.test_runtime_transport.RuntimeTransportTests.test_platform_node_npm_and_lock_change_each_refuses_before_output_creation",
+        "browser_qualification.test_runtime_transport.RuntimeTransportTests.test_refused_gate_retains_identical_diagnosis_in_assigned_group_without_authorizing_reuse"
+      ],
+      "fixtures": [
+        "v1/tests/source/browser_qualification/test_runtime_transport.py",
+        "v1/tests/bijux-docs/execution/runtime_transport/archive.py",
+        "v1/tests/bijux-docs/execution/runtime_transport/container.py"
+      ]
+    },
+    "browser_qualification/test_workflow_artifacts.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "browser_qualification.test_workflow_artifacts.WorkflowAdmissionDeadlineTests.test_deadline_cannot_be_disabled_or_raised_and_reservation_precedes_body_expansion",
+        "browser_qualification.test_workflow_artifacts.WorkflowAdmissionDeadlineTests.test_one_absolute_deadline_covers_all_requests_and_never_restarts",
+        "browser_qualification.test_workflow_artifacts.WorkflowAdmissionDeadlineTests.test_slow_chunk_bodies_refresh_live_socket_remaining_timeout_and_refuse_expiry",
+        "browser_qualification.test_workflow_artifacts.WorkflowArtifactOwnershipTests.test_actual_latest_owner_and_failed_predecessor_are_distinct_and_retained",
+        "browser_qualification.test_workflow_artifacts.WorkflowArtifactOwnershipTests.test_all_pages_are_retained_and_role_lookup_fetches_only_needed_owner",
+        "browser_qualification.test_workflow_artifacts.WorkflowArtifactOwnershipTests.test_artifact_pages_keep_their_complete_listing_and_job_duplicates_crossing_pages_refuse",
+        "browser_qualification.test_workflow_artifacts.WorkflowArtifactOwnershipTests.test_artifact_run_repository_head_and_branch_cannot_be_forged",
+        "browser_qualification.test_workflow_artifacts.WorkflowArtifactOwnershipTests.test_download_hash_size_and_pinned_owner_reobservation_precede_any_output",
+        "browser_qualification.test_workflow_artifacts.WorkflowArtifactOwnershipTests.test_duplicate_artifact_id_or_name_and_future_artifact_do_not_supply_an_owner",
+        "browser_qualification.test_workflow_artifacts.WorkflowArtifactOwnershipTests.test_earlier_latest_success_needs_future_explicit_lineage_not_attempt_comparison",
+        "browser_qualification.test_workflow_artifacts.WorkflowArtifactOwnershipTests.test_exact_artifact_name_digest_expiry_and_upload_interval_are_required",
+        "browser_qualification.test_workflow_artifacts.WorkflowArtifactOwnershipTests.test_exact_source_workflow_repository_ref_and_preview_tree_are_mandatory",
+        "browser_qualification.test_workflow_artifacts.WorkflowArtifactOwnershipTests.test_latest_cannot_hide_newer_or_duplicate_owner_or_missing_history",
+        "browser_qualification.test_workflow_artifacts.WorkflowArtifactOwnershipTests.test_missing_failed_or_outside_upload_step_is_not_creator_proof",
+        "browser_qualification.test_workflow_artifacts.WorkflowArtifactOwnershipTests.test_new_owner_during_download_is_refused_before_materialization",
+        "browser_qualification.test_workflow_artifacts.WorkflowArtifactOwnershipTests.test_old_success_cannot_hide_latest_failure_cancel_pending_or_duration",
+        "browser_qualification.test_workflow_artifacts.WorkflowArtifactOwnershipTests.test_preview_parent_and_identity_shape_cannot_be_guessed",
+        "browser_qualification.test_workflow_artifacts.WorkflowArtifactOwnershipTests.test_retained_pin_refuses_new_failed_or_pending_latest_owner_while_old_job_is_unchanged",
+        "browser_qualification.test_workflow_artifacts.WorkflowArtifactOwnershipTests.test_retained_pin_refuses_new_run_attempt",
+        "browser_qualification.test_workflow_artifacts.WorkflowArtifactOwnershipTests.test_role_alias_missing_owner_duplicate_artifact_and_reobserved_change_fail",
+        "browser_qualification.test_workflow_artifacts.WorkflowArtifactOwnershipTests.test_short_duplicate_changed_total_and_overfull_api_pages_are_refused",
+        "browser_qualification.test_workflow_artifacts.WorkflowArtifactOwnershipTests.test_successful_download_retains_exact_body_digests_and_refuses_merge",
+        "browser_qualification.test_workflow_artifacts.WorkflowArtifactOwnershipTests.test_symlink_parent_or_destination_never_receives_artifact_writes",
+        "browser_qualification.test_workflow_artifacts.WorkflowArtifactOwnershipTests.test_traversal_duplicate_symlink_file_directory_collision_and_size_limits_fail",
+        "browser_qualification.test_workflow_artifacts.WorkflowArtifactOwnershipTests.test_wrong_history_run_head_and_future_attempt_are_refused",
+        "browser_qualification.test_workflow_artifacts.WorkflowArtifactTransportTests.test_bearer_token_stays_at_api_origin_and_cdn_request_has_no_authorization",
+        "browser_qualification.test_workflow_artifacts.WorkflowArtifactTransportTests.test_json_duplicate_keys_cross_repository_redirect_and_byte_limit_are_refused",
+        "browser_qualification.test_workflow_artifacts.WorkflowArtifactTransportTests.test_recovery_cannot_extend_deadline_or_retry_cdn_policy_and_quota_errors",
+        "browser_qualification.test_workflow_artifacts.WorkflowArtifactTransportTests.test_transient_api_get_recovers_at_most_twice_with_same_deadline",
+        "browser_qualification.test_workflow_artifacts.WorkflowArtifactTransportTests.test_transport_errors_identify_origin_and_safe_rate_limit_headers_only",
+        "browser_qualification.test_workflow_artifacts.WorkflowArtifactTransportTests.test_untrusted_cdn_https_downgrade_and_network_error_are_refused_without_secret"
+      ],
+      "fixtures": [
+        "v1/tests/source/browser_qualification/test_workflow_artifacts.py",
+        "v1/tests/bijux-docs/execution/workflow_artifacts.py"
+      ]
+    },
+    "browser_qualification/test_workflow_collection.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "browser_qualification.test_workflow_collection.WorkflowCollectionTests.test_batch_runtime_diagnosis_is_byte_bound_to_its_group_and_cannot_cross_namespaces",
+        "browser_qualification.test_workflow_collection.WorkflowCollectionTests.test_changed_source_before_materialization_refuses_without_output_writes",
+        "browser_qualification.test_workflow_collection.WorkflowCollectionTests.test_complete_producer_body_materializes_and_identical_producer_reuse_is_explicit",
+        "browser_qualification.test_workflow_collection.WorkflowCollectionTests.test_complete_source_registry_collects_disjoint_body_union_and_retains_original_attempts",
+        "browser_qualification.test_workflow_collection.WorkflowCollectionTests.test_dirty_wrong_root_or_untracked_source_closure_cannot_consume_git_authority",
+        "browser_qualification.test_workflow_collection.WorkflowCollectionTests.test_exact_actual_owner_and_producer_and_native_body_declarations_are_verified",
+        "browser_qualification.test_workflow_collection.WorkflowCollectionTests.test_executor_requires_canonical_current_authoritative_inprogress_owner",
+        "browser_qualification.test_workflow_collection.WorkflowCollectionTests.test_existing_output_collision_symlink_or_changed_producer_preserves_previous_bytes",
+        "browser_qualification.test_workflow_collection.WorkflowCollectionTests.test_failed_refresh_retains_actual_superseding_api_frame_without_admission",
+        "browser_qualification.test_workflow_collection.WorkflowCollectionTests.test_missing_or_unowned_producer_inventory_refuses_complete_output_plan",
+        "browser_qualification.test_workflow_collection.WorkflowCollectionTests.test_owned_forged_executor_producer_and_missing_extra_body_records_refuse",
+        "browser_qualification.test_workflow_collection.WorkflowCollectionTests.test_parallel_workflow_cannot_adopt_canonical_roles_or_context",
+        "browser_qualification.test_workflow_collection.WorkflowCollectionTests.test_registry_derives_exact_all_browser_renderer_and_fixed_roles",
+        "browser_qualification.test_workflow_collection.WorkflowCollectionTests.test_retained_producer_attempt_is_preserved_in_actual_native_input_declaration",
+        "browser_qualification.test_workflow_collection.WorkflowCollectionTests.test_successful_collection_audit_retains_original_executor_and_physical_plan",
+        "browser_qualification.test_workflow_collection.WorkflowCollectionTests.test_unknown_stage_and_serialized_capability_are_refused",
+        "browser_qualification.test_workflow_collection.WorkflowCollectionTests.test_wrong_namespace_and_same_bytes_cross_owner_collision_refuse_before_writes"
+      ],
+      "fixtures": [
+        "v1/tests/source/browser_qualification/test_workflow_collection.py",
+        "v1/tests/bijux-docs/execution/workflow_collection.py",
+        "v1/tests/source/browser_qualification/test_workflow_artifacts.py"
+      ]
+    },
+    "browser_qualification/test_workflow_controllers.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "browser_qualification.test_workflow_controllers.AdmittedControllerInputsTests.test_captured_byte_factory_types_keep_actual_admission_and_physical_checks",
+        "browser_qualification.test_workflow_controllers.AdmittedControllerInputsTests.test_changed_materialized_native_body_cannot_hide_behind_api_admission",
+        "browser_qualification.test_workflow_controllers.AdmittedControllerInputsTests.test_changed_physical_declaration_cannot_choose_another_execution",
+        "browser_qualification.test_workflow_controllers.AdmittedControllerInputsTests.test_semantically_identical_whitespace_or_duplicate_key_cannot_change_owned_record_bytes",
+        "browser_qualification.test_workflow_controllers.ExecutionDeclarationTests.test_changed_physical_producer_cannot_hide_behind_retained_mapping",
+        "browser_qualification.test_workflow_controllers.ExecutionDeclarationTests.test_existing_declaration_is_preserved",
+        "browser_qualification.test_workflow_controllers.ExecutionDeclarationTests.test_foreign_source_run_or_newer_producer_refuses_before_output",
+        "browser_qualification.test_workflow_controllers.ExecutionDeclarationTests.test_invalid_execution_run_or_attempt_refuses_before_output",
+        "browser_qualification.test_workflow_controllers.ExecutionDeclarationTests.test_local_nonworkflow_runs_keep_existing_artifact_layout",
+        "browser_qualification.test_workflow_controllers.ExecutionDeclarationTests.test_ordinary_same_attempt_declaration_has_no_network_admission",
+        "browser_qualification.test_workflow_controllers.ExecutionDeclarationTests.test_original_producer_attempt_and_actual_executor_are_preserved",
+        "browser_qualification.test_workflow_controllers.ExecutionDeclarationTests.test_role_destination_cannot_traverse_an_ancestor_link",
+        "browser_qualification.test_workflow_controllers.ExecutionDeclarationTests.test_serialized_or_foreign_collection_never_grants_authority",
+        "browser_qualification.test_workflow_controllers.ExecutionDeclarationTests.test_serialized_producer_never_grants_retained_input_authority",
+        "browser_qualification.test_workflow_controllers.ExecutionDeclarationTests.test_symlinked_owned_member_is_not_a_physical_execution_body",
+        "browser_qualification.test_workflow_controllers.ExecutionDeclarationTests.test_unknown_role_and_same_count_owner_substitution_refuse",
+        "browser_qualification.test_workflow_controllers.RecoverySelectionTests.test_fresh_producer_uses_native_validation_and_retained_producer_requires_recovery",
+        "browser_qualification.test_workflow_controllers.RecoverySelectionTests.test_malformed_attempt_cannot_select_a_legacy_bypass",
+        "browser_qualification.test_workflow_controllers.RecoverySelectionTests.test_normal_local_and_consumer_paths_do_not_select_recovery",
+        "browser_qualification.test_workflow_controllers.RecoverySelectionTests.test_owning_repository_positive_later_attempt_selects_recovery",
+        "browser_qualification.test_workflow_controllers.RecoverySelectionTests.test_recovery_requires_explicit_readonly_token_and_actual_head",
+        "browser_qualification.test_workflow_controllers.RendererAttemptIdentityTests.test_missing_extra_or_wrong_typed_admitted_workflow_refuses_union",
+        "browser_qualification.test_workflow_controllers.RendererAttemptIdentityTests.test_mixed_original_renderer_attempts_keep_complete_native_union",
+        "browser_qualification.test_workflow_controllers.RendererAttemptIdentityTests.test_self_consistent_relabelled_renderer_receipt_cannot_choose_its_owner"
+      ],
+      "fixtures": [
+        "v1/tests/source/browser_qualification/test_workflow_controllers.py",
+        "v1/tests/bijux-docs/execution/workflow_controllers.py",
+        "v1/tests/source/browser_qualification/test_renderer_controls.py",
+        "v1/tests/source/browser_qualification/test_workflow_collection.py"
+      ]
+    },
+    "browser_qualification/test_workflow_jobs.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "browser_qualification.test_workflow_jobs.PhysicalWorkflowTests.test_active_caller_admits_old_producer_before_browser_finishes",
+        "browser_qualification.test_workflow_jobs.PhysicalWorkflowTests.test_active_caller_runner_and_check_binding_cannot_change_during_refresh",
+        "browser_qualification.test_workflow_jobs.PhysicalWorkflowTests.test_actual_active_caller_has_runner_and_current_step",
+        "browser_qualification.test_workflow_jobs.PhysicalWorkflowTests.test_ambiguous_current_physical_owner_refuses",
+        "browser_qualification.test_workflow_jobs.PhysicalWorkflowTests.test_cancelled_projection_retains_original_nonexecution",
+        "browser_qualification.test_workflow_jobs.PhysicalWorkflowTests.test_cancelled_unassigned_history_allows_new_actual_caller",
+        "browser_qualification.test_workflow_jobs.PhysicalWorkflowTests.test_collection_bridges_exact_native_role_before_producer_admission",
+        "browser_qualification.test_workflow_jobs.PhysicalWorkflowTests.test_collection_caller_role_is_required_before_api_admission",
+        "browser_qualification.test_workflow_jobs.PhysicalWorkflowTests.test_completed_prior_frames_reuse_once_current_inventory_stays_live",
+        "browser_qualification.test_workflow_jobs.PhysicalWorkflowTests.test_current_frame_ambiguity_refused_even_with_completed_history_memo",
+        "browser_qualification.test_workflow_jobs.PhysicalWorkflowTests.test_expired_or_misattributed_artifact_refuses_before_download",
+        "browser_qualification.test_workflow_jobs.PhysicalWorkflowTests.test_foreign_attempt_source_and_attempt_bound_refuse",
+        "browser_qualification.test_workflow_jobs.PhysicalWorkflowTests.test_incomplete_attempt_page_refuses",
+        "browser_qualification.test_workflow_jobs.PhysicalWorkflowTests.test_live_original_check_source_authority_refuses",
+        "browser_qualification.test_workflow_jobs.PhysicalWorkflowTests.test_live_original_job_change_refuses",
+        "browser_qualification.test_workflow_jobs.PhysicalWorkflowTests.test_missing_authoritative_original_or_projection_refuses",
+        "browser_qualification.test_workflow_jobs.PhysicalWorkflowTests.test_missing_or_foreign_active_caller_cannot_authorize_needed_execution",
+        "browser_qualification.test_workflow_jobs.PhysicalWorkflowTests.test_new_current_owner_during_body_refuses_before_returning_capabilities",
+        "browser_qualification.test_workflow_jobs.PhysicalWorkflowTests.test_new_current_owner_during_metadata_refuses_before_archive_get",
+        "browser_qualification.test_workflow_jobs.PhysicalWorkflowTests.test_new_physical_attempt_during_refresh_revokes_old_producer",
+        "browser_qualification.test_workflow_jobs.PhysicalWorkflowTests.test_new_unassigned_cancellation_cannot_reuse_old_success",
+        "browser_qualification.test_workflow_jobs.PhysicalWorkflowTests.test_original_success_body_retains_attempt_one_and_cannot_be_recreated_from_audit",
+        "browser_qualification.test_workflow_jobs.PhysicalWorkflowTests.test_projection_step_runner_source_and_time_drift_refuse",
+        "browser_qualification.test_workflow_jobs.PhysicalWorkflowTests.test_raw_projection_and_reservation_retained_new_failure_precedes_old_success",
+        "browser_qualification.test_workflow_jobs.PhysicalWorkflowTests.test_repeated_rerun_after_unassigned_cancellation_keeps_actual_attempts",
+        "browser_qualification.test_workflow_jobs.PhysicalWorkflowTests.test_reservation_may_project_exact_actual_steps_without_owning_a_runner",
+        "browser_qualification.test_workflow_jobs.PhysicalWorkflowTests.test_runner_or_steps_cannot_be_hidden_as_unassigned_cancellation",
+        "browser_qualification.test_workflow_jobs.PhysicalWorkflowTests.test_scoped_worker_retains_history_without_reading_unrelated_job_owners",
+        "browser_qualification.test_workflow_jobs.PhysicalWorkflowTests.test_scoped_worker_still_rejects_changed_required_owner",
+        "browser_qualification.test_workflow_jobs.PhysicalWorkflowTests.test_source_change_during_refresh_revokes_admission",
+        "browser_qualification.test_workflow_jobs.PhysicalWorkflowTests.test_unassigned_cancellation_cannot_authorize_artifact_download",
+        "browser_qualification.test_workflow_jobs.PhysicalWorkflowTests.test_unassigned_cancellation_still_requires_live_job_and_check_authority",
+        "browser_qualification.test_workflow_jobs.PhysicalWorkflowTests.test_unassigned_cancellation_timestamps_remain_attempt_bound",
+        "browser_qualification.test_workflow_jobs.PhysicalWorkflowTests.test_unassigned_cancellation_without_any_execution_remains_unresolved",
+        "browser_qualification.test_workflow_jobs.PhysicalWorkflowTests.test_unmatched_reservation_cannot_grant_role_success",
+        "browser_qualification.test_workflow_jobs.PhysicalWorkflowTests.test_unmodified_physical_success_has_positive_terminal_ownership"
+      ],
+      "fixtures": [
+        "v1/tests/source/browser_qualification/test_workflow_jobs.py",
+        "v1/tests/bijux-docs/execution/workflow_jobs.py"
+      ]
+    },
+    "browser_qualification/test_workflow_lineage.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "browser_qualification.test_workflow_lineage.WorkflowCollectionObservationTests.test_compressed_union_and_expanded_union_are_bounded_before_any_input_admission",
+        "browser_qualification.test_workflow_lineage.WorkflowCollectionObservationTests.test_current_report_lifecycle_can_evolve_but_new_owner_and_artifact_roles_cannot",
+        "browser_qualification.test_workflow_lineage.WorkflowCollectionObservationTests.test_exact_needed_artifact_metadata_is_parallel_and_cached_before_pin_verification",
+        "browser_qualification.test_workflow_lineage.WorkflowCollectionObservationTests.test_unrelated_lifecycle_transition_preserves_identity_without_qualifying_changed_needed_owner",
+        "browser_qualification.test_workflow_lineage.WorkflowInputLineageTests.test_api_created_capabilities_cannot_be_recreated_from_audit_records",
+        "browser_qualification.test_workflow_lineage.WorkflowInputLineageTests.test_authoritative_jobs_are_bounded_concurrent_cached_and_history_preserving",
+        "browser_qualification.test_workflow_lineage.WorkflowInputLineageTests.test_authoritative_per_job_source_change_and_missing_latest_owner_refuse",
+        "browser_qualification.test_workflow_lineage.WorkflowInputLineageTests.test_changed_member_missing_extra_receipt_or_pointer_cannot_be_admitted",
+        "browser_qualification.test_workflow_lineage.WorkflowInputLineageTests.test_changed_receipt_attempt_or_source_in_an_owned_artifact_is_not_qualified",
+        "browser_qualification.test_workflow_lineage.WorkflowInputLineageTests.test_changed_zip_digest_expiry_or_strict_job_budget_rejects_before_body_use",
+        "browser_qualification.test_workflow_lineage.WorkflowInputLineageTests.test_duplicate_role_alias_and_changed_source_owner_cannot_supply_inputs",
+        "browser_qualification.test_workflow_lineage.WorkflowInputLineageTests.test_explicit_older_latest_producer_is_admitted_without_rewriting_attempt",
+        "browser_qualification.test_workflow_lineage.WorkflowInputLineageTests.test_input_pointer_is_independent_of_later_collector_attempt",
+        "browser_qualification.test_workflow_lineage.WorkflowInputLineageTests.test_latest_failed_cancelled_or_pending_owner_never_falls_back_to_old_success",
+        "browser_qualification.test_workflow_lineage.WorkflowInputLineageTests.test_mixed_owner_attempts_and_failed_history_remain_distinct",
+        "browser_qualification.test_workflow_lineage.WorkflowInputLineageTests.test_new_owner_after_cached_verification_cannot_survive_reuse",
+        "browser_qualification.test_workflow_lineage.WorkflowInputLineageTests.test_new_run_or_latest_owner_during_body_transport_refuses_entire_admission",
+        "browser_qualification.test_workflow_lineage.WorkflowInputLineageTests.test_one_admission_reuses_verified_body_without_repeated_transport",
+        "browser_qualification.test_workflow_lineage.WorkflowInputLineageTests.test_ordinary_resolver_still_refuses_retained_input_without_lineage",
+        "browser_qualification.test_workflow_lineage.WorkflowInputLineageTests.test_refresh_history_is_bounded_and_never_discards_failed_frames",
+        "browser_qualification.test_workflow_lineage.WorkflowInputLineageTests.test_same_attempt_metadata_and_complete_body_admission_retains_owner_identity",
+        "browser_qualification.test_workflow_lineage.WorkflowInputLineageTests.test_unchanged_renderer_receipt_keeps_nested_workflow_and_both_source_fences",
+        "browser_qualification.test_workflow_lineage.WorkflowInputLineageTests.test_wrong_run_head_ref_tree_workflow_and_future_attempt_refuse_at_factory"
+      ],
+      "fixtures": [
+        "v1/tests/source/browser_qualification/test_workflow_lineage.py",
+        "v1/tests/bijux-docs/execution/workflow_lineage.py",
+        "v1/tests/source/browser_qualification/test_workflow_artifacts.py"
+      ]
+    },
+    "catalogue_qualification/test_execution.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "catalogue_qualification.test_execution.CatalogueExecution.test_artifacts_follow_ui_repository_root_and_consumer_root",
+        "catalogue_qualification.test_execution.CatalogueExecution.test_complete_exact_case_identity_is_accepted",
+        "catalogue_qualification.test_execution.CatalogueExecution.test_cross_group_receipt_is_rejected",
+        "catalogue_qualification.test_execution.CatalogueExecution.test_duplicate_executed_case_is_rejected",
+        "catalogue_qualification.test_execution.CatalogueExecution.test_failed_or_skipped_case_is_rejected",
+        "catalogue_qualification.test_execution.CatalogueExecution.test_groups_cover_all_maintained_cases_exactly_once",
+        "catalogue_qualification.test_execution.CatalogueExecution.test_missing_executed_case_is_rejected",
+        "catalogue_qualification.test_execution.CatalogueExecution.test_other_workflow_attempt_is_rejected",
+        "catalogue_qualification.test_execution.CatalogueExecution.test_prefix_input_identity_controls_are_mandatory",
+        "catalogue_qualification.test_execution.CatalogueExecution.test_publication_approval_is_rejected",
+        "catalogue_qualification.test_execution.CatalogueExecution.test_runtime_mutation_is_rejected",
+        "catalogue_qualification.test_execution.CatalogueExecution.test_source_mutation_is_rejected",
+        "catalogue_qualification.test_execution.CatalogueExecution.test_stale_maintained_input_count_is_rejected",
+        "catalogue_qualification.test_execution.CatalogueExecution.test_unexpected_case_is_rejected"
+      ],
+      "fixtures": [
+        "v1/tests/source/catalogue_qualification/test_execution.py",
+        "v1/tests/bijux-docs/catalogue/execution.py",
+        "v1/tests/bijux-docs/catalogue/storage.py"
+      ]
+    },
+    "catalogue_qualification/test_group_runner.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "catalogue_qualification.test_group_runner.CatalogueGroupRunnerTests.test_every_group_runs_and_verifies_with_its_own_log",
+        "catalogue_qualification.test_group_runner.CatalogueGroupRunnerTests.test_existing_group_evidence_is_preserved_before_any_group_starts",
+        "catalogue_qualification.test_group_runner.CatalogueGroupRunnerTests.test_group_failure_is_not_hidden_and_other_groups_finish",
+        "catalogue_qualification.test_group_runner.CatalogueGroupRunnerTests.test_group_timeout_stops_its_process_and_records_failure",
+        "catalogue_qualification.test_group_runner.CatalogueGroupRunnerTests.test_linked_log_is_not_overwritten",
+        "catalogue_qualification.test_group_runner.CatalogueGroupRunnerTests.test_timeout_stops_descendants_that_ignore_termination"
+      ],
+      "fixtures": [
+        "v1/tests/source/catalogue_qualification/test_group_runner.py",
+        "v1/tests/bijux-docs/catalogue/run_groups.py"
+      ]
+    },
+    "payload_qualification/test_navigation.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "payload_qualification.test_navigation.NavigationInventory.test_404_destination_is_never_a_normal_graph_target",
+        "payload_qualification.test_navigation.NavigationInventory.test_additional_served_route_is_not_silently_omitted",
+        "payload_qualification.test_navigation.NavigationInventory.test_ambiguous_navigation_types_are_refused",
+        "payload_qualification.test_navigation.NavigationInventory.test_broken_primary_link_is_refused",
+        "payload_qualification.test_navigation.NavigationInventory.test_changed_projected_template_is_rejected",
+        "payload_qualification.test_navigation.NavigationInventory.test_changed_served_route_cannot_reuse_retained_inventory",
+        "payload_qualification.test_navigation.NavigationInventory.test_directory_url_false_has_exact_html_destinations",
+        "payload_qualification.test_navigation.NavigationInventory.test_duplicate_config_keys_are_refused",
+        "payload_qualification.test_navigation.NavigationInventory.test_duplicate_manifest_keys_are_refused",
+        "payload_qualification.test_navigation.NavigationInventory.test_encoded_route_escape_is_refused",
+        "payload_qualification.test_navigation.NavigationInventory.test_exact_complete_inventory_passes_and_404_is_separate",
+        "payload_qualification.test_navigation.NavigationInventory.test_executable_yaml_object_constructors_are_refused",
+        "payload_qualification.test_navigation.NavigationInventory.test_explicit_historical_generation_scope_is_required",
+        "payload_qualification.test_navigation.NavigationInventory.test_external_product_navigation_is_classified_without_fetch",
+        "payload_qualification.test_navigation.NavigationInventory.test_input_outside_owned_artifacts_is_refused",
+        "payload_qualification.test_navigation.NavigationInventory.test_material_function_name_metadata_is_read_without_import",
+        "payload_qualification.test_navigation.NavigationInventory.test_missing_configured_destination_is_refused",
+        "payload_qualification.test_navigation.NavigationInventory.test_missing_primary_destination_is_refused",
+        "payload_qualification.test_navigation.NavigationInventory.test_missing_served_route_is_refused_before_graph_accounting",
+        "payload_qualification.test_navigation.NavigationInventory.test_missing_template_owner_is_rejected",
+        "payload_qualification.test_navigation.NavigationInventory.test_normal_unlisted_route_is_measured_and_reported",
+        "payload_qualification.test_navigation.NavigationInventory.test_producer_path_outside_artifacts_is_refused",
+        "payload_qualification.test_navigation.NavigationInventory.test_raw_repetition_never_certifies_encoded_wire_or_reduction",
+        "payload_qualification.test_navigation.NavigationInventory.test_regions_and_remaining_bytes_partition_each_raw_document",
+        "payload_qualification.test_navigation.NavigationInventory.test_stale_configuration_is_rejected",
+        "payload_qualification.test_navigation.NavigationInventory.test_stale_source_identity_is_rejected",
+        "payload_qualification.test_navigation.NavigationInventory.test_stale_template_fingerprint_is_rejected",
+        "payload_qualification.test_navigation.NavigationInventory.test_symlink_directory_cannot_hide_uninventoried_routes",
+        "payload_qualification.test_navigation.NavigationInventory.test_symlink_producer_input_is_refused",
+        "payload_qualification.test_navigation.NavigationInventory.test_symlink_route_is_refused",
+        "payload_qualification.test_navigation.NavigationInventory.test_symlink_site_directory_inside_artifacts_is_refused",
+        "payload_qualification.test_navigation.NavigationInventory.test_unknown_template_owner_is_rejected",
+        "payload_qualification.test_navigation.NavigationRegions.test_canonical_tabs_inside_header_are_attributed_without_double_counting",
+        "payload_qualification.test_navigation.NavigationRegions.test_duplicate_attributes_are_ambiguous",
+        "payload_qualification.test_navigation.NavigationRegions.test_duplicate_ids_are_ambiguous",
+        "payload_qualification.test_navigation.NavigationRegions.test_duplicate_primary_landmark_is_rejected",
+        "payload_qualification.test_navigation.NavigationRegions.test_invalid_utf8_does_not_produce_byte_estimates",
+        "payload_qualification.test_navigation.NavigationRegions.test_malformed_closing_and_unclosed_regions_are_refused",
+        "payload_qualification.test_navigation.NavigationRegions.test_missing_header_cannot_be_zero_bytes",
+        "payload_qualification.test_navigation.NavigationRegions.test_multiline_utf8_offsets_preserve_original_spelling",
+        "payload_qualification.test_navigation.NavigationRegions.test_nested_selected_landmark_is_not_double_counted",
+        "payload_qualification.test_navigation.NavigationRegions.test_nested_unowned_header_nav_is_counted_once",
+        "payload_qualification.test_navigation.NavigationRegions.test_primary_id_on_other_element_is_refused",
+        "payload_qualification.test_navigation.NavigationRegions.test_script_and_comment_tag_text_does_not_create_landmarks",
+        "payload_qualification.test_navigation.NavigationRegions.test_svg_self_closing_and_html_void_tags_preserve_regions",
+        "payload_qualification.test_navigation.NavigationRegions.test_unknown_primary_variant_cannot_claim_complete_graph",
+        "payload_qualification.test_navigation.NavigationRegions.test_utf8_offsets_exactly_slice_serialized_regions"
+      ],
+      "fixtures": [
+        "v1/tests/source/payload_qualification/test_navigation.py",
+        "v1/shared/bijux-docs/tooling/quality/performance/navigation.py"
+      ]
+    },
+    "payload_qualification/test_payloads.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "payload_qualification.test_payloads.OwnedPayloadTests.test_boolean_projection_schema_is_not_version_one",
+        "payload_qualification.test_payloads.OwnedPayloadTests.test_changed_intrinsic_dimensions_refuse_matching_digests",
+        "payload_qualification.test_payloads.OwnedPayloadTests.test_changed_projected_source_is_rejected_before_served_accounting",
+        "payload_qualification.test_payloads.OwnedPayloadTests.test_changed_served_source_cannot_reuse_matching_projection",
+        "payload_qualification.test_payloads.OwnedPayloadTests.test_cli_failure_writes_refusal_without_positive_payload_receipt",
+        "payload_qualification.test_payloads.OwnedPayloadTests.test_cli_output_cannot_change_served_bundle_or_source",
+        "payload_qualification.test_payloads.OwnedPayloadTests.test_cli_pass_writes_explicit_unknown_network_quantities",
+        "payload_qualification.test_payloads.OwnedPayloadTests.test_custom_logo_and_icon_fallback_remain_outside_owned_accounting",
+        "payload_qualification.test_payloads.OwnedPayloadTests.test_duplicate_json_evidence_fields_refuse",
+        "payload_qualification.test_payloads.OwnedPayloadTests.test_exact_full_commit_selection_is_required",
+        "payload_qualification.test_payloads.OwnedPayloadTests.test_exact_owned_source_projection_and_served_representations_pass",
+        "payload_qualification.test_payloads.OwnedPayloadTests.test_foreign_standard_origin_refuses",
+        "payload_qualification.test_payloads.OwnedPayloadTests.test_invalid_byte_values_are_not_coerced",
+        "payload_qualification.test_payloads.OwnedPayloadTests.test_invalid_png_header_refuses_matching_projection",
+        "payload_qualification.test_payloads.OwnedPayloadTests.test_local_or_foreign_projection_cannot_claim_accepted_identity",
+        "payload_qualification.test_payloads.OwnedPayloadTests.test_measured_zero_is_distinct_from_unknown",
+        "payload_qualification.test_payloads.OwnedPayloadTests.test_missing_legal_notice_cannot_qualify_a_matching_vendor",
+        "payload_qualification.test_payloads.OwnedPayloadTests.test_missing_or_duplicate_owned_projection_destination_refuses",
+        "payload_qualification.test_payloads.OwnedPayloadTests.test_missing_projected_asset_refuses_qualification",
+        "payload_qualification.test_payloads.OwnedPayloadTests.test_missing_served_asset_is_not_unknown_or_zero",
+        "payload_qualification.test_payloads.OwnedPayloadTests.test_preferred_logo_above_existing_ceiling_refuses_matching_source",
+        "payload_qualification.test_payloads.OwnedPayloadTests.test_preferred_logo_at_existing_ceiling_passes",
+        "payload_qualification.test_payloads.OwnedPayloadTests.test_projection_digest_drift_refuses_even_identical_physical_files",
+        "payload_qualification.test_payloads.OwnedPayloadTests.test_projection_traversal_never_reads_foreign_owned_bytes",
+        "payload_qualification.test_payloads.OwnedPayloadTests.test_retained_license_and_legal_notice_files_must_match_provenance",
+        "payload_qualification.test_payloads.OwnedPayloadTests.test_selected_commit_must_equal_the_resolved_object",
+        "payload_qualification.test_payloads.OwnedPayloadTests.test_served_and_projected_symlinks_refuse",
+        "payload_qualification.test_payloads.OwnedPayloadTests.test_site_outside_owning_artifacts_refuses",
+        "payload_qualification.test_payloads.OwnedPayloadTests.test_stale_projection_source_cannot_reuse_identical_asset_bytes",
+        "payload_qualification.test_payloads.OwnedPayloadTests.test_stale_vendor_output_provenance_refuses_actual_owned_bytes",
+        "payload_qualification.test_payloads.OwnedPayloadTests.test_static_size_never_certifies_unobserved_network_quantities"
+      ],
+      "fixtures": [
+        "v1/tests/source/payload_qualification/test_payloads.py",
+        "v1/shared/bijux-docs/tooling/quality/performance/payloads.py"
+      ]
+    },
+    "publication_qualification/test_branding.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_branding.BrandingPreflightTests.test_authored_root_logo_override_is_migrated_with_identity_present",
+        "publication_qualification.test_branding.BrandingPreflightTests.test_check_only_detects_retirement_without_writes",
+        "publication_qualification.test_branding.BrandingPreflightTests.test_custom_shared_and_root_branding_is_preserved",
+        "publication_qualification.test_branding.BrandingPreflightTests.test_late_duplicate_root_leaves_all_configurations_unchanged",
+        "publication_qualification.test_branding.BrandingPreflightTests.test_minimal_root_identity_limitation_is_retained",
+        "publication_qualification.test_branding.BrandingPreflightTests.test_real_pipeline_migrates_shared_and_preserves_absent_root_branding",
+        "publication_qualification.test_branding.BrandingTests.test_absent_theme_logo_and_minimal_inherit_remain_absent",
+        "publication_qualification.test_branding.BrandingTests.test_ambiguous_theme_shapes_and_literal_children_require_review",
+        "publication_qualification.test_branding.BrandingTests.test_custom_paths_icons_options_and_unrelated_text_remain_exact",
+        "publication_qualification.test_branding.BrandingTests.test_duplicate_theme_or_logo_quoted_keys_and_merge_fail_closed",
+        "publication_qualification.test_branding.BrandingTests.test_dynamic_and_multiline_custom_logos_remain_authored",
+        "publication_qualification.test_branding.BrandingTests.test_invalid_retirement_policies_fail_before_projection",
+        "publication_qualification.test_branding.BrandingTests.test_literal_migration_preserves_each_quote_comments_and_newlines",
+        "publication_qualification.test_branding.BrandingTests.test_missing_final_newline_is_preserved",
+        "publication_qualification.test_branding.BrandingTests.test_nested_icon_logo_is_never_migrated",
+        "publication_qualification.test_branding.BrandingTests.test_only_exact_decoded_literal_is_retired"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_branding.py",
+        "v1/shared/bijux-docs/tooling/configuration/branding.py"
+      ]
+    },
+    "publication_qualification/test_callback_capabilities.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_callback_capabilities.RegisteredCallbacks.test_actual_bound_method_matches_loaded_owned_source",
+        "publication_qualification.test_callback_capabilities.RegisteredCallbacks.test_changed_callback_source_rejected",
+        "publication_qualification.test_callback_capabilities.RegisteredCallbacks.test_foreign_method_owner_rejected",
+        "publication_qualification.test_callback_capabilities.RegisteredCallbacks.test_missing_source_rejected",
+        "publication_qualification.test_callback_capabilities.RegisteredCallbacks.test_mutated_registered_method_rejected",
+        "publication_qualification.test_callback_capabilities.RegisteredCallbacks.test_native_or_opaque_callback_rejected",
+        "publication_qualification.test_callback_capabilities.RegisteredCallbacks.test_registered_callback_order_is_part_of_identity",
+        "publication_qualification.test_callback_capabilities.RegisteredCallbacks.test_symlink_source_rejected",
+        "publication_qualification.test_callback_capabilities.RegisteredCallbacks.test_unregistered_plain_function_rejected"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_callback_capabilities.py",
+        "v1/shared/bijux-docs/security/producer_capabilities.py"
+      ]
+    },
+    "publication_qualification/test_command_receipts.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_command_receipts.PublicationExecutionTests.test_changed_current_source_and_workflow_cannot_reuse_passing_receipt",
+        "publication_qualification.test_command_receipts.PublicationExecutionTests.test_corrupt_case_receipt_and_escaping_receipt_path_are_rejected",
+        "publication_qualification.test_command_receipts.PublicationExecutionTests.test_evidence_symlinks_are_rejected",
+        "publication_qualification.test_command_receipts.PublicationExecutionTests.test_exact_parser_fixture_qualifies_only_verification_scope",
+        "publication_qualification.test_command_receipts.PublicationExecutionTests.test_existing_run_evidence_is_preserved",
+        "publication_qualification.test_command_receipts.PublicationExecutionTests.test_incomplete_accounting_failed_child_and_skips_are_rejected",
+        "publication_qualification.test_command_receipts.PublicationExecutionTests.test_missing_case_and_duplicate_identity_are_rejected",
+        "publication_qualification.test_command_receipts.PublicationExecutionTests.test_missing_corrupt_and_unexpected_artifacts_are_rejected",
+        "publication_qualification.test_command_receipts.PublicationExecutionTests.test_rehashed_false_publication_success_on_unsupported_profile_is_rejected",
+        "publication_qualification.test_command_receipts.PublicationExecutionTests.test_rehashed_other_renderer_failure_is_not_accepted_as_unsupported",
+        "publication_qualification.test_command_receipts.PublicationExecutionTests.test_rehashed_unsupported_public_mutation_is_still_rejected",
+        "publication_qualification.test_command_receipts.PublicationExecutionTests.test_runtime_drift_and_false_approval_are_rejected",
+        "publication_qualification.test_command_receipts.PublicationExecutionTests.test_unittest_expected_failure_skip_and_subtest_failure_remain_nonpassing"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_command_receipts.py",
+        "v1/tests/bijux-docs/execution/publication_gate.py",
+        "v1/tests/bijux-docs/generated/requirements.lock.txt"
+      ]
+    },
+    "publication_qualification/test_committed_links.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_committed_links.CommittedLinks.test_directory_alias_binds_committed_tree_and_still_is_not_renderer_source",
+        "publication_qualification.test_committed_links.CommittedLinks.test_external_and_uncommitted_targets_are_rejected",
+        "publication_qualification.test_committed_links.CommittedLinks.test_file_alias_is_link_blob_metadata_without_target_bytes",
+        "publication_qualification.test_committed_links.CommittedLinks.test_hidden_link_blob_mutation_is_rejected",
+        "publication_qualification.test_committed_links.CommittedLinks.test_link_chains_cannot_borrow_regular_target_ownership",
+        "publication_qualification.test_committed_links.CommittedLinks.test_regular_file_cannot_impersonate_committed_link_mode"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_committed_links.py",
+        "v1/shared/bijux-docs/security/producer_authority.py",
+        "v1/shared/bijux-docs/security/build_identity.py"
+      ]
+    },
+    "publication_qualification/test_configuration_projection.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_configuration_projection.ConfigurationPreflightTests.test_check_is_read_only_and_repeated_sync_is_identical",
+        "publication_qualification.test_configuration_projection.ConfigurationPreflightTests.test_feature_is_admitted_only_when_actual_baseline_requires_it",
+        "publication_qualification.test_configuration_projection.ConfigurationPreflightTests.test_missing_root_mapping_preserves_shared",
+        "publication_qualification.test_configuration_projection.ConfigurationPreflightTests.test_root_error_preserves_both_files_before_write",
+        "publication_qualification.test_configuration_projection.ConfigurationPreflightTests.test_shared_symlink_is_rejected_without_target_write",
+        "publication_qualification.test_configuration_projection.ConfigurationPreflightTests.test_unsupported_inheritance_leaves_both_configs_unchanged",
+        "publication_qualification.test_configuration_projection.OrderedAssetsTests.test_absent_root_override_remains_absent",
+        "publication_qualification.test_configuration_projection.OrderedAssetsTests.test_asset_validator_accepts_author_modules_rejects_owned_drift",
+        "publication_qualification.test_configuration_projection.OrderedAssetsTests.test_authored_mapping_and_tags_preserved_exactly",
+        "publication_qualification.test_configuration_projection.OrderedAssetsTests.test_canonical_order_drift_requires_explicit_review",
+        "publication_qualification.test_configuration_projection.OrderedAssetsTests.test_css_and_plugins_preserve_authored_options_and_tags",
+        "publication_qualification.test_configuration_projection.OrderedAssetsTests.test_duplicate_and_quoted_fields_fail",
+        "publication_qualification.test_configuration_projection.OrderedAssetsTests.test_duplicate_owned_entry_is_rejected",
+        "publication_qualification.test_configuration_projection.OrderedAssetsTests.test_empty_override_is_populated",
+        "publication_qualification.test_configuration_projection.OrderedAssetsTests.test_existing_search_plugin_options_remain_unchanged",
+        "publication_qualification.test_configuration_projection.OrderedAssetsTests.test_final_line_without_newline_is_not_concatenated",
+        "publication_qualification.test_configuration_projection.OrderedAssetsTests.test_inconsistent_empty_list_with_children_fails",
+        "publication_qualification.test_configuration_projection.OrderedAssetsTests.test_indentless_list_is_supported",
+        "publication_qualification.test_configuration_projection.OrderedAssetsTests.test_malformed_continuation_fails",
+        "publication_qualification.test_configuration_projection.OrderedAssetsTests.test_missing_dependency_inserted_before_bootstrap_preserves_author_position",
+        "publication_qualification.test_configuration_projection.OrderedAssetsTests.test_missing_tail_inserted_after_predecessor_before_author_tail",
+        "publication_qualification.test_configuration_projection.OrderedAssetsTests.test_owned_async_attribute_is_rejected",
+        "publication_qualification.test_configuration_projection.OrderedAssetsTests.test_owned_path_only_mapping_is_preserved",
+        "publication_qualification.test_configuration_projection.OrderedAssetsTests.test_owned_retired_mapping_attributes_are_not_silently_deleted",
+        "publication_qualification.test_configuration_projection.OrderedAssetsTests.test_plugin_mapping_overrides_require_explicit_migration",
+        "publication_qualification.test_configuration_projection.OrderedAssetsTests.test_retirement_is_exact_and_preserves_comments",
+        "publication_qualification.test_configuration_projection.OrderedAssetsTests.test_scalar_alias_flow_and_tagged_shapes_fail",
+        "publication_qualification.test_configuration_projection.OrderedAssetsTests.test_single_and_double_quoted_paths_are_preserved",
+        "publication_qualification.test_configuration_projection.OrderedAssetsTests.test_unanchored_required_prefix_preserves_author_styles_override_order",
+        "publication_qualification.test_configuration_projection.OrderedAssetsTests.test_yaml_merge_keys_and_explicit_keys_require_review"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_configuration_projection.py",
+        "v1/shared/bijux-docs/tooling/scripts/sync_mkdocs_hub.py"
+      ]
+    },
+    "publication_qualification/test_csp.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_csp.StaticPolicyTests.test_arbitrary_inline_code_cannot_launder_its_hash",
+        "publication_qualification.test_csp.StaticPolicyTests.test_changed_redirect_and_missing_route_are_rejected_before_any_write",
+        "publication_qualification.test_csp.StaticPolicyTests.test_charset_after_script_is_not_early_enforcement",
+        "publication_qualification.test_csp.StaticPolicyTests.test_duplicate_script_attribute_and_existing_policy_are_rejected",
+        "publication_qualification.test_csp.StaticPolicyTests.test_json_data_is_not_treated_as_executable_admission",
+        "publication_qualification.test_csp.StaticPolicyTests.test_late_rejection_preserves_every_page",
+        "publication_qualification.test_csp.StaticPolicyTests.test_normalized_redirect_gets_early_route_specific_policy",
+        "publication_qualification.test_csp.StaticPolicyTests.test_policy_precedes_scripts_and_hashes_exact_admitted_bytes",
+        "publication_qualification.test_csp.StaticPolicyTests.test_redirect_script_is_not_admitted_on_an_ordinary_page",
+        "publication_qualification.test_csp.StaticPolicyTests.test_same_origin_prefetch_retains_explicit_resource_boundaries",
+        "publication_qualification.test_csp.StaticPolicyTests.test_scope_variants_are_exact_and_local",
+        "publication_qualification.test_csp.StaticPolicyTests.test_self_consistent_unreviewed_redirect_script_cannot_launder_admission",
+        "publication_qualification.test_csp.StaticPolicyTests.test_valid_redirect_and_late_unadmitted_page_leave_all_bytes_intact",
+        "publication_qualification.test_csp.StaticPolicyTests.test_workflow_badge_images_are_confined_to_bijux_namespace"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_csp.py",
+        "v1/shared/bijux-docs/security/csp.py",
+        "v1/shared/bijux-docs/security/redirects.py"
+      ]
+    },
+    "publication_qualification/test_dependency_security.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_dependency_security.DocumentationDependencySecurity.test_active_verification_and_publication_locks_meet_security_floors",
+        "publication_qualification.test_dependency_security.DocumentationDependencySecurity.test_every_admitted_runtime_meets_the_same_security_floors",
+        "publication_qualification.test_dependency_security.DocumentationDependencySecurity.test_source_wheel_builder_meets_security_floor_and_matches_its_recipe"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_dependency_security.py",
+        "v1/shared/bijux-docs/security/runtime"
+      ]
+    },
+    "publication_qualification/test_diagram_identity.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_diagram_identity.DiagramQualificationIdentityTests.test_qualified_identity_and_mutations"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_diagram_identity.py",
+        "v1/shared/bijux-docs/tooling/diagrams/verify_qualified.py"
+      ]
+    },
+    "publication_qualification/test_embedded_navigation.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_embedded_navigation.SourceMetadata.test_forged_table_hash_and_shape_cannot_supply_source_ownership",
+        "publication_qualification.test_embedded_navigation.SourceMetadata.test_metadata_and_static_target_share_the_same_verified_partition",
+        "publication_qualification.test_embedded_navigation.SourceMetadata.test_own_parent_metadata_declares_exact_initial_policy",
+        "publication_qualification.test_embedded_navigation.SourceMetadata.test_source_cannot_predeclare_an_admitted_metadata_node",
+        "publication_qualification.test_embedded_navigation.SourceMetadata.test_stale_partition_source_does_not_reuse_old_metadata",
+        "publication_qualification.test_embedded_navigation.SourceMetadata.test_unambiguous_source_routes_and_bounded_table_are_required"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_embedded_navigation.py",
+        "v1/shared/bijux-docs/security/csp.py"
+      ]
+    },
+    "publication_qualification/test_embedded_reports.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_embedded_reports.EmbeddedReportCompositionTests.test_altered_registration_wrapper_or_payload_cannot_reuse_its_ownership",
+        "publication_qualification.test_embedded_reports.EmbeddedReportCompositionTests.test_artifact_descriptor_and_projection_receipt_cannot_claim_publication",
+        "publication_qualification.test_embedded_reports.EmbeddedReportCompositionTests.test_changed_processor_during_preflight_preserves_all_html",
+        "publication_qualification.test_embedded_reports.EmbeddedReportCompositionTests.test_changed_recipe_attribution_rejects_with_unchanged_served_bytes",
+        "publication_qualification.test_embedded_reports.EmbeddedReportCompositionTests.test_changed_resource_during_ordinary_preflight_preserves_all_html",
+        "publication_qualification.test_embedded_reports.EmbeddedReportCompositionTests.test_changed_tracked_producer_rejects_before_any_output_write",
+        "publication_qualification.test_embedded_reports.EmbeddedReportCompositionTests.test_empty_icon_exception_stays_exact_and_owned",
+        "publication_qualification.test_embedded_reports.EmbeddedReportCompositionTests.test_forged_capability_and_recomputed_digest_cannot_create_resource_authority",
+        "publication_qualification.test_embedded_reports.EmbeddedReportCompositionTests.test_forged_navigation_partition_cannot_survive_independent_restore",
+        "publication_qualification.test_embedded_reports.EmbeddedReportCompositionTests.test_late_unreviewed_ordinary_script_preserves_every_original_byte",
+        "publication_qualification.test_embedded_reports.EmbeddedReportCompositionTests.test_other_parent_cannot_embed_an_owned_report",
+        "publication_qualification.test_embedded_reports.EmbeddedReportCompositionTests.test_owned_report_executable_cannot_be_reused_on_an_ordinary_route",
+        "publication_qualification.test_embedded_reports.EmbeddedReportCompositionTests.test_owned_report_hash_cannot_be_laundered_into_ordinary_policy",
+        "publication_qualification.test_embedded_reports.EmbeddedReportCompositionTests.test_rehashed_uncommitted_producer_cannot_select_the_previous_source_commit",
+        "publication_qualification.test_embedded_reports.EmbeddedReportCompositionTests.test_report_policy_widening_rejects_even_with_rehashed_final_bundle",
+        "publication_qualification.test_embedded_reports.EmbeddedReportCompositionTests.test_static_reader_composes_without_bootstrap_or_executable_authority",
+        "publication_qualification.test_embedded_reports.EmbeddedReportCompositionTests.test_static_reader_external_style_authority_is_independently_rejected",
+        "publication_qualification.test_embedded_reports.EmbeddedReportCompositionTests.test_static_reader_finite_inline_notice_styles_and_navigation_compose",
+        "publication_qualification.test_embedded_reports.EmbeddedReportCompositionTests.test_static_reader_forged_script_capability_rejects_before_any_write",
+        "publication_qualification.test_embedded_reports.EmbeddedReportCompositionTests.test_static_reader_mismatched_output_preserves_bundle_before_composition",
+        "publication_qualification.test_embedded_reports.EmbeddedReportCompositionTests.test_static_reader_none_fallbacks_are_independently_verified",
+        "publication_qualification.test_embedded_reports.EmbeddedReportCompositionTests.test_static_reader_reconstructed_receipt_cannot_claim_publication",
+        "publication_qualification.test_embedded_reports.EmbeddedReportCompositionTests.test_static_reader_rejects_active_foreign_and_linked_resource_markup",
+        "publication_qualification.test_embedded_reports.EmbeddedReportCompositionTests.test_static_reader_rejects_all_script_kinds_even_reviewed_hashes",
+        "publication_qualification.test_embedded_reports.EmbeddedReportCompositionTests.test_static_reader_rejects_fetching_css_before_any_output_write",
+        "publication_qualification.test_embedded_reports.EmbeddedReportCompositionTests.test_static_reader_rejects_recipe_bootstrap_and_foreign_descriptor_members",
+        "publication_qualification.test_embedded_reports.EmbeddedReportCompositionTests.test_static_reader_rejects_resource_and_provider_authority",
+        "publication_qualification.test_embedded_reports.EmbeddedReportCompositionTests.test_static_reader_rejects_resource_attributes_and_unsupported_metadata",
+        "publication_qualification.test_embedded_reports.EmbeddedReportCompositionTests.test_static_reader_requires_explicit_finite_class",
+        "publication_qualification.test_embedded_reports.EmbeddedReportCompositionTests.test_static_reader_script_policy_widening_rejects_rehashed_final_artifact",
+        "publication_qualification.test_embedded_reports.EmbeddedReportCompositionTests.test_static_reader_uncommitted_source_cannot_rehash_into_old_commit",
+        "publication_qualification.test_embedded_reports.EmbeddedReportCompositionTests.test_tracked_report_registration_parent_and_ordinary_composition_reconstructs",
+        "publication_qualification.test_embedded_reports.EmbeddedReportCompositionTests.test_unknown_executable_resource_cannot_hide_beside_the_owned_report",
+        "publication_qualification.test_embedded_reports.EmbeddedReportCompositionTests.test_unsafe_data_url_rejects_at_actual_renderer_recipe_slot"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_embedded_reports.py",
+        "v1/shared/bijux-docs/security/csp.py",
+        "v1/shared/bijux-docs/security/publication.py"
+      ]
+    },
+    "publication_qualification/test_external_links.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_external_links.ExternalLinkProjectionTests.test_authored_consumer_file_cannot_be_claimed_as_legacy_generated",
+        "publication_qualification.test_external_links.ExternalLinkProjectionTests.test_generated_fixture_has_no_authored_producer_substitute",
+        "publication_qualification.test_external_links.ExternalLinkProjectionTests.test_historical_counterfactual_is_the_exact_reviewed_consumer_source",
+        "publication_qualification.test_external_links.ExternalLinkProjectionTests.test_missing_producer_is_rejected_before_any_projection_write",
+        "publication_qualification.test_external_links.ExternalLinkProjectionTests.test_required_external_asset_has_exactly_one_canonical_producer"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_external_links.py",
+        "v1/shared/bijux-docs/tooling/scripts/project_bijux_docs.py"
+      ]
+    },
+    "publication_qualification/test_external_runtime.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_external_runtime.ExternalRuntimeTests.test_alias_controller_source_refuses",
+        "publication_qualification.test_external_runtime.ExternalRuntimeTests.test_annotated_literal_requires_a_direct_name_target",
+        "publication_qualification.test_external_runtime.ExternalRuntimeTests.test_duplicate_dynamic_nested_and_reassigned_literal_authority_refuse",
+        "publication_qualification.test_external_runtime.ExternalRuntimeTests.test_external_provider_drift_is_inspected_after_source_reconstruction",
+        "publication_qualification.test_external_runtime.ExternalRuntimeTests.test_extra_json_node_and_duplicate_non_script_identity_refuse",
+        "publication_qualification.test_external_runtime.ExternalRuntimeTests.test_factory_expression_and_multiple_target_assignments_refuse",
+        "publication_qualification.test_external_runtime.ExternalRuntimeTests.test_helper_scope_and_cross_script_slot_disagreement_refuse",
+        "publication_qualification.test_external_runtime.ExternalRuntimeTests.test_json_parameter_repeated_across_code_and_node_must_agree",
+        "publication_qualification.test_external_runtime.ExternalRuntimeTests.test_loader_and_json_population_mutation_refuse",
+        "publication_qualification.test_external_runtime.ExternalRuntimeTests.test_missing_aliased_and_changed_runtime_bytes_refuse",
+        "publication_qualification.test_external_runtime.ExternalRuntimeTests.test_rehashed_changed_runtime_still_requires_original_source_recipe",
+        "publication_qualification.test_external_runtime.ExternalRuntimeTests.test_runtime_sri_name_controller_and_graph_tampering_refuse",
+        "publication_qualification.test_external_runtime.ExternalRuntimeTests.test_selected_source_reconstruction_and_external_provider_audit_pass"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_external_runtime.py",
+        "v1/shared/bijux-docs/security/embedded_reports/external_runtime.py"
+      ]
+    },
+    "publication_qualification/test_history_renderer.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_history_renderer.HistoryRendererRecipe.test_actual_platform_mismatch_cannot_inherit_recipe_label",
+        "publication_qualification.test_history_renderer.HistoryRendererRecipe.test_changed_locked_bytes_rejected",
+        "publication_qualification.test_history_renderer.HistoryRendererRecipe.test_dependency_revisions_cannot_relabel_frozen_canon_source",
+        "publication_qualification.test_history_renderer.HistoryRendererRecipe.test_exact_candidate_recipe_has36_packages_and_never_creates_admission",
+        "publication_qualification.test_history_renderer.HistoryRendererRecipe.test_history_lock_has_recipe_ownership_outside_mutable_fixture_dependencies",
+        "publication_qualification.test_history_renderer.HistoryRendererRecipe.test_missing_package_cannot_certify_exact36_even_with_fresh_digest",
+        "publication_qualification.test_history_renderer.HistoryRendererRecipe.test_normal_renderer_keeps_current_urllib3_security_revision",
+        "publication_qualification.test_history_renderer.HistoryRendererRecipe.test_observation_cannot_claim_profile_or_source_acceptance",
+        "publication_qualification.test_history_renderer.HistoryRendererRecipe.test_old_dependency_manifest_path_cannot_claim_relocated_recipe",
+        "publication_qualification.test_history_renderer.HistoryRendererRecipe.test_recipe_or_observer_changed_after_commit_cannot_certify_source",
+        "publication_qualification.test_history_renderer.HistoryRendererRecipe.test_source_hashes_and_declared_runtime_are_exact"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_history_renderer.py",
+        "v1/tests/bijux-docs/execution/observe_history_renderer.py"
+      ]
+    },
+    "publication_qualification/test_hook_inputs.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_hook_inputs.CommittedHookInputs.test_asset_digest_must_match_captured_committed_bytes",
+        "publication_qualification.test_hook_inputs.CommittedHookInputs.test_clean_committed_hook_source_and_input_are_accepted",
+        "publication_qualification.test_hook_inputs.CommittedHookInputs.test_empty_hook_set_requires_no_extra_owner_input",
+        "publication_qualification.test_hook_inputs.CommittedHookInputs.test_hook_source_digest_must_match_captured_committed_bytes",
+        "publication_qualification.test_hook_inputs.CommittedHookInputs.test_ignored_fallback_input_is_rejected_despite_clean_git_status",
+        "publication_qualification.test_hook_inputs.CommittedHookInputs.test_missing_hook_source_is_rejected",
+        "publication_qualification.test_hook_inputs.CommittedHookInputs.test_noncanonical_declared_paths_cannot_alias_committed_inputs",
+        "publication_qualification.test_hook_inputs.CommittedHookInputs.test_verification_fixture_keeps_existing_uncommitted_input_behavior"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_hook_inputs.py",
+        "v1/shared/bijux-docs/security/producer_authority.py"
+      ]
+    },
+    "publication_qualification/test_hub_content.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_hub_content.SharedDocsHubTests.test_configuration_projection_keeps_diagram_and_branding_ownership_separate",
+        "publication_qualification.test_hub_content.SharedDocsHubTests.test_contract_rejects_authored_reinclusion_after_implementation_boundary",
+        "publication_qualification.test_hub_content.SharedDocsHubTests.test_effective_configuration_can_own_plugins_in_root_config",
+        "publication_qualification.test_hub_content.SharedDocsHubTests.test_invalid_root_exclusion_fails_before_shared_or_root_mutation",
+        "publication_qualification.test_hub_content.SharedDocsHubTests.test_projected_vendor_digest_rejects_altered_renderer",
+        "publication_qualification.test_hub_content.SharedDocsHubTests.test_sync_preserves_authored_exclusions_and_closes_root_reinclusion",
+        "publication_qualification.test_hub_content.SharedDocsHubTests.test_sync_projects_single_owner_diagram_contract_from_legacy_configuration",
+        "publication_qualification.test_hub_content.SharedDocsHubTests.test_sync_writes_canonical_shared_hub_idempotently",
+        "publication_qualification.test_hub_content.SharedDocsHubTests.test_templates_preserve_registry_order_without_secondary_ordering",
+        "publication_qualification.test_hub_content.SharedDocsHubTests.test_validator_accepts_product_extensions_to_mkdocs_baseline",
+        "publication_qualification.test_hub_content.SharedDocsHubTests.test_validator_accepts_shared_hub_and_root_identity",
+        "publication_qualification.test_hub_content.SharedDocsHubTests.test_validator_rejects_eager_diagram_vendor",
+        "publication_qualification.test_hub_content.SharedDocsHubTests.test_validator_rejects_mapping_form_eager_vendor",
+        "publication_qualification.test_hub_content.SharedDocsHubTests.test_validator_rejects_material_intercepted_diagram_fence",
+        "publication_qualification.test_hub_content.SharedDocsHubTests.test_validator_rejects_missing_common_mkdocs_feature",
+        "publication_qualification.test_hub_content.SharedDocsHubTests.test_validator_rejects_root_hub_duplication",
+        "publication_qualification.test_hub_content.SharedDocsHubTests.test_validator_rejects_second_material_owned_mermaid_fence",
+        "publication_qualification.test_hub_content.SharedDocsHubTests.test_validator_rejects_shared_hub_drift"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_hub_content.py",
+        "v1/shared/bijux-docs/tooling/scripts/sync_mkdocs_hub.py"
+      ]
+    },
+    "publication_qualification/test_legacy_authority.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_legacy_authority.LegacyDocumentationAuthorityTests.test_changed_local_make_profile_is_rejected_before_consumer_mutation",
+        "publication_qualification.test_legacy_authority.LegacyDocumentationAuthorityTests.test_dirty_fetched_authority_is_rejected_before_consumer_mutation",
+        "publication_qualification.test_legacy_authority.LegacyDocumentationAuthorityTests.test_independently_cloned_local_source_keeps_local_verification_provenance"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_legacy_authority.py",
+        "v1/tests/source/publication_qualification/test_source_projection.py",
+        "v1/shared/bijux-docs/tooling/scripts/docs_source_authority.sh",
+        "v1/shared/bijux-docs/tooling/scripts/sync_bijux_docs.sh"
+      ]
+    },
+    "publication_qualification/test_managed_assets.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_managed_assets.ManagedAssetAdoptionTests.test_actual_prior_ten_entry_default_reorders_and_adds_current_dependencies",
+        "publication_qualification.test_managed_assets.ManagedAssetAdoptionTests.test_all_config_projection_preserves_authored_capabilities_and_is_repeatable",
+        "publication_qualification.test_managed_assets.ManagedAssetAdoptionTests.test_committed_symlink_directory_or_missing_pin_cannot_prove_old_ownership",
+        "publication_qualification.test_managed_assets.ManagedAssetAdoptionTests.test_custom_order_and_attributes_and_comments_are_never_legacy_adoption",
+        "publication_qualification.test_managed_assets.ManagedAssetAdoptionTests.test_dirty_wrong_head_and_wrong_origin_authorities_rejected",
+        "publication_qualification.test_managed_assets.ManagedAssetAdoptionTests.test_local_source_mode_cannot_admit_legacy_order",
+        "publication_qualification.test_managed_assets.ManagedAssetAdoptionTests.test_malformed_committed_prior_pin_rejected",
+        "publication_qualification.test_managed_assets.ManagedAssetAdoptionTests.test_malformed_prior_baseline_rejected",
+        "publication_qualification.test_managed_assets.ManagedAssetAdoptionTests.test_missing_prior_source_leaves_all_config_and_asset_bytes_unchanged",
+        "publication_qualification.test_managed_assets.ManagedAssetAdoptionTests.test_same_committed_pin_cannot_explain_authored_current_order_drift",
+        "publication_qualification.test_managed_assets.ManagedAssetAdoptionTests.test_tampered_current_baseline_not_admitted_by_old_list_match",
+        "publication_qualification.test_managed_assets.ManagedAssetAdoptionTests.test_untracked_receipt_or_override_cannot_supply_committed_prior_pin",
+        "publication_qualification.test_managed_assets.ManagedAssetAdoptionTests.test_working_pin_mismatch_and_symlink_are_rejected"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_managed_assets.py",
+        "v1/shared/bijux-docs/tooling/configuration/prior_assets.py"
+      ]
+    },
+    "publication_qualification/test_native_presentations.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_native_presentations.NativePresentations.test_another_repository_cannot_borrow_native_presentations",
+        "publication_qualification.test_native_presentations.NativePresentations.test_canonical_checkout_origin_spellings_admit_original_presentations",
+        "publication_qualification.test_native_presentations.NativePresentations.test_changed_native_producer_cannot_reuse_original_nordic_output",
+        "publication_qualification.test_native_presentations.NativePresentations.test_chart_data_changes_and_unowned_json_are_refused",
+        "publication_qualification.test_native_presentations.NativePresentations.test_chart_source_script_bootstrap_provider_and_recipe_changes_refuse",
+        "publication_qualification.test_native_presentations.NativePresentations.test_generic_interactive_reports_still_require_bootstrap_and_slots",
+        "publication_qualification.test_native_presentations.NativePresentations.test_nearby_origins_cannot_borrow_original_presentations",
+        "publication_qualification.test_native_presentations.NativePresentations.test_nearby_oversized_sources_do_not_borrow_the_nordic_cap",
+        "publication_qualification.test_native_presentations.NativePresentations.test_original_nordic_document_controller_and_resource_closure_pass",
+        "publication_qualification.test_native_presentations.NativePresentations.test_original_swedish_chart_has_an_exact_bootstrap_free_recipe",
+        "publication_qualification.test_native_presentations.NativePresentations.test_unknown_documents_retain_the_default_size_budget"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_native_presentations.py",
+        "v1/shared/bijux-docs/security/csp.py"
+      ]
+    },
+    "publication_qualification/test_producer_routes.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_producer_routes.NativeReferenceEqualityTests.test_changed_html_body_cannot_borrow_identical_native_references",
+        "publication_qualification.test_producer_routes.NativeRouteTests.test_foreign_or_nonstring_index_base_remains_rejected",
+        "publication_qualification.test_producer_routes.NativeRouteTests.test_foreign_worker_origin_and_malformed_resource_remain_rejected",
+        "publication_qualification.test_producer_routes.NativeRouteTests.test_hub_and_product_deep_paths_follow_actual_material_url_semantics",
+        "publication_qualification.test_producer_routes.NativeRouteTests.test_index_cannot_ascend_outside_product_mount",
+        "publication_qualification.test_producer_routes.NativeRouteTests.test_worker_cannot_ascend_outside_product_mount"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_producer_routes.py",
+        "v1/shared/bijux-docs/security/producer_authority.py"
+      ]
+    },
+    "publication_qualification/test_publication_pin.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_publication_pin.PublicationPin.test_legacy_runtime_checkpoint_retains_exact_authority",
+        "publication_qualification.test_publication_pin.PublicationPin.test_missing_publication_pointer_cannot_fall_back_to_runtime",
+        "publication_qualification.test_publication_pin.PublicationPin.test_pin_path_cannot_be_rewritten_to_arbitrary_tracked_file",
+        "publication_qualification.test_publication_pin.PublicationPin.test_publication_selects_its_tracked_exact_pointer_independently",
+        "publication_qualification.test_publication_pin.PublicationPin.test_unknown_pointer_selector_cannot_supply_a_path_or_commit"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_publication_pin.py",
+        "v1/tests/source/publication_qualification/test_qualified_manifest.py"
+      ]
+    },
+    "publication_qualification/test_publication_security.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_publication_security.PublicationSecurityTests.test_active_and_external_svg_document_content_rejected",
+        "publication_qualification.test_publication_security.PublicationSecurityTests.test_changed_added_and_removed_upload_bytes_rejected",
+        "publication_qualification.test_publication_security.PublicationSecurityTests.test_default_branch_and_version_tags_admitted",
+        "publication_qualification.test_publication_security.PublicationSecurityTests.test_empty_and_multiline_verifier_rejected",
+        "publication_qualification.test_publication_security.PublicationSecurityTests.test_escaped_code_example_remains_readable",
+        "publication_qualification.test_publication_security.PublicationSecurityTests.test_executable_attributes_and_wrong_canonical_rejected",
+        "publication_qualification.test_publication_security.PublicationSecurityTests.test_foreign_loopback_and_newline_site_identity_rejected",
+        "publication_qualification.test_publication_security.PublicationSecurityTests.test_missing_exact_output_does_not_admit_stale_candidate",
+        "publication_qualification.test_publication_security.PublicationSecurityTests.test_owned_map_exception_cannot_admit_private_dotfile",
+        "publication_qualification.test_publication_security.PublicationSecurityTests.test_policy_change_invalidates_previous_admission",
+        "publication_qualification.test_publication_security.PublicationSecurityTests.test_previous_byte_restore_qualifies_recovery_identity",
+        "publication_qualification.test_publication_security.PublicationSecurityTests.test_private_configs_maps_and_executables_rejected",
+        "publication_qualification.test_publication_security.PublicationSecurityTests.test_private_marker_error_never_prints_private_value",
+        "publication_qualification.test_publication_security.PublicationSecurityTests.test_scientific_metadata_cannot_admit_active_or_unscoped_foreign_content",
+        "publication_qualification.test_publication_security.PublicationSecurityTests.test_scientific_svg_remains_a_passive_public_figure",
+        "publication_qualification.test_publication_security.PublicationSecurityTests.test_size_and_file_budgets_reject_candidate",
+        "publication_qualification.test_publication_security.PublicationSecurityTests.test_svg_parser_declarations_and_asset_budget_fail_closed",
+        "publication_qualification.test_publication_security.PublicationSecurityTests.test_symlink_root_and_nested_file_rejected",
+        "publication_qualification.test_publication_security.PublicationSecurityTests.test_traversal_shell_and_foreign_output_paths_rejected",
+        "publication_qualification.test_publication_security.PublicationSecurityTests.test_untrusted_events_and_reusable_feature_refs_rejected"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_publication_security.py",
+        "v1/shared/bijux-docs/security/publication.py",
+        "v1/shared/bijux-docs/security/policy.json"
+      ]
+    },
+    "publication_qualification/test_qualified_manifest.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_qualified_manifest.QualifiedPublicationTests.test_broadened_or_late_csp_cannot_reuse_matching_policy_receipt",
+        "publication_qualification.test_qualified_manifest.QualifiedPublicationTests.test_build_clock_cannot_diverge_from_bound_source_clock",
+        "publication_qualification.test_qualified_manifest.QualifiedPublicationTests.test_changed_accepted_checkout_rejected_even_when_consumer_clean",
+        "publication_qualification.test_qualified_manifest.QualifiedPublicationTests.test_changed_installed_policy_templates_and_canonical_hashes_rejected",
+        "publication_qualification.test_qualified_manifest.QualifiedPublicationTests.test_declared_redirect_receipt_binds_exact_page_and_actual_plugin",
+        "publication_qualification.test_qualified_manifest.QualifiedPublicationTests.test_dirty_tracked_or_untracked_source_cannot_be_laundered",
+        "publication_qualification.test_qualified_manifest.QualifiedPublicationTests.test_guard_python_cannot_supply_missing_actual_renderer_identity",
+        "publication_qualification.test_qualified_manifest.QualifiedPublicationTests.test_ignored_standard_inputs_cannot_claim_accepted_git_identity",
+        "publication_qualification.test_qualified_manifest.QualifiedPublicationTests.test_local_embedded_candidate_receipt_cannot_bypass_independent_producer",
+        "publication_qualification.test_qualified_manifest.QualifiedPublicationTests.test_mechanical_checks_and_source_authority_cannot_be_replaced_by_pass_flag",
+        "publication_qualification.test_qualified_manifest.QualifiedPublicationTests.test_missing_or_forged_source_clock_cannot_launder_matching_receipts",
+        "publication_qualification.test_qualified_manifest.QualifiedPublicationTests.test_redirect_final_page_cannot_add_scripts_with_same_policy_receipt",
+        "publication_qualification.test_qualified_manifest.QualifiedPublicationTests.test_redirect_forgery_cannot_launder_matching_bundle_receipts",
+        "publication_qualification.test_qualified_manifest.QualifiedPublicationTests.test_redirect_hash_is_not_global_script_permission",
+        "publication_qualification.test_qualified_manifest.QualifiedPublicationTests.test_scoped_receipts_bind_real_clean_source_and_exact_standard",
+        "publication_qualification.test_qualified_manifest.QualifiedPublicationTests.test_stale_receipts_wrong_scope_and_candidate_flags_rejected",
+        "publication_qualification.test_qualified_manifest.QualifiedPublicationTests.test_wrong_fetched_object_rejected",
+        "publication_qualification.test_qualified_manifest.QualifiedPublicationTests.test_wrong_source_commit_rejected"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_qualified_manifest.py",
+        "v1/tests/source/publication_qualification/test_publication_security.py",
+        "v1/shared/bijux-docs/security/publication.py"
+      ]
+    },
+    "publication_qualification/test_reader_publication.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_reader_publication.PreviousGoodRecovery.test_offline_bytes_do_not_retain_historical_profile_or_qualification_claims",
+        "publication_qualification.test_reader_publication.PreviousGoodRecovery.test_offline_cli_uses_only_retained_bytes_without_receipt_reconstruction",
+        "publication_qualification.test_reader_publication.PreviousGoodRecovery.test_offline_inventory_changes_and_unsafe_links_are_rejected",
+        "publication_qualification.test_reader_publication.PreviousGoodRecovery.test_offline_mode_cannot_be_requested_as_qualified_publication",
+        "publication_qualification.test_reader_publication.PreviousGoodRecovery.test_require_qualified_cli_reconstructs_once",
+        "publication_qualification.test_reader_publication.PublicationCliOutput.test_admit_keeps_full_manifest_while_stdout_omits_large_authority",
+        "publication_qualification.test_reader_publication.PublicationCliOutput.test_changed_source_rejects_both_cli_operations_without_success_output",
+        "publication_qualification.test_reader_publication.PublicationCliOutput.test_hidden_authority_changes_still_reject_verification",
+        "publication_qualification.test_reader_publication.PublicationCliOutput.test_verify_reconstructs_full_manifest_before_printing_summary",
+        "publication_qualification.test_reader_publication.ReaderPublicationComposition.test_changed_search_sitemap_and_report_reject_with_rehashed_bundle",
+        "publication_qualification.test_reader_publication.ReaderPublicationComposition.test_changed_source_cannot_rehash_into_descriptor_admission",
+        "publication_qualification.test_reader_publication.ReaderPublicationComposition.test_committed_unknown_descriptor_version_cannot_rehash_into_composition",
+        "publication_qualification.test_reader_publication.ReaderPublicationComposition.test_external_descriptor_never_selects_authority",
+        "publication_qualification.test_reader_publication.ReaderPublicationComposition.test_interactive_and_unknown_class_need_their_own_producer_review",
+        "publication_qualification.test_reader_publication.ReaderPublicationComposition.test_local_false_source_and_uncompleted_build_remain_rejected",
+        "publication_qualification.test_reader_publication.ReaderPublicationComposition.test_missing_independent_source_verifier_or_checkpoint_cannot_grant_authority",
+        "publication_qualification.test_reader_publication.ReaderPublicationComposition.test_missing_reader_purpose_cannot_be_ignored_by_publication",
+        "publication_qualification.test_reader_publication.ReaderPublicationComposition.test_real_source_verifier_failure_is_not_replaced_by_receipt_claim",
+        "publication_qualification.test_reader_publication.ReaderPublicationComposition.test_self_declared_profiles_and_extra_descriptor_authority_reject",
+        "publication_qualification.test_reader_publication.ReaderPublicationComposition.test_source_checkpoint_and_passive_discovery_rederive_without_runtime_approval",
+        "publication_qualification.test_reader_publication.ReaderPublicationComposition.test_untracked_descriptor_cannot_rehash_into_source_admission",
+        "publication_qualification.test_reader_publication.SerializedPublicationClaims.test_arbitrary_qualification_and_profile_claims_do_not_survive_exact_byte_check",
+        "publication_qualification.test_reader_publication.SerializedPublicationClaims.test_changed_actual_qualification_file_fails_even_if_manifest_bytes_still_match"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_reader_publication.py",
+        "v1/tests/source/publication_qualification/test_standalone_readers.py",
+        "v1/tests/source/publication_qualification/test_qualified_manifest.py"
+      ]
+    },
+    "publication_qualification/test_reader_renderer.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_reader_renderer.ReaderRendererTests.test_actual_configuration_and_origin_are_mandatory",
+        "publication_qualification.test_reader_renderer.ReaderRendererTests.test_actual_source_owned_composition_provides_finite_static_scope",
+        "publication_qualification.test_reader_renderer.ReaderRendererTests.test_catalogue_recipe_cannot_substitute_virtual_config_for_passive_owner",
+        "publication_qualification.test_reader_renderer.ReaderRendererTests.test_interactive_owner_cannot_select_passive_renderer",
+        "publication_qualification.test_reader_renderer.ReaderRendererTests.test_local_scope_cannot_promote_completed_render_to_publication",
+        "publication_qualification.test_reader_renderer.ReaderRendererTests.test_mutated_committed_owner_invalidates_retained_scope",
+        "publication_qualification.test_reader_renderer.ReaderRendererTests.test_mutated_typed_capability_cannot_replace_rederived_source",
+        "publication_qualification.test_reader_renderer.ReaderRendererTests.test_post_verification_changes_cannot_reuse_typed_scope",
+        "publication_qualification.test_reader_renderer.ReaderRendererTests.test_publication_profile_refusal_precedes_reader_and_reference_render",
+        "publication_qualification.test_reader_renderer.ReaderRendererTests.test_publication_scope_needs_actual_independent_source_verifier",
+        "publication_qualification.test_reader_renderer.ReaderRendererTests.test_receipt_cannot_change_owner_or_committed_source",
+        "publication_qualification.test_reader_renderer.ReaderRendererTests.test_retained_index_sitemap_and_report_mutations_are_not_exemptions",
+        "publication_qualification.test_reader_renderer.ReaderRendererTests.test_serialized_owner_object_cannot_construct_typed_scope",
+        "publication_qualification.test_reader_renderer.ReaderRendererTests.test_untracked_owner_never_selects_renderer_scope"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_reader_renderer.py",
+        "v1/tests/source/publication_qualification/test_reader_publication.py",
+        "v1/shared/bijux-docs/security/producer_authority.py"
+      ]
+    },
+    "publication_qualification/test_redirect_targets.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_redirect_targets.RedirectTargets.test_actual_mkdocs_root_representations_bind_only_root_destination",
+        "publication_qualification.test_redirect_targets.RedirectTargets.test_other_urls_keep_the_relative_product_boundary"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_redirect_targets.py",
+        "v1/shared/bijux-docs/security/redirects.py"
+      ]
+    },
+    "publication_qualification/test_render_clock.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_render_clock.CommittedRenderClockTests.test_another_revision_cannot_select_its_timestamp",
+        "publication_qualification.test_render_clock.CommittedRenderClockTests.test_clock_exit_refuses_a_changed_source_revision_and_restores_environment",
+        "publication_qualification.test_render_clock.CommittedRenderClockTests.test_epoch_comes_from_actual_selected_commit_not_ambient_clock",
+        "publication_qualification.test_render_clock.CommittedRenderClockTests.test_epoch_receipt_requires_the_exact_native_integer_schema",
+        "publication_qualification.test_render_clock.CommittedRenderClockTests.test_native_clock_mutation_is_refused_and_environment_restored",
+        "publication_qualification.test_render_clock.CommittedRenderClockTests.test_render_exception_restores_absent_or_matching_environment",
+        "publication_qualification.test_render_clock.CommittedRenderClockTests.test_repeated_invocations_preserve_epoch_and_restore_environment"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_render_clock.py",
+        "v1/shared/bijux-docs/security/build_identity.py"
+      ]
+    },
+    "publication_qualification/test_renderer_bytecode_links.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_renderer_bytecode_links.BytecodeSourceLinkTests.test_base_interpreter_link_cache_matches_exact_owned_source",
+        "publication_qualification.test_renderer_bytecode_links.BytecodeSourceLinkTests.test_bytecode_link_remains_forbidden",
+        "publication_qualification.test_renderer_bytecode_links.BytecodeSourceLinkTests.test_external_other_module_link_is_rejected",
+        "publication_qualification.test_renderer_bytecode_links.BytecodeSourceLinkTests.test_external_typed_startup_cache_matches_exact_linked_source",
+        "publication_qualification.test_renderer_bytecode_links.BytecodeSourceLinkTests.test_linked_source_change_invalidates_executable_cache",
+        "publication_qualification.test_renderer_bytecode_links.BytecodeSourceLinkTests.test_mutated_cache_invalidates_unchanged_linked_source",
+        "publication_qualification.test_renderer_bytecode_links.BytecodeSourceLinkTests.test_nested_external_startup_link_is_rejected",
+        "publication_qualification.test_renderer_bytecode_links.BytecodeSourceLinkTests.test_nonstdlib_startup_source_link_is_rejected",
+        "publication_qualification.test_renderer_bytecode_links.BytecodeSourceLinkTests.test_orphan_bytecode_names_actual_cache_and_source",
+        "publication_qualification.test_renderer_bytecode_links.BytecodeSourceLinkTests.test_unscoped_direct_bytecode_validation_cannot_admit_source_link"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_renderer_bytecode_links.py",
+        "v1/shared/bijux-docs/security/renderer_profiles.py"
+      ]
+    },
+    "publication_qualification/test_renderer_cache.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_renderer_cache.ExecutableCacheConstants.test_actual_compiler_nan_caches_remain_source_owned",
+        "publication_qualification.test_renderer_cache.ExecutableCacheConstants.test_alias_expansion_in_nested_constants_is_rejected",
+        "publication_qualification.test_renderer_cache.ExecutableCacheConstants.test_bytes_container_substitution_is_rejected",
+        "publication_qualification.test_renderer_cache.ExecutableCacheConstants.test_changed_code_line_table_is_rejected",
+        "publication_qualification.test_renderer_cache.ExecutableCacheConstants.test_changed_complex_nan_payload_is_rejected",
+        "publication_qualification.test_renderer_cache.ExecutableCacheConstants.test_changed_executable_stack_field_is_rejected",
+        "publication_qualification.test_renderer_cache.ExecutableCacheConstants.test_changed_finite_value_is_rejected",
+        "publication_qualification.test_renderer_cache.ExecutableCacheConstants.test_changed_float_sign_is_rejected",
+        "publication_qualification.test_renderer_cache.ExecutableCacheConstants.test_changed_nan_payload_is_rejected",
+        "publication_qualification.test_renderer_cache.ExecutableCacheConstants.test_changed_nested_code_location_is_rejected",
+        "publication_qualification.test_renderer_cache.ExecutableCacheConstants.test_changed_source_remains_rejected",
+        "publication_qualification.test_renderer_cache.ExecutableCacheConstants.test_complex_nan_reference_aliases_remain_distinct",
+        "publication_qualification.test_renderer_cache.ExecutableCacheConstants.test_executable_payload_substitution_is_rejected",
+        "publication_qualification.test_renderer_cache.ExecutableCacheConstants.test_graph_budget_exhaustion_is_fail_closed",
+        "publication_qualification.test_renderer_cache.ExecutableCacheConstants.test_independent_compiler_reflexive_interning_remains_valid",
+        "publication_qualification.test_renderer_cache.ExecutableCacheConstants.test_interpreter_slice_constants_preserve_members_and_aliases",
+        "publication_qualification.test_renderer_cache.ExecutableCacheConstants.test_large_actual_compiler_set_cache_is_source_owned",
+        "publication_qualification.test_renderer_cache.ExecutableCacheConstants.test_large_actual_compiler_set_member_tampering_is_rejected",
+        "publication_qualification.test_renderer_cache.ExecutableCacheConstants.test_large_nonreflexive_compiler_set_preserves_aliases_and_multiplicity",
+        "publication_qualification.test_renderer_cache.ExecutableCacheConstants.test_large_unordered_reference_graph_avoids_python_call_depth",
+        "publication_qualification.test_renderer_cache.ExecutableCacheConstants.test_nan_alias_collapse_changes_ordinary_result_and_is_rejected",
+        "publication_qualification.test_renderer_cache.ExecutableCacheConstants.test_nan_aliases_across_nested_code_objects_are_rejected",
+        "publication_qualification.test_renderer_cache.ExecutableCacheConstants.test_nested_container_alias_collapse_is_rejected",
+        "publication_qualification.test_renderer_cache.ExecutableCacheConstants.test_ordered_alias_anchors_and_unordered_members_match",
+        "publication_qualification.test_renderer_cache.ExecutableCacheConstants.test_removed_identical_nan_set_member_is_rejected",
+        "publication_qualification.test_renderer_cache.ExecutableCacheConstants.test_removed_nested_nan_set_member_is_rejected",
+        "publication_qualification.test_renderer_cache.ExecutableCacheConstants.test_scalar_type_substitution_is_rejected",
+        "publication_qualification.test_renderer_cache.ExecutableCacheConstants.test_unordered_alias_correspondence_backtracks_across_containers"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_renderer_cache.py",
+        "v1/shared/bijux-docs/security/renderer_profiles.py"
+      ]
+    },
+    "publication_qualification/test_renderer_distribution_membership.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_renderer_distribution_membership.DistributionMembershipTests.test_later_capture_rechecks_changed_distribution_inventory",
+        "publication_qualification.test_renderer_distribution_membership.DistributionMembershipTests.test_later_capture_rechecks_rebound_module_path",
+        "publication_qualification.test_renderer_distribution_membership.DistributionMembershipTests.test_many_loaded_modules_resolve_each_distribution_once",
+        "publication_qualification.test_renderer_distribution_membership.DistributionMembershipTests.test_parent_traversal_inventory_cannot_admit_module",
+        "publication_qualification.test_renderer_distribution_membership.DistributionMembershipTests.test_producer_distribution_outside_installed_root_is_rejected",
+        "publication_qualification.test_renderer_distribution_membership.DistributionMembershipTests.test_reviewed_requests_alias_keeps_actual_distribution_owner",
+        "publication_qualification.test_renderer_distribution_membership.DistributionMembershipTests.test_shared_namespace_retains_all_declared_distribution_owners",
+        "publication_qualification.test_renderer_distribution_membership.DistributionMembershipTests.test_standard_library_namespace_shadow_is_rejected",
+        "publication_qualification.test_renderer_distribution_membership.DistributionMembershipTests.test_unknown_requests_alias_is_rejected",
+        "publication_qualification.test_renderer_distribution_membership.DistributionMembershipTests.test_unlisted_loaded_module_is_rejected"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_renderer_distribution_membership.py",
+        "v1/shared/bijux-docs/security/renderer_profiles.py"
+      ]
+    },
+    "publication_qualification/test_renderer_profiles.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_renderer_profiles.ProfileTests.test_actual_cache_matching_owned_source_passes",
+        "publication_qualification.test_renderer_profiles.ProfileTests.test_actual_local_candidate_passes",
+        "publication_qualification.test_renderer_profiles.ProfileTests.test_cached_different_executable_fails",
+        "publication_qualification.test_renderer_profiles.ProfileTests.test_changed_default_hook_pointer_cannot_authorize_python_callback",
+        "publication_qualification.test_renderer_profiles.ProfileTests.test_changed_external_startup_source_or_target_is_rejected",
+        "publication_qualification.test_renderer_profiles.ProfileTests.test_declared_schema_cannot_authorize",
+        "publication_qualification.test_renderer_profiles.ProfileTests.test_duplicate_ids_fail",
+        "publication_qualification.test_renderer_profiles.ProfileTests.test_duplicate_matching_environment_fails",
+        "publication_qualification.test_renderer_profiles.ProfileTests.test_escaped_distribution_record_diagnostic_names_owner_and_path_without_log_injection",
+        "publication_qualification.test_renderer_profiles.ProfileTests.test_exact_physical_distribution_source_passes",
+        "publication_qualification.test_renderer_profiles.ProfileTests.test_external_startup_namespace_shadow_is_rejected",
+        "publication_qualification.test_renderer_profiles.ProfileTests.test_extra_startup_permission_fails",
+        "publication_qualification.test_renderer_profiles.ProfileTests.test_forged_startup_hash_fails",
+        "publication_qualification.test_renderer_profiles.ProfileTests.test_invalid_cache_flags_fails",
+        "publication_qualification.test_renderer_profiles.ProfileTests.test_invalid_cache_magic_fails",
+        "publication_qualification.test_renderer_profiles.ProfileTests.test_known_namespace_shadow_fails",
+        "publication_qualification.test_renderer_profiles.ProfileTests.test_legitimate_source_fixture_under_cache_directory_retained",
+        "publication_qualification.test_renderer_profiles.ProfileTests.test_loaded_apport_import_cannot_be_admitted_by_absent_import_recipe",
+        "publication_qualification.test_renderer_profiles.ProfileTests.test_malformed_cache_payload_fails",
+        "publication_qualification.test_renderer_profiles.ProfileTests.test_matching_startup_review_passes",
+        "publication_qualification.test_renderer_profiles.ProfileTests.test_missing_cache_source_fails",
+        "publication_qualification.test_renderer_profiles.ProfileTests.test_missing_recorded_dependency_source_fails",
+        "publication_qualification.test_renderer_profiles.ProfileTests.test_missing_table_fails",
+        "publication_qualification.test_renderer_profiles.ProfileTests.test_module_name_alone_cannot_open_an_external_publication_origin",
+        "publication_qualification.test_renderer_profiles.ProfileTests.test_noncode_cache_payload_fails",
+        "publication_qualification.test_renderer_profiles.ProfileTests.test_observation_cannot_authorize_publication",
+        "publication_qualification.test_renderer_profiles.ProfileTests.test_physical_directory_symlink_fails",
+        "publication_qualification.test_renderer_profiles.ProfileTests.test_physical_file_symlink_fails",
+        "publication_qualification.test_renderer_profiles.ProfileTests.test_profile_changed_after_selection_fails",
+        "publication_qualification.test_renderer_profiles.ProfileTests.test_reviewed_external_distro_startup_retains_verification_scope",
+        "publication_qualification.test_renderer_profiles.ProfileTests.test_reviewed_external_target_path_changes_are_rejected",
+        "publication_qualification.test_renderer_profiles.ProfileTests.test_reviewed_source_table_permits_exact_publication",
+        "publication_qualification.test_renderer_profiles.ProfileTests.test_stdlib_namespace_shadow_fails",
+        "publication_qualification.test_renderer_profiles.ProfileTests.test_symlink_table_fails",
+        "publication_qualification.test_renderer_profiles.ProfileTests.test_table_race_fails",
+        "publication_qualification.test_renderer_profiles.ProfileTests.test_trailing_cache_payload_fails",
+        "publication_qualification.test_renderer_profiles.ProfileTests.test_unbounded_table_fails",
+        "publication_qualification.test_renderer_profiles.ProfileTests.test_unknown_environment_fails",
+        "publication_qualification.test_renderer_profiles.ProfileTests.test_unknown_usage_fails",
+        "publication_qualification.test_renderer_profiles.ProfileTests.test_unlisted_importable_source_fails",
+        "publication_qualification.test_renderer_profiles.ProfileTests.test_unlisted_native_extension_fails",
+        "publication_qualification.test_renderer_profiles.ProfileTests.test_unlisted_startup_pth_fails",
+        "publication_qualification.test_renderer_profiles.ProfileTests.test_unqualified_exception_callback_is_rejected",
+        "publication_qualification.test_renderer_profiles.ProfileTests.test_unreviewed_external_source_recipe_is_rejected",
+        "publication_qualification.test_renderer_profiles.ProfileTests.test_unreviewed_external_startup_requires_owned_mitigation",
+        "publication_qualification.test_renderer_profiles.ProfileTests.test_unreviewed_startup_fails"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_renderer_profiles.py",
+        "v1/shared/bijux-docs/security/renderer_profiles.py"
+      ]
+    },
+    "publication_qualification/test_renderer_runtime_observation.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_renderer_runtime_observation.RuntimeObservationTests.test_cache_bytes_are_observed_separately_without_source_matching_claim",
+        "publication_qualification.test_renderer_runtime_observation.RuntimeObservationTests.test_changed_default_hook_pointer_is_not_reported_as_native_default",
+        "publication_qualification.test_renderer_runtime_observation.RuntimeObservationTests.test_directory_symlink_is_visible_as_unresolved_closure",
+        "publication_qualification.test_renderer_runtime_observation.RuntimeObservationTests.test_external_stdlib_startup_target_is_observed_without_execution",
+        "publication_qualification.test_renderer_runtime_observation.RuntimeObservationTests.test_external_target_content_change_changes_startup_identity",
+        "publication_qualification.test_renderer_runtime_observation.RuntimeObservationTests.test_file_and_inventory_bounds_fail_with_actionable_evidence",
+        "publication_qualification.test_renderer_runtime_observation.RuntimeObservationTests.test_interpreter_change_is_attributable",
+        "publication_qualification.test_renderer_runtime_observation.RuntimeObservationTests.test_interpreter_stdlib_physical_sources_and_import_origins_are_observed",
+        "publication_qualification.test_renderer_runtime_observation.RuntimeObservationTests.test_loaded_external_startup_and_exception_callback_origins_are_retained",
+        "publication_qualification.test_renderer_runtime_observation.RuntimeObservationTests.test_missing_locked_code_is_retained_as_an_explicit_review_gap",
+        "publication_qualification.test_renderer_runtime_observation.RuntimeObservationTests.test_missing_nonregular_and_oversize_targets_are_rejected",
+        "publication_qualification.test_renderer_runtime_observation.RuntimeObservationTests.test_missing_or_symlink_root_is_rejected",
+        "publication_qualification.test_renderer_runtime_observation.RuntimeObservationTests.test_native_and_stdlib_modifications_change_runtime_fingerprints",
+        "publication_qualification.test_renderer_runtime_observation.RuntimeObservationTests.test_regular_and_broken_file_links_remain_explicit",
+        "publication_qualification.test_renderer_runtime_observation.RuntimeObservationTests.test_source_fixture_inside_cache_directory_is_not_silently_dropped",
+        "publication_qualification.test_renderer_runtime_observation.RuntimeObservationTests.test_startup_pth_and_customization_are_retained_without_execution",
+        "publication_qualification.test_renderer_runtime_observation.RuntimeObservationTests.test_stdlib_does_not_duplicate_site_packages",
+        "publication_qualification.test_renderer_runtime_observation.RuntimeObservationTests.test_target_change_after_open_is_rejected",
+        "publication_qualification.test_renderer_runtime_observation.RuntimeObservationTests.test_target_swap_during_open_is_rejected",
+        "publication_qualification.test_renderer_runtime_observation.RuntimeObservationTests.test_unlisted_importable_code_is_retained_as_an_explicit_review_gap",
+        "publication_qualification.test_renderer_runtime_observation.RuntimeObservationTests.test_volatile_install_metadata_is_not_executable_source_identity"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_renderer_runtime_observation.py",
+        "v1/shared/bijux-docs/tooling/security/runtime_fingerprints.py"
+      ]
+    },
+    "publication_qualification/test_renderer_source_observation.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_renderer_source_observation.RendererObservationTests.test_changed_code_and_native_payload_change_the_observed_profile",
+        "publication_qualification.test_renderer_source_observation.RendererObservationTests.test_duplicate_and_unknown_escape_paths_fail",
+        "publication_qualification.test_renderer_source_observation.RendererObservationTests.test_genuine_observation_never_admits_profile_or_uses_receipt_authority",
+        "publication_qualification.test_renderer_source_observation.RendererObservationTests.test_lock_rejects_ranges_urls_duplicates_and_empty_inventory",
+        "publication_qualification.test_renderer_source_observation.RendererObservationTests.test_locked_version_and_package_identity_are_required",
+        "publication_qualification.test_renderer_source_observation.RendererObservationTests.test_missing_distribution_inventory_and_package_fail",
+        "publication_qualification.test_renderer_source_observation.RendererObservationTests.test_missing_record_and_symlink_inputs_fail",
+        "publication_qualification.test_renderer_source_observation.RendererObservationTests.test_output_confinement_and_existing_observation_preservation",
+        "publication_qualification.test_renderer_source_observation.RendererObservationTests.test_runtime_race_is_rejected_before_report_creation",
+        "publication_qualification.test_renderer_source_observation.RendererObservationTests.test_source_and_dependency_races_fail_before_report_creation",
+        "publication_qualification.test_renderer_source_observation.RendererObservationTests.test_source_and_native_code_are_observed_but_install_records_are_excluded",
+        "publication_qualification.test_renderer_source_observation.RendererObservationTests.test_source_checkpoint_rejects_dirty_or_changed_committed_input"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_renderer_source_observation.py",
+        "v1/shared/bijux-docs/tooling/security/renderer_fingerprints.py"
+      ]
+    },
+    "publication_qualification/test_retained_assets.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_retained_assets.ReviewedLegacyBaselineTests.test_complete_literal_review_does_not_admit_authored_execution_changes",
+        "publication_qualification.test_retained_assets.ReviewedLegacyBaselineTests.test_core_committed_predecessor_requires_its_exact_twelve_sources",
+        "publication_qualification.test_retained_assets.ReviewedLegacyBaselineTests.test_core_missing_record_does_not_reuse_other_reviewed_predecessor",
+        "publication_qualification.test_retained_assets.ReviewedLegacyBaselineTests.test_core_plain_review_preserves_rejection_of_authored_execution_changes",
+        "publication_qualification.test_retained_assets.ReviewedLegacyBaselineTests.test_core_source_evidence_type_and_digest_mismatches_fail_closed",
+        "publication_qualification.test_retained_assets.ReviewedLegacyBaselineTests.test_empty_evidence_and_invalid_source_paths_rejected",
+        "publication_qualification.test_retained_assets.ReviewedLegacyBaselineTests.test_local_verification_cannot_use_accepted_legacy_review",
+        "publication_qualification.test_retained_assets.ReviewedLegacyBaselineTests.test_missing_registry_leaves_configuration_and_assets_unchanged",
+        "publication_qualification.test_retained_assets.ReviewedLegacyBaselineTests.test_predecessor_source_digest_change_rejected",
+        "publication_qualification.test_retained_assets.ReviewedLegacyBaselineTests.test_registry_malformed_shapes_and_unreviewed_records_rejected",
+        "publication_qualification.test_retained_assets.ReviewedLegacyBaselineTests.test_registry_missing_wrong_or_extra_predecessor_rejected",
+        "publication_qualification.test_retained_assets.ReviewedLegacyBaselineTests.test_reviewed_plain_list_requires_all_bound_predecessor_sources",
+        "publication_qualification.test_retained_assets.ReviewedLegacyBaselineTests.test_symlink_registry_rejected",
+        "publication_qualification.test_retained_assets.ReviewedLegacyBaselineTests.test_unavailable_predecessor_evidence_never_falls_back",
+        "publication_qualification.test_retained_assets.ReviewedLegacyBaselineTests.test_untracked_or_changed_registry_cannot_supply_review"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_retained_assets.py",
+        "v1/tests/source/publication_qualification/test_managed_assets.py"
+      ]
+    },
+    "publication_qualification/test_retained_template.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_retained_template.RetainedTemplateTests.test_checked_source_receipt_revalidation_retains_storage_identity",
+        "publication_qualification.test_retained_template.RetainedTemplateTests.test_commit_identity_does_not_peel_tags_or_accept_blob",
+        "publication_qualification.test_retained_template.RetainedTemplateTests.test_default_recipe_and_input_admission_remain_current_physical",
+        "publication_qualification.test_retained_template.RetainedTemplateTests.test_duplicate_and_ordinary_producer_aliases_refuse_before_deduplication",
+        "publication_qualification.test_retained_template.RetainedTemplateTests.test_explicit_git_storage_does_not_need_or_restore_current_file",
+        "publication_qualification.test_retained_template.RetainedTemplateTests.test_historical_revision_must_be_ancestor_of_selected_commit",
+        "publication_qualification.test_retained_template.RetainedTemplateTests.test_identical_ordinary_producers_still_deduplicate",
+        "publication_qualification.test_retained_template.RetainedTemplateTests.test_link_mode_cannot_be_presented_as_template_blob",
+        "publication_qualification.test_retained_template.RetainedTemplateTests.test_non_template_pointer_shape_stays_closed",
+        "publication_qualification.test_retained_template.RetainedTemplateTests.test_non_template_roles_cannot_borrow_git_storage",
+        "publication_qualification.test_retained_template.RetainedTemplateTests.test_old_template_is_selected_despite_different_current_body",
+        "publication_qualification.test_retained_template.RetainedTemplateTests.test_ordinary_physical_drift_and_untracked_source_still_refuse",
+        "publication_qualification.test_retained_template.RetainedTemplateTests.test_repeated_plan_input_gates_receive_same_descriptor_and_source",
+        "publication_qualification.test_retained_template.RetainedTemplateTests.test_required_exact_identity_fields_reject_tampering",
+        "publication_qualification.test_retained_template.RetainedTemplateTests.test_same_canonical_path_must_exist_in_historical_tree"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_retained_template.py",
+        "v1/shared/bijux-docs/security/csp.py"
+      ]
+    },
+    "publication_qualification/test_revision_history.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_revision_history.RevisionHistory.test_absent_revision_plugin_has_no_fictional_history",
+        "publication_qualification.test_revision_history.RevisionHistory.test_empty_docs_history_cannot_claim_freshness",
+        "publication_qualification.test_revision_history.RevisionHistory.test_foreign_plugin_class_cannot_use_installed_version",
+        "publication_qualification.test_revision_history.RevisionHistory.test_publication_requires_each_tracked_source_and_history",
+        "publication_qualification.test_revision_history.RevisionHistory.test_reviewed_versions_preserve_source_and_authored_configuration",
+        "publication_qualification.test_revision_history.RevisionHistory.test_shadowed_module_cannot_use_distribution_identity",
+        "publication_qualification.test_revision_history.RevisionHistory.test_tracked_page_without_history_cannot_use_build_date_fallback",
+        "publication_qualification.test_revision_history.RevisionHistory.test_unreviewed_versions_fail_before_history",
+        "publication_qualification.test_revision_history.RevisionHistory.test_untracked_publication_page_cannot_use_build_date_fallback"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_revision_history.py",
+        "v1/shared/bijux-docs/security/producer_capabilities.py"
+      ]
+    },
+    "publication_qualification/test_runtime.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_runtime.PublicationRuntime.test_absolute_standard_outside_owner_is_rejected",
+        "publication_qualification.test_runtime.PublicationRuntime.test_admission_cannot_inherit_an_owner_from_ambient_environment",
+        "publication_qualification.test_runtime.PublicationRuntime.test_admission_verifies_exact_source_artifact_before_publisher",
+        "publication_qualification.test_runtime.PublicationRuntime.test_artifact_paths_reject_escape_normalization_and_absolute_owners",
+        "publication_qualification.test_runtime.PublicationRuntime.test_capture_requires_independent_accepted_source",
+        "publication_qualification.test_runtime.PublicationRuntime.test_capture_retains_exact_commands_as_data_and_source_recipe",
+        "publication_qualification.test_runtime.PublicationRuntime.test_dispatched_source_mismatch_refuses_before_artifact_verification",
+        "publication_qualification.test_runtime.PublicationRuntime.test_existing_renderer_is_preserved",
+        "publication_qualification.test_runtime.PublicationRuntime.test_failed_source_artifact_verification_never_reaches_publisher",
+        "publication_qualification.test_runtime.PublicationRuntime.test_interactive_admission_forwards_explicit_owner_and_exact_head",
+        "publication_qualification.test_runtime.PublicationRuntime.test_linked_local_cache_refuses_normalization",
+        "publication_qualification.test_runtime.PublicationRuntime.test_local_cache_record_tampering_refuses_normalization",
+        "publication_qualification.test_runtime.PublicationRuntime.test_local_wheel_clock_bookkeeping_is_removed_without_changing_package_bytes",
+        "publication_qualification.test_runtime.PublicationRuntime.test_mixed_owner_admission_refuses_before_any_artifact_verification",
+        "publication_qualification.test_runtime.PublicationRuntime.test_pinned_installer_accepts_its_observed_platform_build_metadata",
+        "publication_qualification.test_runtime.PublicationRuntime.test_symlink_artifact_owner_is_rejected",
+        "publication_qualification.test_runtime.PublicationRuntime.test_unknown_builder_operation_cannot_select_another_executable",
+        "publication_qualification.test_runtime.PublicationRuntime.test_unknown_local_cache_fields_refuse_normalization",
+        "publication_qualification.test_runtime.PublicationRuntime.test_verification_requires_reconstructed_qualified_manifest",
+        "publication_qualification.test_runtime.PublicationRuntime.test_wrong_installer_refuses_before_creating_destination",
+        "publication_qualification.test_runtime.PublicationRuntime.test_wrong_interpreter_refuses_before_creating_destination"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_runtime.py",
+        "v1/shared/bijux-docs/tooling/security/install_publication_renderer.py",
+        "v1/shared/bijux-docs/tooling/security/publication_builder.py"
+      ]
+    },
+    "publication_qualification/test_runtime_graph.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_runtime_graph.RuntimeGraphTests.test_finite_transport_population_passes_without_interpreting_scientific_fields",
+        "publication_qualification.test_runtime_graph.RuntimeGraphTests.test_original_initial_total_and_member_budgets_include_fixed_bindings",
+        "publication_qualification.test_runtime_graph.RuntimeGraphTests.test_table_row_scope_hash_byte_payload_and_key_mutations_refuse"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_runtime_graph.py",
+        "v1/shared/bijux-docs/security/embedded_reports/runtime_graph.py"
+      ]
+    },
+    "publication_qualification/test_shell_schema.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_shell_schema.ShellSchemaTests.test_absolute_url_requires_actual_network_location",
+        "publication_qualification.test_shell_schema.ShellSchemaTests.test_duplicate_registry_key_has_entry_and_key_diagnostic",
+        "publication_qualification.test_shell_schema.ShellSchemaTests.test_effective_input_cannot_hide_missing_product_identity",
+        "publication_qualification.test_shell_schema.ShellSchemaTests.test_hook_shapes_do_not_execute_or_discard_authored_hooks",
+        "publication_qualification.test_shell_schema.ShellSchemaTests.test_interactive_owner_cannot_be_shared_product_authority",
+        "publication_qualification.test_shell_schema.ShellSchemaTests.test_interactive_owner_requires_bounded_authored_json_path",
+        "publication_qualification.test_shell_schema.ShellSchemaTests.test_invalid_namespace_shapes_report_source_and_field",
+        "publication_qualification.test_shell_schema.ShellSchemaTests.test_missing_and_nonstring_repository_are_rejected",
+        "publication_qualification.test_shell_schema.ShellSchemaTests.test_missing_canonical_destination_identifies_required_key",
+        "publication_qualification.test_shell_schema.ShellSchemaTests.test_product_capabilities_and_unknown_options_remain_byte_equivalent_objects",
+        "publication_qualification.test_shell_schema.ShellSchemaTests.test_product_identity_need_not_be_registry_membership",
+        "publication_qualification.test_shell_schema.ShellSchemaTests.test_registry_order_and_values_cannot_drift",
+        "publication_qualification.test_shell_schema.ShellSchemaTests.test_registry_shape_and_required_fields_are_diagnosed",
+        "publication_qualification.test_shell_schema.ShellSchemaTests.test_repository_facts_accepts_only_real_booleans",
+        "publication_qualification.test_shell_schema.ShellSchemaTests.test_root_registry_duplication_remains_prohibited",
+        "publication_qualification.test_shell_schema.ShellSchemaTests.test_shared_policy_fields_are_required_without_root_defaults",
+        "publication_qualification.test_shell_schema.ShellSchemaTests.test_unknown_mode_and_storage_key_are_rejected",
+        "publication_qualification.test_shell_schema.ShellSchemaTests.test_unknown_validation_role_is_programmer_error"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_shell_schema.py",
+        "v1/shared/bijux-docs/tooling/configuration/shell_contract.py"
+      ]
+    },
+    "publication_qualification/test_source_capture.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_source_capture.CommittedPublicationSourceCapture.test_assume_unchanged_cannot_hide_changed_source_bytes",
+        "publication_qualification.test_source_capture.CommittedPublicationSourceCapture.test_hidden_mutation_after_reconstruction_is_rejected",
+        "publication_qualification.test_source_capture.CommittedPublicationSourceCapture.test_index_blob_divergence_is_rejected_independently_of_status",
+        "publication_qualification.test_source_capture.CommittedPublicationSourceCapture.test_index_hidden_executable_mode_change_is_rejected",
+        "publication_qualification.test_source_capture.CommittedPublicationSourceCapture.test_ordinary_mutation_after_initial_status_cannot_be_captured",
+        "publication_qualification.test_source_capture.CommittedPublicationSourceCapture.test_skip_worktree_cannot_hide_changed_source_bytes",
+        "publication_qualification.test_source_capture.CommittedPublicationSourceCapture.test_unchanged_index_flags_preserve_exact_source_capture",
+        "publication_qualification.test_source_capture.PublicReportProjection.test_changed_public_digest_cannot_authorize_output",
+        "publication_qualification.test_source_capture.PublicReportProjection.test_changed_raw_receipt_refuses_before_projection",
+        "publication_qualification.test_source_capture.PublicReportProjection.test_duplicate_pointer_refuses",
+        "publication_qualification.test_source_capture.PublicReportProjection.test_exact_output_preserves_numeric_lexemes_and_other_values",
+        "publication_qualification.test_source_capture.PublicReportProjection.test_nonfinite_and_duplicate_json_keys_refuse",
+        "publication_qualification.test_source_capture.PublicReportProjection.test_pointer_escaping_does_not_change_string_identity",
+        "publication_qualification.test_source_capture.PublicReportProjection.test_unmapped_internal_string_refuses",
+        "publication_qualification.test_source_capture.PublicationSourceCapture.test_changed_tracked_publication_source_is_rejected",
+        "publication_qualification.test_source_capture.PublicationSourceCapture.test_committed_renderer_symlink_remains_rejected",
+        "publication_qualification.test_source_capture.PublicationSourceCapture.test_ignored_actual_renderer_input_is_still_rejected",
+        "publication_qualification.test_source_capture.PublicationSourceCapture.test_ignored_run_aliases_do_not_become_renderer_source",
+        "publication_qualification.test_source_capture.PublicationSourceCapture.test_untracked_publication_source_is_rejected",
+        "publication_qualification.test_source_capture.SourceCapture.test_generated_trees_are_pruned_before_access",
+        "publication_qualification.test_source_capture.SourceCapture.test_owned_nested_artifact_named_content_is_retained",
+        "publication_qualification.test_source_capture.SourceCapture.test_public_output_scan_keeps_artifact_named_subtree",
+        "publication_qualification.test_source_capture.SourceCapture.test_symlinked_owned_source_is_rejected"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_source_capture.py",
+        "v1/shared/bijux-docs/security/producer_authority.py",
+        "v1/shared/bijux-docs/security/report_provenance.py"
+      ]
+    },
+    "publication_qualification/test_source_projection.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_source_projection.DocsSourceProjectionTests.test_accepted_previous_source_allows_pristine_generated_refresh",
+        "publication_qualification.test_source_projection.DocsSourceProjectionTests.test_altered_pinned_vendor_fails_before_any_projection_mutation",
+        "publication_qualification.test_source_projection.DocsSourceProjectionTests.test_author_readmes_are_not_projected_as_public_pages",
+        "publication_qualification.test_source_projection.DocsSourceProjectionTests.test_authored_readme_still_blocks_every_projection_before_mutation",
+        "publication_qualification.test_source_projection.DocsSourceProjectionTests.test_changed_current_source_is_rejected_before_projection",
+        "publication_qualification.test_source_projection.DocsSourceProjectionTests.test_changed_generated_readmes_retire_from_exact_committed_prior_source",
+        "publication_qualification.test_source_projection.DocsSourceProjectionTests.test_clean_committed_authored_edits_to_owned_file_cannot_be_overwritten",
+        "publication_qualification.test_source_projection.DocsSourceProjectionTests.test_clean_committed_masterclass_extrahead_is_never_automatically_adopted",
+        "publication_qualification.test_source_projection.DocsSourceProjectionTests.test_clean_tampered_record_cannot_forge_root_template_ownership",
+        "publication_qualification.test_source_projection.DocsSourceProjectionTests.test_complete_local_candidate_sync_is_explicit_and_idempotent",
+        "publication_qualification.test_source_projection.DocsSourceProjectionTests.test_dedicated_docs_pin_keeps_historical_asset_authority_separate",
+        "publication_qualification.test_source_projection.DocsSourceProjectionTests.test_destination_collision_fails_before_config_and_any_generated_mutation",
+        "publication_qualification.test_source_projection.DocsSourceProjectionTests.test_dirty_config_fails_before_any_projection_mutation",
+        "publication_qualification.test_source_projection.DocsSourceProjectionTests.test_docs_source_override_or_missing_pointer_refuses_before_projection",
+        "publication_qualification.test_source_projection.DocsSourceProjectionTests.test_even_matching_clean_new_template_requires_explicit_ownership",
+        "publication_qualification.test_source_projection.DocsSourceProjectionTests.test_ignored_untracked_matching_legacy_file_is_preserved",
+        "publication_qualification.test_source_projection.DocsSourceProjectionTests.test_ignored_untracked_ownership_record_is_never_overwritten",
+        "publication_qualification.test_source_projection.DocsSourceProjectionTests.test_legacy_generated_author_readme_is_retired_without_overwriting_user_work",
+        "publication_qualification.test_source_projection.DocsSourceProjectionTests.test_local_mode_cannot_infer_prior_readme_ownership",
+        "publication_qualification.test_source_projection.DocsSourceProjectionTests.test_local_ownership_never_silently_upgrades_to_accepted_provenance",
+        "publication_qualification.test_source_projection.DocsSourceProjectionTests.test_malformed_ownership_record_blocks_config_and_assets_before_mutation",
+        "publication_qualification.test_source_projection.DocsSourceProjectionTests.test_material_main_override_projects_at_template_root",
+        "publication_qualification.test_source_projection.DocsSourceProjectionTests.test_missing_previous_source_object_refuses_unverified_ownership",
+        "publication_qualification.test_source_projection.DocsSourceProjectionTests.test_missing_python_source_fails_before_generated_docs_write",
+        "publication_qualification.test_source_projection.DocsSourceProjectionTests.test_nested_generated_drift_is_rejected",
+        "publication_qualification.test_source_projection.DocsSourceProjectionTests.test_nested_palette_base_and_logo_are_projected_and_checked",
+        "publication_qualification.test_source_projection.DocsSourceProjectionTests.test_new_nested_partial_does_not_claim_clean_authored_file",
+        "publication_qualification.test_source_projection.DocsSourceProjectionTests.test_non_python_consumer_does_not_gain_unrequested_make_profiles",
+        "publication_qualification.test_source_projection.DocsSourceProjectionTests.test_origin_mismatch_refuses_before_network_and_all_consumer_mutation",
+        "publication_qualification.test_source_projection.DocsSourceProjectionTests.test_owned_retirement_requires_exact_previous_generated_bytes",
+        "publication_qualification.test_source_projection.DocsSourceProjectionTests.test_pending_tracked_projected_work_preserves_all_files",
+        "publication_qualification.test_source_projection.DocsSourceProjectionTests.test_prior_source_auto_fetch_uses_exact_object_and_preserves_shallow_checkout",
+        "publication_qualification.test_source_projection.DocsSourceProjectionTests.test_production_url_guard_rejects_loopback_and_keeps_public_subpath",
+        "publication_qualification.test_source_projection.DocsSourceProjectionTests.test_python_docs_profiles_refresh_with_the_same_projection",
+        "publication_qualification.test_source_projection.DocsSourceProjectionTests.test_readme_conflict_fails_before_config_and_any_generated_mutation",
+        "publication_qualification.test_source_projection.DocsSourceProjectionTests.test_record_cannot_rename_source_mapping_or_escape_repository",
+        "publication_qualification.test_source_projection.DocsSourceProjectionTests.test_reviewed_legacy_destination_updates_and_records_generated_hash",
+        "publication_qualification.test_source_projection.DocsSourceProjectionTests.test_staged_ownership_metadata_blocks_refresh_without_losing_edits",
+        "publication_qualification.test_source_projection.DocsSourceProjectionTests.test_staged_projected_work_preserves_all_files",
+        "publication_qualification.test_source_projection.DocsSourceProjectionTests.test_symlinked_ownership_parent_is_preserved_before_any_write",
+        "publication_qualification.test_source_projection.DocsSourceProjectionTests.test_untracked_projected_work_preserves_all_files"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_source_projection.py",
+        "v1/shared/bijux-docs/tooling/scripts/sync_bijux_docs.sh"
+      ]
+    },
+    "publication_qualification/test_standalone_readers.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_standalone_readers.StandaloneReaderTests.test_changed_sitemap_after_preflight_preserves_all_html",
+        "publication_qualification.test_standalone_readers.StandaloneReaderTests.test_fake_material_report_configuration_is_rejected",
+        "publication_qualification.test_standalone_readers.StandaloneReaderTests.test_final_dead_reader_link_or_canonical_sitemap_change_rejects_rehashed_bundle",
+        "publication_qualification.test_standalone_readers.StandaloneReaderTests.test_mutated_report_or_purpose_cannot_rehash_into_committed_source",
+        "publication_qualification.test_standalone_readers.StandaloneReaderTests.test_native_documentation_filenames_preserve_exact_reader_destinations",
+        "publication_qualification.test_standalone_readers.StandaloneReaderTests.test_nested_index_report_cannot_rehash_a_file_canonical_into_authority",
+        "publication_qualification.test_standalone_readers.StandaloneReaderTests.test_nested_index_report_canonical_sitemap_and_reconstruction_agree",
+        "publication_qualification.test_standalone_readers.StandaloneReaderTests.test_omitted_extra_foreign_duplicate_or_different_gzip_sitemap_rejects",
+        "publication_qualification.test_standalone_readers.StandaloneReaderTests.test_reader_documentation_target_needs_real_delivered_native_controls",
+        "publication_qualification.test_standalone_readers.StandaloneReaderTests.test_reader_site_identity_cannot_be_rewritten_in_retained_evidence",
+        "publication_qualification.test_standalone_readers.StandaloneReaderTests.test_source_owned_reader_return_search_sitemap_and_csp_compose",
+        "publication_qualification.test_standalone_readers.StandaloneReaderTests.test_unknown_or_dead_documentation_purpose_rejects_before_write",
+        "publication_qualification.test_standalone_readers.StandaloneReaderTests.test_unrelated_route_cannot_gain_standalone_search_exemption",
+        "publication_qualification.test_standalone_readers.StandaloneReaderTests.test_unverified_report_still_requires_material_search",
+        "publication_qualification.test_standalone_readers.StandaloneReaderTests.test_valid_gzip_with_unexpected_large_payload_is_not_equivalent",
+        "publication_qualification.test_standalone_readers.StandaloneReaderTests.test_wrong_source_identity_cannot_supply_standalone_exemption"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_standalone_readers.py",
+        "v1/tests/source/publication_qualification/test_embedded_reports.py"
+      ]
+    },
+    "publication_qualification/test_workflow_boundary.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "publication_qualification.test_workflow_boundary.WorkflowBoundaryTests.test_control_character_and_path_data_cannot_inject_job_outputs",
+        "publication_qualification.test_workflow_boundary.WorkflowBoundaryTests.test_deployment_privileges_and_command_data_stay_in_owned_boundaries",
+        "publication_qualification.test_workflow_boundary.WorkflowBoundaryTests.test_exact_selected_bundle_passes_without_rebuilding",
+        "publication_qualification.test_workflow_boundary.WorkflowBoundaryTests.test_missing_verifier_rejects_before_output_selection",
+        "publication_qualification.test_workflow_boundary.WorkflowBoundaryTests.test_only_main_workflow_dispatch_is_admitted",
+        "publication_qualification.test_workflow_boundary.WorkflowBoundaryTests.test_repository_defaults_produce_one_output_and_actual_verifier",
+        "publication_qualification.test_workflow_boundary.WorkflowBoundaryTests.test_stale_sibling_output_cannot_replace_missing_selected_bundle",
+        "publication_qualification.test_workflow_boundary.WorkflowBoundaryTests.test_symlink_or_noncanonical_output_fails",
+        "publication_qualification.test_workflow_boundary.WorkflowBoundaryTests.test_untrusted_events_feature_refs_and_malformed_release_tags_fail"
+      ],
+      "fixtures": [
+        "v1/tests/source/publication_qualification/test_workflow_boundary.py",
+        ".github/workflows/deploy-documentation.yml"
       ]
     },
     "test_browser_source_identity.py": {
@@ -184,11 +2081,14 @@
       "owner": "ui",
       "status": "active",
       "ids": [
+        "test_distribution_admission.DistributionAdmissionTests.test_catalogue_workflow_has_one_bounded_job_per_required_owner",
         "test_distribution_admission.DistributionAdmissionTests.test_candidate_can_read_check_producer_without_write_permissions",
         "test_distribution_admission.DistributionAdmissionTests.test_checkout_uses_ordinary_clean_git_despite_redirecting_environment",
         "test_distribution_admission.DistributionAdmissionTests.test_current_main_and_exact_current_attempt_job_pass",
         "test_distribution_admission.DistributionAdmissionTests.test_current_profile_and_image_labels_keep_both_lines_separate",
         "test_distribution_admission.DistributionAdmissionTests.test_dispatch_keeps_full_source_and_consumer_proofs_separate",
+        "test_distribution_admission.DistributionAdmissionTests.test_missing_duplicate_failed_or_stale_catalogue_shard_is_refused",
+        "test_distribution_admission.DistributionAdmissionTests.test_missing_or_skipped_catalogue_evidence_cannot_qualify_a_candidate",
         "test_distribution_admission.DistributionAdmissionTests.test_native_source_actor_host_event_and_workflow_are_closed",
         "test_distribution_admission.DistributionAdmissionTests.test_newer_consumer_dispatch_does_not_replace_release_proof",
         "test_distribution_admission.DistributionAdmissionTests.test_newer_failed_retry_and_changed_main_cannot_reuse_old_success",
@@ -198,6 +2098,7 @@
         "test_distribution_admission.DistributionAdmissionTests.test_revocation_inventory_denies_image_and_source_and_malformed_records",
         "test_distribution_admission.DistributionAdmissionTests.test_same_source_dispatch_on_another_branch_does_not_replace_main_proof",
         "test_distribution_admission.DistributionAdmissionTests.test_skipped_or_duplicate_renderer_work_cannot_qualify_a_candidate",
+        "test_distribution_admission.DistributionAdmissionTests.test_targeted_shard_retry_uses_latest_physical_result_for_each_owner",
         "test_distribution_admission.DistributionAdmissionTests.test_targeted_unit_rerun_recovers_only_the_original_skipped_role",
         "test_distribution_admission.DistributionAdmissionTests.test_unknown_physical_jobs_boolean_attempts_and_inactive_jobs_refuse",
         "test_distribution_admission.DistributionAdmissionTests.test_wrong_check_producer_or_suite_cannot_qualify_a_candidate",
@@ -281,6 +2182,8 @@
       "owner": "ui",
       "status": "active",
       "ids": [
+        "test_generated_suite.GeneratedSuiteTests.test_browser_ownership_refuses_unregistered_or_changed_source",
+        "test_generated_suite.GeneratedSuiteTests.test_browser_ownership_requires_exact_disjoint_execution_owners",
         "test_generated_suite.GeneratedSuiteTests.test_empty_and_skipped_suites_do_not_pass",
         "test_generated_suite.GeneratedSuiteTests.test_missing_and_unexpected_test_ids_fail",
         "test_generated_suite.GeneratedSuiteTests.test_nested_module_runs_and_missing_or_unknown_module_fails",

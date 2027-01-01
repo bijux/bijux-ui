@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import sys
 import unittest
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT/'tests'))
@@ -28,7 +29,9 @@ class StandaloneRendererTests(unittest.TestCase):
             'bijux_passive_reader_fixture_profiles', self.shared/'security/renderer_profiles.py')
         profiles = importlib.util.module_from_spec(profiles)
         profiles.__spec__.loader.exec_module(profiles)
-        actual_runtime = profiles.environment_snapshot()
+        actual_runtime = getattr(self, '_qualified_fixture_runtime', None)
+        if actual_runtime is None:
+            actual_runtime = profiles.environment_snapshot()
         table_path = self.shared/'security/renderer-producer-admission.json'
         table = json.loads(table_path.read_text())
         fixture_profile = {'id': 'passive-reader-test-runtime', 'usage': 'verification-only',
@@ -51,7 +54,11 @@ class StandaloneRendererTests(unittest.TestCase):
         self.git(self.repo, 'add', '.bijux/shared/bijux-docs/security/renderer-producer-admission.json')
         self.git(self.repo, '-c', 'commit.gpgsign=false', 'commit', '-qm',
                  'test(docs): own verification-only passive reader runtime')
-        selected = profiles.select(self.shared, self.repo, publication=False)
+        # The enclosing renderer control independently measures the physical
+        # runtime before and after this test. Reuse this actual snapshot for
+        # fixture-only profile decisions; the renderer performs its own check.
+        with mock.patch.object(profiles, 'environment_snapshot', return_value=actual_runtime):
+            selected = profiles.select(self.shared, self.repo, publication=False)
         self.assertEqual(selected['profile_id'], fixture_profile['id'])
         self.assertEqual(selected['environment'], actual_runtime)
         self.assertEqual(selected['usage'], 'verification-only')
@@ -119,8 +126,9 @@ class StandaloneRendererTests(unittest.TestCase):
         self.assertEqual(scope['class'],'source-owned-static-reader');self.assertEqual(scope['executables'],[])
         before_public = {p.relative_to(self.site).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
                          for p in self.site.rglob('*') if p.is_file()}
-        with self.assertRaisesRegex(ValueError, 'not approved for publication'):
-            profiles.select(self.shared, self.repo, publication=True)
+        with mock.patch.object(profiles, 'environment_snapshot', return_value=actual_runtime):
+            with self.assertRaisesRegex(ValueError, 'not approved for publication'):
+                profiles.select(self.shared, self.repo, publication=True)
         self.assertEqual(before_public, {p.relative_to(self.site).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
                                        for p in self.site.rglob('*') if p.is_file()})
         self.assertEqual(table_path.read_bytes(), self.git(

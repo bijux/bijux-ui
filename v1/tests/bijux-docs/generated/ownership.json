@@ -214,9 +214,14 @@
       "owner": "ui",
       "status": "active",
       "ids": [
+        "test_public_origin_make.DocsPublicOriginMakeTests.test_direct_deployment_refuses_without_mutating_output",
         "test_public_origin_make.DocsPublicOriginMakeTests.test_explicit_invalid_origin_rejects_before_real_render_or_public_mutation",
         "test_public_origin_make.DocsPublicOriginMakeTests.test_explicit_public_override_renders_exact_canonical_origin",
         "test_public_origin_make.DocsPublicOriginMakeTests.test_inherited_empty_override_is_unset_before_actual_render",
+        "test_public_origin_make.DocsPublicOriginMakeTests.test_missing_origin_validator_preserves_existing_output",
+        "test_public_origin_make.DocsPublicOriginMakeTests.test_non_strict_publication_preserves_existing_output",
+        "test_public_origin_make.DocsPublicOriginMakeTests.test_rejected_source_preserves_existing_output",
+        "test_public_origin_make.DocsPublicOriginMakeTests.test_unicode_loopback_origins_reject_before_public_mutation",
         "test_public_origin_make.DocsPublicOriginMakeTests.test_unset_override_renders_authored_canonical_default"
       ],
       "fixtures": [

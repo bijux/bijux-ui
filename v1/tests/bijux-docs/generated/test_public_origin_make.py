@@ -107,12 +107,58 @@ raise SystemExit(subprocess.call([sys.executable, *args]))
         self.assertIn('rel="canonical" href="' + selected + '"', html)
         self.assertEqual(events[-1]["site_url"], selected)
 
+    def test_unicode_loopback_origins_reject_before_public_mutation(self):
+        for goal, variable in (("docs", "DOCS_BUILD_SITE_URL"), ("docs-check", "DOCS_CHECK_SITE_URL")):
+            for host in ("127\u30020.0.1", "127\uff0e0.0.1", "127\uff610.0.1", "\uff10x7f.0.0.1"):
+                with self.subTest(goal=goal, host=host):
+                    result, events = self.make(goal, **{variable: "https://" + host + "/"})
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn("local/private/reserved/development hostname", result.stderr)
+                    self.assertEqual(events, [])
+                    self.assertEqual(self.seed.read_text(), "Existing qualified documentation")
+
     def test_explicit_invalid_origin_rejects_before_real_render_or_public_mutation(self):
         result, events = self.make("docs-check", DOCS_CHECK_SITE_URL="http://localhost/")
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("Production site URL", result.stderr)
         self.assertEqual(events, [])
         self.assertEqual(self.seed.read_text(), "Existing qualified documentation")
+
+    def test_missing_origin_validator_preserves_existing_output(self):
+        validator = self.ui / 'v1/shared/bijux-docs/tooling/quality/validate_production_url.py'
+        validator.unlink()
+        for goal in ('docs', 'docs-check'):
+            with self.subTest(goal=goal):
+                result, events = self.make(goal, DOCS_SITE_URL=self.url)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn('validator is unavailable', result.stderr)
+                self.assertEqual(events, [])
+                self.assertEqual(self.seed.read_text(), 'Existing qualified documentation')
+
+    def test_non_strict_publication_preserves_existing_output(self):
+        for goal in ('docs', 'docs-check'):
+            with self.subTest(goal=goal):
+                result, events = self.make(goal, DOCS_PUBLICATION_FRAMEWORK='1', DOCS_BUILD_FLAGS='')
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn('requires exact --strict', result.stderr)
+                self.assertEqual(events, [])
+                self.assertEqual(self.seed.read_text(), 'Existing qualified documentation')
+
+    def test_rejected_source_preserves_existing_output(self):
+        (self.repo / 'verifier.sh').write_text('#!/bin/sh\nexit 3\n')
+        for goal in ('docs', 'docs-check'):
+            with self.subTest(goal=goal):
+                result, events = self.make(goal, DOCS_SITE_URL=self.url)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(events, [])
+                self.assertEqual(self.seed.read_text(), 'Existing qualified documentation')
+
+    def test_direct_deployment_refuses_without_mutating_output(self):
+        result, events = self.make('docs-deploy')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('exact qualified artifact', result.stderr)
+        self.assertEqual(events, [])
+        self.assertEqual(self.seed.read_text(), 'Existing qualified documentation')
 
 
 if __name__ == "__main__":

@@ -1,5 +1,6 @@
 """Bind typed catalogue renderer events to exact captured source and runtime usage."""
 from pathlib import Path
+from storage import artifacts
 import importlib.util
 import re
 import subprocess
@@ -12,7 +13,7 @@ from fixture_source import create_fixture
 HERE = Path(__file__).resolve()
 REPO = next(parent for parent in HERE.parents
             if (parent / 'shared/bijux-docs/security/catalogue_recipe.py').is_file())
-OUTPUT = REPO / 'artifacts/catalogue-renderer-tests'
+OUTPUT = artifacts(REPO) / 'catalogue-renderer-tests'
 OUTPUT.mkdir(parents=True, exist_ok=True)
 
 

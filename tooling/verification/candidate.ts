@@ -2,7 +2,8 @@
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { api, browserArtifact, browserPopulation, roleRegistry } from './observe.ts';
-import { browserJob, browserReceipt, producer, requireEvidence, selectedRun } from './required.ts';
+import { browserJob, browserReceipt, executionJob, producer, requireEvidence, selectedRun } from './required.ts';
+import { verifyGeneratedEvidence } from './generated.ts';
 
 const repositoryId = 1494041149;
 const ownerId = 222414480;
@@ -15,38 +16,41 @@ function currentMain(read: Read, source: string): void {
 }
 
 function pushVerdict(read: Read, source: string): any {
-  const history = read(`actions/workflows/verify.yml/runs?head_sha=${source}&event=push&per_page=100`);
-  const run = selectedRun(history, source, 'main', 'push', '.github/workflows/verify.yml', repositoryId);
+  const runs = read(`actions/workflows/verify.yml/runs?head_sha=${source}&event=push&per_page=100`);
+  const run = selectedRun(runs, source, 'main', 'push', '.github/workflows/verify.yml', repositoryId);
+  requireEvidence(run.run_attempt <= 20, 'verification attempt history is too large');
   const population = read(`actions/runs/${run.id}/attempts/${run.run_attempt}/jobs?per_page=100`);
-  const jobs = population.jobs;
-  requireEvidence(Number.isSafeInteger(population.total_count) && Array.isArray(jobs)
-    && jobs.length === population.total_count && jobs.length > 0 && jobs.length <= 2
-    && new Set(jobs.map((job: any) => job.name)).size === jobs.length
-    && jobs.every((job: any) => ['verify', 'integration'].includes(job.name)), 'required verdict job population is incomplete');
-  const verdicts = jobs.filter((job: any) => job.name === 'verify');
-  let exclusions = jobs.filter((job: any) => job.name === 'integration');
-  requireEvidence(verdicts.length === 1 && exclusions.length <= 1, 'required verdict roles differ');
-  for (const job of jobs) requireEvidence(Number.isSafeInteger(job.id) && job.id > 0 && job.run_id === run.id
-    && job.run_attempt === run.run_attempt && job.head_sha === source && job.status === 'completed', 'required verdict job identity differs');
-  if (!exclusions.length && run.run_attempt > 1) {
-    const original = read(`actions/runs/${run.id}/attempts/1/jobs?per_page=100`);
-    requireEvidence(Number.isSafeInteger(original.total_count) && Array.isArray(original.jobs)
-      && original.total_count === original.jobs.length, 'original push exclusion is unavailable');
-    exclusions = original.jobs.filter((job: any) => job.name === 'integration');
+  requireEvidence(Number.isSafeInteger(population.total_count) && Array.isArray(population.jobs)
+    && population.jobs.length === population.total_count && population.jobs.length > 0 && population.jobs.length <= 3,
+  'required verdict job population is incomplete');
+  const currentNames = new Set(population.jobs.map((job: any) => job.name));
+  const history = run.run_attempt > 1 && currentNames.size < 3
+    ? Array.from({ length: run.run_attempt - 1 }, (_, index) => read(`actions/runs/${run.id}/attempts/${index + 1}/jobs?per_page=100`)) : [];
+  const selected = new Map<string, any>(); const identities = new Set<number>();
+  for (const [index, item] of [...history, population].entries()) {
+    const attempt = history.length ? index + 1 : run.run_attempt;
+    requireEvidence(Number.isSafeInteger(item?.total_count) && Array.isArray(item.jobs)
+      && item.total_count === item.jobs.length && item.jobs.length > 0 && item.jobs.length <= 3
+      && new Set(item.jobs.map((job: any) => job.name)).size === item.jobs.length,
+    'required verdict attempt is incomplete');
+    for (const job of item.jobs) {
+      requireEvidence(['verify', 'node', 'integration'].includes(job.name) && Number.isSafeInteger(job.id)
+        && job.id > 0 && !identities.has(job.id) && job.run_id === run.id && job.run_attempt === attempt
+        && job.head_sha === source && job.status === 'completed', 'required verdict job identity differs');
+      identities.add(job.id); selected.set(job.name, job);
+    }
   }
-  requireEvidence(exclusions.length === 1, 'push integration exclusion is missing or duplicated');
-  const verdict = verdicts[0]; const excluded = exclusions[0];
-  requireEvidence(Number.isSafeInteger(excluded.id) && excluded.id > 0 && excluded.run_id === run.id
-    && [1, run.run_attempt].includes(excluded.run_attempt) && excluded.head_sha === source
-    && excluded.status === 'completed', 'push integration exclusion identity differs');
-  requireEvidence(verdict.conclusion === 'success' && excluded.conclusion === 'skipped'
-    && Array.isArray(excluded.steps) && excluded.steps.length === 0 && Array.isArray(verdict.steps),
-  'required verdict did not pass or push exclusion differs');
-  for (const name of ['Reconcile current engine execution', 'Enforce required UI verification']) {
+  const verdict = selected.get('verify'); const excluded = selected.get('integration');
+  requireEvidence(verdict?.run_attempt === run.run_attempt && verdict.conclusion === 'success'
+    && excluded?.conclusion === 'skipped' && Array.isArray(excluded.steps) && excluded.steps.length === 0
+    && Array.isArray(verdict.steps), 'required verdict or push exclusion differs');
+  const node = executionJob(population, run, source, 'node', history);
+  for (const name of ['Observe required UI verification', 'Retain required UI verification observation', 'Enforce required UI verification']) {
     const steps = verdict.steps.filter((step: any) => step.name === name);
     requireEvidence(steps.length === 1 && steps[0].status === 'completed' && steps[0].conclusion === 'success',
       'required verification step did not execute: ' + name);
   }
+  producer(read(`check-runs/${node.id}`), run, node, source);
   producer(read(`check-runs/${verdict.id}`), run, verdict, source);
   return run;
 }
@@ -74,7 +78,8 @@ function latestBrowser(read: Read, source: string): any {
   return latest;
 }
 
-export function qualifyCandidate(read: Read, bytes: Bytes, source: string, registry = roleRegistry, artifact = browserArtifact): any {
+export function qualifyCandidate(read: Read, bytes: Bytes, source: string, registry = roleRegistry, artifact = browserArtifact,
+  generated = verifyGeneratedEvidence): any {
   requireEvidence(/^[a-f0-9]{40}$/.test(source), 'candidate source is invalid');
   currentMain(read, source);
   const verdict = pushVerdict(read, source);
@@ -84,7 +89,9 @@ export function qualifyCandidate(read: Read, bytes: Bytes, source: string, regis
   requireEvidence(names.size === Object.keys(roles).length + 2, 'browser role declarations overlap');
   const job = browserJob(browserPopulation(read, browser), browser, source, names);
   producer(read(`check-runs/${job.id}`), browser, job, source);
-  browserReceipt(artifact(read, bytes, browser, source), browser, source, source, new Set(Object.keys(roles)));
+  const receipt = artifact(read, bytes, browser, source);
+  browserReceipt(receipt, browser, source, source, new Set(Object.keys(roles)));
+  generated(receipt, process.cwd());
   const newVerdict = pushVerdict(read, source); const newBrowser = latestBrowser(read, source);
   requireEvidence(newVerdict.id === verdict.id && newVerdict.run_attempt === verdict.run_attempt
     && newBrowser.id === browser.id && newBrowser.run_attempt === browser.run_attempt,

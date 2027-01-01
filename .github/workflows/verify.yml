@@ -6,12 +6,9 @@ on:
 permissions:
   contents: read
 jobs:
-  verify:
+  node:
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      actions: read
-      checks: read
+    timeout-minutes: 6
     defaults:
       run:
         working-directory: v2
@@ -73,18 +70,39 @@ jobs:
         env:
           BIJUX_UI_STEPS: ${{ toJSON(steps) }}
         run: node ../tooling/verification-plan.ts verify ../artifacts/verification/node.json node
+  verify:
+    needs: [node, integration]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    permissions:
+      contents: read
+      actions: read
+      checks: read
+    env:
+      BIJUX_UI_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+      BIJUX_UI_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.21.0'
       - name: Observe required UI verification
         id: required-observation
         if: always()
         continue-on-error: true
-        timeout-minutes: 30
+        timeout-minutes: 5
         working-directory: .
         env:
           GH_TOKEN: ${{ github.token }}
           BIJUX_UI_EVENT_SHA: ${{ github.sha }}
           BIJUX_UI_HEAD_BRANCH: ${{ github.event.pull_request.head.ref || github.ref_name }}
           BIJUX_UI_HEAD_REPOSITORY_ID: ${{ github.event.pull_request.head.repo.id || github.repository_id }}
-          BIJUX_NODE_RESULT: ${{ steps.node-reconciliation.outcome }}
+          BIJUX_NODE_RESULT: ${{ needs.node.result }}
           PYTHONDONTWRITEBYTECODE: '1'
         run: |
           node tooling/verification-plan.ts plan artifacts/verification/required.json
@@ -101,7 +119,7 @@ jobs:
       - name: Enforce required UI verification
         if: always()
         env:
-          NODE_RESULT: ${{ steps.node-reconciliation.outcome }}
+          NODE_RESULT: ${{ needs.node.result }}
           OBSERVATION_RESULT: ${{ steps.required-observation.outcome }}
           EVIDENCE_RESULT: ${{ steps.required-evidence.outcome }}
         run: |
@@ -109,6 +127,7 @@ jobs:
           test "$OBSERVATION_RESULT" = success
           test "$EVIDENCE_RESULT" = success
   integration:
+    timeout-minutes: 6
     env:
       BIJUX_UI_CHECKOUT_SHA: ${{ github.sha }}
       BIJUX_UI_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}

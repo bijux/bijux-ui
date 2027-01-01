@@ -4,7 +4,8 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { Pending, browserJob, browserReceipt, integrationJob, nodeVerdict, producer, requireEvidence, selectedRun } from './required.ts';
+import { Pending, browserJob, browserReceipt, executionJob, integrationJob, nodeVerdict, producer, requireEvidence, selectedRun } from './required.ts';
+import { verifyGeneratedEvidence } from './generated.ts';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const repository = 'bijux/bijux-ui';
@@ -110,7 +111,7 @@ export function browserArtifact(read: Read, bytes: Bytes, run: any, checkout: st
 }
 
 export function evaluate(read: Read, bytes: Bytes, context: any, plan: any, nodeOutcome: string,
-  registry = roleRegistry, artifact = browserArtifact): any {
+  registry = roleRegistry, artifact = browserArtifact, generated = verifyGeneratedEvidence): any {
   const { head, checkout, branch, event, headRepository } = context;
   requireEvidence(context.repository === repository && ['pull_request', 'push'].includes(event)
     && revision.test(head) && revision.test(checkout) && typeof branch === 'string' && branch.length > 0
@@ -125,16 +126,27 @@ export function evaluate(read: Read, bytes: Bytes, context: any, plan: any, node
     && current.repository?.id === 1494041149 && current.head_repository?.id === headRepository,
   'required verification run identity differs');
   const evidence: any = { schema: 1, head, checkout, node: plan.node, mkdocs: plan.mkdocs };
+  const currentJobs = jobs(read, current);
+  const names = new Set(currentJobs.jobs.map((job: any) => job.name));
+  requireEvidence(current.run_attempt <= 20, 'verification attempt history is too large');
+  const needsHistory = !names.has('node') || (event === 'pull_request' && !names.has('integration'));
+  const history = needsHistory && current.run_attempt > 1
+    ? Array.from({ length: current.run_attempt - 1 }, (_, index) =>
+      read(`actions/runs/${current.id}/attempts/${index + 1}/jobs?per_page=100`)) : [];
+  const node = executionJob(currentJobs, current, head, 'node', history);
+  check(read, current, node, head); evidence.node_job = node.id;
   if (event === 'pull_request') {
-    const integration = integrationJob(jobs(read, current), current, head);
+    const integration = integrationJob(currentJobs, current, head, history);
     check(read, current, integration, head); evidence.integration_job = integration.id;
   }
   if (plan.mkdocs) {
     const unit = matching(read, 'mkdocs-unit.yml', head, branch, event, headRepository);
     requireEvidence(unit.path === unitPath, 'unit workflow differs');
     const population = jobs(read, unit);
-    const original = unit.run_attempt > 1 && population.total_count === 1
-      ? read(`actions/runs/${unit.id}/attempts/1/jobs?per_page=100`) : undefined;
+    requireEvidence(unit.run_attempt <= 20, 'unit workflow attempt history is too large');
+    const original = unit.run_attempt > 1 && population.total_count < 6
+      ? Array.from({ length: unit.run_attempt - 1 }, (_, index) =>
+        read(`actions/runs/${unit.id}/attempts/${index + 1}/jobs?per_page=100`)) : undefined;
     const unitResult = unitJob(population, unit, head, original);
     unitProducer(read(`check-runs/${unitResult.id}`), unit, unitResult, head);
     const browser = matching(read, 'mkdocs-browser.yml', head, branch, event, headRepository);
@@ -144,7 +156,9 @@ export function evaluate(read: Read, bytes: Bytes, context: any, plan: any, node
     requireEvidence(names.size === Object.keys(roles).length + 2, 'browser role declarations overlap');
     const aggregate = browserJob(browserPopulation(read, browser), browser, head, names);
     check(read, browser, aggregate, head);
-    browserReceipt(artifact(read, bytes, browser, checkout), browser, head, checkout, new Set(Object.keys(roles)));
+    const receipt = artifact(read, bytes, browser, checkout);
+    browserReceipt(receipt, browser, head, checkout, new Set(Object.keys(roles)));
+    generated(receipt, root);
     for (const [observed, file] of [[unit, 'mkdocs-unit.yml'], [browser, 'mkdocs-browser.yml']] as const) {
       const latest = matching(read, file, head, branch, event, headRepository);
       requireEvidence(latest.id === observed.id && latest.run_attempt === observed.run_attempt, 'workflow attempt changed during observation');
@@ -161,7 +175,7 @@ async function main(): Promise<void> {
     headRepository: Number(env.BIJUX_UI_HEAD_REPOSITORY_ID ?? 0), runId: Number(env.GITHUB_RUN_ID ?? 0),
     attempt: Number(env.GITHUB_RUN_ATTEMPT ?? 0) };
   const plan = JSON.parse(readFileSync(resolve(root, 'artifacts/verification/required.json'), 'utf8'));
-  const deadline = Date.now() + 25 * 60 * 1000;
+  const deadline = Date.now() + 4.5 * 60 * 1000;
   for (;;) {
     try {
       const result = evaluate(path => api(path), path => api(path, true), context, plan, env.BIJUX_NODE_RESULT ?? '');

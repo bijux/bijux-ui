@@ -2,12 +2,61 @@
 from __future__ import annotations
 
 import argparse
+import ast
+import importlib.util
 import json
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
+
+
+def browser_ownership(root: Path, manifest: Path, renderer_ids: set[str], command_ids: set[str]) -> int:
+    """Reconcile source ownership only; browser receipts establish execution."""
+    declaration = json.loads(manifest.read_text())
+    if declaration.get("schema") != 1 or not isinstance(declaration.get("modules"), dict):
+        raise ValueError("Invalid generated-test ownership manifest")
+    modules = declaration["modules"]
+    actual_paths = {p.relative_to(root).as_posix() for p in root.rglob("test_*.py") if p.is_file()}
+    if not actual_paths or actual_paths != set(modules):
+        raise ValueError("Generated-test module discovery differs from ownership")
+    declared: list[str] = []
+    for name in sorted(actual_paths):
+        item = modules[name]
+        if item.get("owner") != "ui" or item.get("status") != "active":
+            raise ValueError("Generated-test ownership must be active and explicit")
+        ids = item.get("ids")
+        if not isinstance(ids, list) or not ids or len(ids) != len(set(ids)):
+            raise ValueError("Generated-test IDs must be nonempty and unique")
+        path = root / name
+        tree = ast.parse(path.read_text())
+        discovered = [f"{path.stem}.{node.name}.{method.name}" for node in tree.body
+                      if isinstance(node, ast.ClassDef) for method in node.body
+                      if isinstance(method, (ast.FunctionDef, ast.AsyncFunctionDef)) and method.name.startswith("test_")]
+        if len(discovered) != len(set(discovered)) or set(discovered) != set(ids):
+            raise ValueError(f"Generated-test IDs differ from source: {name}")
+        declared.extend(ids)
+    if len(declared) != len(set(declared)):
+        raise ValueError("Generated-test IDs overlap across modules")
+    expected = set(declared)
+    if expected & renderer_ids & command_ids or expected - (renderer_ids | command_ids):
+        raise ValueError("Browser control ownership is missing or overlapping")
+    return len(expected)
+
+
+def browser_control_ids(repo: Path) -> tuple[set[str], set[str]]:
+    root = repo / "v1/tests/bijux-docs/execution"
+    def load(name: str, path: Path):
+        spec = importlib.util.spec_from_file_location(name, path)
+        if spec is None or spec.loader is None:
+            raise ValueError("Browser control source is unavailable")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module
+    renderer = load("generated_renderer_ownership", root / "renderer_controls.py")
+    commands = load("generated_command_ownership", root / "publication_gate.py")
+    return set(renderer.expected_python_ids()), set(commands.EXPECTED_IDS)
 
 
 class InventoryResult(unittest.TextTestResult):
@@ -122,7 +171,15 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--allow-pending", action="store_true", help="run portable modules while explicitly reporting unresolved modules")
     parser.add_argument("--source", action="store_true", help="qualify source and nested artifact-validation tests")
+    parser.add_argument("--check-browser-ownership", action="store_true", help="reconcile ownership without claiming execution")
     args = parser.parse_args()
+    if args.check_browser_ownership:
+        if args.source or args.allow_pending:
+            parser.error("Browser ownership applies only to complete generated tests")
+        renderer, commands = browser_control_ids(repo)
+        count = browser_ownership(root, root / "ownership.json", renderer, commands)
+        print(f"Browser control ownership covers {count} generated IDs; execution requires browser receipts")
+        return 0
     if args.source:
         root = repo / "v1/tests/source"
     return execute(root, root / "ownership.json", repo / ("artifacts/v1/source-tests/inventory.json" if args.source else "artifacts/v1/generated-tests/inventory.json"), args.allow_pending, root if args.source else None)

@@ -5,6 +5,7 @@ import importlib.util
 import io
 import os
 from pathlib import Path
+from storage import artifacts
 import subprocess
 import sys
 import tempfile
@@ -18,7 +19,7 @@ from mkdocs.structure.pages import Page
 HERE = Path(__file__).resolve()
 REPO = next(parent for parent in HERE.parents
             if (parent / 'shared/bijux-docs/security/catalogue_sources.py').is_file())
-ARTIFACTS = REPO / 'artifacts/catalogue-native-sources'
+ARTIFACTS = artifacts(REPO) / 'catalogue-native-sources'
 ARTIFACTS.mkdir(parents=True, exist_ok=True)
 MODULE = REPO / 'shared/bijux-docs/security/catalogue_sources.py'
 spec = importlib.util.spec_from_file_location('bijux_catalogue_native_sources', MODULE)

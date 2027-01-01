@@ -1,5 +1,6 @@
 """Typed owner selection controls; provider acceptance is an explicit unit fixture."""
 from pathlib import Path
+from storage import artifacts
 import copy
 import importlib.util
 import subprocess
@@ -12,7 +13,7 @@ from fixture_source import create_fixture
 HERE = Path(__file__).resolve()
 REPO = next(parent for parent in HERE.parents
             if (parent / 'shared/bijux-docs/security/catalogue_recipe.py').is_file())
-OUTPUT = REPO / 'artifacts/catalogue-checkpoint-tests'
+OUTPUT = artifacts(REPO) / 'catalogue-checkpoint-tests'
 OUTPUT.mkdir(parents=True, exist_ok=True)
 
 

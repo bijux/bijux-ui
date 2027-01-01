@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-from v1.tests.source.generated_suite import execute
+from v1.tests.source.generated_suite import browser_ownership, execute
 
 
 class GeneratedSuiteTests(unittest.TestCase):
@@ -25,6 +25,30 @@ class GeneratedSuiteTests(unittest.TestCase):
 
     def declaration(self, modules):
         self.manifest.write_text(json.dumps({"schema": 1, "modules": modules}))
+
+    def test_browser_ownership_requires_exact_disjoint_execution_owners(self):
+        (self.suite / "test_case.py").write_text(
+            "import unittest\nclass Example(unittest.TestCase):\n def test_first(self): pass\n def test_second(self): pass\n")
+        first, second = ("test_case.Example.test_first", "test_case.Example.test_second")
+        self.declaration({"test_case.py": {"owner": "ui", "status": "active", "ids": [first, second]}})
+        self.assertEqual(browser_ownership(self.suite, self.manifest, {first}, {second}), 2)
+        for renderer, commands in (({first}, set()), ({first, second}, {second})):
+            with self.subTest(renderer=renderer, commands=commands), self.assertRaises(ValueError):
+                browser_ownership(self.suite, self.manifest, renderer, commands)
+
+    def test_browser_ownership_refuses_unregistered_or_changed_source(self):
+        path = self.suite / "test_case.py"
+        path.write_text("import unittest\nclass Example(unittest.TestCase):\n def test_first(self): pass\n")
+        first = "test_case.Example.test_first"
+        self.declaration({"test_case.py": {"owner": "ui", "status": "active", "ids": [first]}})
+        self.assertEqual(browser_ownership(self.suite, self.manifest, {first}, set()), 1)
+        path.write_text(path.read_text() + " def test_hidden(self): pass\n")
+        with self.assertRaises(ValueError):
+            browser_ownership(self.suite, self.manifest, {first}, set())
+        path.write_text("import unittest\nclass Example(unittest.TestCase):\n def test_first(self): pass\n")
+        (self.suite / "test_extra.py").write_text("import unittest\n")
+        with self.assertRaises(ValueError):
+            browser_ownership(self.suite, self.manifest, {first}, set())
 
     def test_nested_module_runs_and_missing_or_unknown_module_fails(self):
         nested = self.suite / "nested"
