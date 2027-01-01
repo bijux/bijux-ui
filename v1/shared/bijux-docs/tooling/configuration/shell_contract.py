@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from typing import cast
 from urllib.parse import urlsplit
 
 
@@ -13,19 +14,19 @@ def require(condition: bool, source: str, field: str, message: str) -> None:
 
 def mapping(value: object, source: str, field: str) -> dict:
     require(isinstance(value, dict), source, field, "must be a mapping")
-    return value
+    return cast(dict, value)
 
 
 def text(value: object, source: str, field: str) -> str:
     require(isinstance(value, str) and bool(value.strip()), source, field, "must be a non-empty string")
-    return value
+    return cast(str, value)
 
 
 def registry(links: object, source: str) -> list[dict]:
     """Validate source records before comparing them to the canonical registry."""
     require(isinstance(links, list) and bool(links), source, "extra.bijux.hub_links", "must be a non-empty list")
     keys = set()
-    for index, value in enumerate(links, start=1):
+    for index, value in enumerate(cast(list, links), start=1):
         field = f"extra.bijux.hub_links[{index}]"
         link = mapping(value, source, field)
         key = text(link.get("key"), source, field + ".key")
@@ -41,7 +42,7 @@ def registry(links: object, source: str) -> list[dict]:
         except ValueError:
             valid = False
         require(valid and not any(character.isspace() or ord(character) < 32 for character in url), source, field + ".url", "must be an absolute HTTP(S) URL without credentials or whitespace")
-    return links
+    return cast(list[dict], links)
 
 
 def validate_settings(config: object, source: str, role: str) -> dict:

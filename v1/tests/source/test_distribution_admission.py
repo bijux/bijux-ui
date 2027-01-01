@@ -47,7 +47,7 @@ def metadata():
                  'conclusion': 'success', 'run_attempt': 2}]},
             'actions/workflows/mkdocs-unit.yml/runs?head_sha=' + SOURCE + '&event=workflow_dispatch&per_page=100':
                 {'total_count': 0, 'workflow_runs': []},
-            'actions/runs/42/attempts/2/jobs?per_page=100': {'total_count': 7, 'jobs': [{'id': 84, 'name': 'mkdocs-unit',
+            'actions/runs/42/attempts/2/jobs?per_page=100': {'total_count': 8, 'jobs': [{'id': 84, 'name': 'mkdocs-unit',
                  'run_id': 42, 'run_attempt': 2, 'head_sha': SOURCE, 'status': 'completed', 'conclusion': 'success',
                  'steps': [{'name': name, 'status': 'completed', 'conclusion': 'success'}
                            for name in EXECUTED_STEPS]},
@@ -61,7 +61,11 @@ def metadata():
                 {'id': 99, 'name': 'mkdocs-package', 'run_id': 42, 'run_attempt': 2, 'head_sha': SOURCE,
                  'status': 'completed', 'conclusion': 'success',
                  'steps': [{'name': name, 'status': 'completed', 'conclusion': 'success'}
-                           for name in ('Build and verify installed MkDocs package', 'Retain installed consumer receipts')]}]},
+                           for name in ('Build and verify installed MkDocs package', 'Retain installed consumer receipts')]},
+                {'id': 200, 'name': 'mkdocs-quality', 'run_id': 42, 'run_attempt': 2, 'head_sha': SOURCE,
+                 'status': 'completed', 'conclusion': 'success',
+                 'steps': [{'name': name, 'status': 'completed', 'conclusion': 'success'}
+                           for name in ('Install pinned MkDocs quality tools', 'Run MkDocs quality checks')]}]},
             'check-runs/84': {'id': 84, 'name': 'mkdocs-unit', 'head_sha': SOURCE,
                               'status': 'completed', 'conclusion': 'success',
                               'app': {'id': 15368}, 'check_suite': {'id': 77}}}
@@ -130,7 +134,7 @@ class DistributionAdmissionTests(unittest.TestCase):
             job['run_attempt'] = 1
         data['actions/runs/42/attempts/1/jobs?per_page=100'] = original
         current['jobs'].pop(1)
-        current['total_count'] = 6
+        current['total_count'] = 7
         self.assertEqual(admission.current(SOURCE, data.__getitem__)['gate_job'], 84)
         for change in ('executed-exclusion', 'wrong-attempt', 'wrong-source'):
             altered = copy.deepcopy(data)
@@ -141,7 +145,7 @@ class DistributionAdmissionTests(unittest.TestCase):
             with self.subTest(change=change), self.assertRaises(ValueError): admission.current(SOURCE, altered.__getitem__)
 
     def test_skipped_or_duplicate_renderer_work_cannot_qualify_a_candidate(self):
-        for change in ['skipped', 'missing', 'duplicate', 'dispatch-executed', 'dispatch-missing', 'package-missing', 'package-step-skipped']:
+        for change in ['skipped', 'missing', 'duplicate', 'dispatch-executed', 'dispatch-missing', 'package-missing', 'package-step-skipped', 'quality-missing', 'quality-step-skipped']:
             data = metadata()
             jobs = data['actions/runs/42/attempts/2/jobs?per_page=100']
             steps = jobs['jobs'][0]['steps']
@@ -149,9 +153,10 @@ class DistributionAdmissionTests(unittest.TestCase):
             elif change == 'missing': steps.pop(0)
             elif change == 'duplicate': steps.append(copy.deepcopy(steps[0]))
             elif change == 'dispatch-executed': jobs['jobs'][1]['conclusion'] = 'success'
-            elif change == 'package-step-skipped': jobs['jobs'][-1]['steps'][0]['conclusion'] = 'skipped'
+            elif change == 'package-step-skipped': jobs['jobs'][6]['steps'][0]['conclusion'] = 'skipped'
+            elif change == 'quality-step-skipped': jobs['jobs'][7]['steps'][0]['conclusion'] = 'skipped'
             else:
-                jobs['jobs'].pop(-1 if change == 'package-missing' else 1); jobs['total_count'] = 6
+                jobs['jobs'].pop(6 if change == 'package-missing' else -1 if change == 'quality-missing' else 1); jobs['total_count'] = 7
                 data['actions/runs/42/attempts/1/jobs?per_page=100'] = {'total_count': 0, 'jobs': []}
             with self.subTest(change=change), self.assertRaises(ValueError):
                 admission.current(SOURCE, data.__getitem__)
@@ -303,9 +308,9 @@ class DistributionAdmissionTests(unittest.TestCase):
         self.assertEqual(admission.current(SOURCE, data.__getitem__)['gate_run'], 42)
         collapsed = copy.deepcopy(data)
         group = collapsed['actions/runs/43/attempts/2/jobs?per_page=100']
-        group['jobs'] = group['jobs'][:3] + [group['jobs'][-1]]
+        group['jobs'] = group['jobs'][:3] + group['jobs'][-2:]
         group['jobs'][2]['name'] = 'catalogue'
-        group['total_count'] = 4
+        group['total_count'] = 5
         self.assertEqual(admission.current(SOURCE, collapsed.__getitem__)['gate_run'], 42)
         targeted = copy.deepcopy(data)
         original = copy.deepcopy(targeted['actions/runs/43/attempts/2/jobs?per_page=100'])

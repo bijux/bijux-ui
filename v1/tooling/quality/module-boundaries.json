@@ -509,7 +509,15 @@
       "role": "release",
       "loaders": {}
     },
+    "tooling/quality/check.py": {
+      "role": "verification",
+      "loaders": {}
+    },
     "tooling/quality/module_boundaries.py": {
+      "role": "verification",
+      "loaders": {}
+    },
+    "tooling/quality/setup.py": {
       "role": "verification",
       "loaders": {}
     },

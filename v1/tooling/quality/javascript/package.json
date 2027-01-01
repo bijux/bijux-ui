@@ -1,0 +1,9 @@
+{
+  "name": "bijux-mkdocs-quality",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "eslint": "9.39.2",
+    "globals": "16.5.0"
+  }
+}

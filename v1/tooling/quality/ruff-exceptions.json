@@ -1,0 +1,235 @@
+{
+  "schema": 1,
+  "exceptions": [
+    {
+      "path": "v1/shared/bijux-docs/security/csp.py",
+      "code": "F401",
+      "source": "import subprocess",
+      "message": "`subprocess` imported but unused",
+      "owner": "bijux-ui",
+      "reason": "Retained existing import or binding pending review of its dynamic and compatibility callers.",
+      "remove_when": "Remove after its callers and compatibility role have been reviewed.",
+      "review_by": "2028-01-01"
+    },
+    {
+      "path": "v1/shared/bijux-docs/security/csp.py",
+      "code": "F401",
+      "source": "import sys",
+      "message": "`sys` imported but unused",
+      "owner": "bijux-ui",
+      "reason": "Retained existing import or binding pending review of its dynamic and compatibility callers.",
+      "remove_when": "Remove after its callers and compatibility role have been reviewed.",
+      "review_by": "2028-01-01"
+    },
+    {
+      "path": "v1/shared/bijux-docs/security/embedded_reports/integration.py",
+      "code": "F401",
+      "source": "reviewed_recipe,",
+      "message": "`.html.reviewed_recipe` imported but unused",
+      "owner": "bijux-ui",
+      "reason": "Retained existing import or binding pending review of its dynamic and compatibility callers.",
+      "remove_when": "Remove after its callers and compatibility role have been reviewed.",
+      "review_by": "2028-01-01"
+    },
+    {
+      "path": "v1/shared/bijux-docs/security/embedded_reports/reader.py",
+      "code": "F401",
+      "source": "import json",
+      "message": "`json` imported but unused",
+      "owner": "bijux-ui",
+      "reason": "Retained existing import or binding pending review of its dynamic and compatibility callers.",
+      "remove_when": "Remove after its callers and compatibility role have been reviewed.",
+      "review_by": "2028-01-01"
+    },
+    {
+      "path": "v1/shared/bijux-docs/security/producer_authority.py",
+      "code": "F401",
+      "source": "from mkdocs.commands.build import build",
+      "message": "`mkdocs.commands.build.build` imported but unused",
+      "owner": "bijux-ui",
+      "reason": "Retained existing import or binding pending review of its dynamic and compatibility callers.",
+      "remove_when": "Remove after its callers and compatibility role have been reviewed.",
+      "review_by": "2028-01-01"
+    },
+    {
+      "path": "v1/shared/bijux-docs/security/producer_capabilities.py",
+      "code": "F401",
+      "source": "import marshal",
+      "message": "`marshal` imported but unused",
+      "owner": "bijux-ui",
+      "reason": "Retained existing import or binding pending review of its dynamic and compatibility callers.",
+      "remove_when": "Remove after its callers and compatibility role have been reviewed.",
+      "review_by": "2028-01-01"
+    },
+    {
+      "path": "v1/shared/bijux-docs/security/redirects.py",
+      "code": "F401",
+      "source": "import re",
+      "message": "`re` imported but unused",
+      "owner": "bijux-ui",
+      "reason": "Retained existing import or binding pending review of its dynamic and compatibility callers.",
+      "remove_when": "Remove after its callers and compatibility role have been reviewed.",
+      "review_by": "2028-01-01"
+    },
+    {
+      "path": "v1/shared/bijux-docs/security/render_publication.py",
+      "code": "F401",
+      "source": "from mkdocs.commands.build import build",
+      "message": "`mkdocs.commands.build.build` imported but unused",
+      "owner": "bijux-ui",
+      "reason": "Retained existing import or binding pending review of its dynamic and compatibility callers.",
+      "remove_when": "Remove after its callers and compatibility role have been reviewed.",
+      "review_by": "2028-01-01"
+    },
+    {
+      "path": "v1/tests/source/browser_qualification/test_batch_ownership.py",
+      "code": "F401",
+      "source": "import ast",
+      "message": "`ast` imported but unused",
+      "owner": "bijux-ui",
+      "reason": "Retained existing import or binding pending review of its dynamic and compatibility callers.",
+      "remove_when": "Remove after its callers and compatibility role have been reviewed.",
+      "review_by": "2028-01-01"
+    },
+    {
+      "path": "v1/tests/source/browser_qualification/test_persisted_reader.py",
+      "code": "F401",
+      "source": "import copy",
+      "message": "`copy` imported but unused",
+      "owner": "bijux-ui",
+      "reason": "Retained existing import or binding pending review of its dynamic and compatibility callers.",
+      "remove_when": "Remove after its callers and compatibility role have been reviewed.",
+      "review_by": "2028-01-01"
+    },
+    {
+      "path": "v1/tests/source/browser_qualification/test_workflow_collection.py",
+      "code": "F401",
+      "source": "from datetime import datetime, timezone",
+      "message": "`datetime.datetime` imported but unused",
+      "owner": "bijux-ui",
+      "reason": "Retained existing import or binding pending review of its dynamic and compatibility callers.",
+      "remove_when": "Remove after its callers and compatibility role have been reviewed.",
+      "review_by": "2028-01-01"
+    },
+    {
+      "path": "v1/tests/source/browser_qualification/test_workflow_collection.py",
+      "code": "F401",
+      "source": "from datetime import datetime, timezone",
+      "message": "`datetime.timezone` imported but unused",
+      "owner": "bijux-ui",
+      "reason": "Retained existing import or binding pending review of its dynamic and compatibility callers.",
+      "remove_when": "Remove after its callers and compatibility role have been reviewed.",
+      "review_by": "2028-01-01"
+    },
+    {
+      "path": "v1/tests/source/browser_qualification/test_workflow_lineage.py",
+      "code": "F401",
+      "source": "from datetime import datetime, timezone",
+      "message": "`datetime.datetime` imported but unused",
+      "owner": "bijux-ui",
+      "reason": "Retained existing import or binding pending review of its dynamic and compatibility callers.",
+      "remove_when": "Remove after its callers and compatibility role have been reviewed.",
+      "review_by": "2028-01-01"
+    },
+    {
+      "path": "v1/tests/source/browser_qualification/test_workflow_lineage.py",
+      "code": "F401",
+      "source": "from datetime import datetime, timezone",
+      "message": "`datetime.timezone` imported but unused",
+      "owner": "bijux-ui",
+      "reason": "Retained existing import or binding pending review of its dynamic and compatibility callers.",
+      "remove_when": "Remove after its callers and compatibility role have been reviewed.",
+      "review_by": "2028-01-01"
+    },
+    {
+      "path": "v1/tests/source/generated_publication_fixture.py",
+      "code": "F401",
+      "source": "import json",
+      "message": "`json` imported but unused",
+      "owner": "bijux-ui",
+      "reason": "Retained existing import or binding pending review of its dynamic and compatibility callers.",
+      "remove_when": "Remove after its callers and compatibility role have been reviewed.",
+      "review_by": "2028-01-01"
+    },
+    {
+      "path": "v1/tests/source/publication_qualification/test_branding.py",
+      "code": "F401",
+      "source": "import importlib.util",
+      "message": "`importlib.util` imported but unused",
+      "owner": "bijux-ui",
+      "reason": "Retained existing import or binding pending review of its dynamic and compatibility callers.",
+      "remove_when": "Remove after its callers and compatibility role have been reviewed.",
+      "review_by": "2028-01-01"
+    },
+    {
+      "path": "v1/tests/source/publication_qualification/test_command_receipts.py",
+      "code": "F401",
+      "source": "from unittest.mock import patch",
+      "message": "`unittest.mock.patch` imported but unused",
+      "owner": "bijux-ui",
+      "reason": "Retained existing import or binding pending review of its dynamic and compatibility callers.",
+      "remove_when": "Remove after its callers and compatibility role have been reviewed.",
+      "review_by": "2028-01-01"
+    },
+    {
+      "path": "v1/tests/source/publication_qualification/test_committed_links.py",
+      "code": "F401",
+      "source": "import os",
+      "message": "`os` imported but unused",
+      "owner": "bijux-ui",
+      "reason": "Retained existing import or binding pending review of its dynamic and compatibility callers.",
+      "remove_when": "Remove after its callers and compatibility role have been reviewed.",
+      "review_by": "2028-01-01"
+    },
+    {
+      "path": "v1/tests/source/publication_qualification/test_qualified_manifest.py",
+      "code": "F401",
+      "source": "import os",
+      "message": "`os` imported but unused",
+      "owner": "bijux-ui",
+      "reason": "Retained existing import or binding pending review of its dynamic and compatibility callers.",
+      "remove_when": "Remove after its callers and compatibility role have been reviewed.",
+      "review_by": "2028-01-01"
+    },
+    {
+      "path": "v1/tests/source/publication_qualification/test_qualified_manifest.py",
+      "code": "F401",
+      "source": "import re",
+      "message": "`re` imported but unused",
+      "owner": "bijux-ui",
+      "reason": "Retained existing import or binding pending review of its dynamic and compatibility callers.",
+      "remove_when": "Remove after its callers and compatibility role have been reviewed.",
+      "review_by": "2028-01-01"
+    },
+    {
+      "path": "v1/tests/source/publication_qualification/test_qualified_manifest.py",
+      "code": "F401",
+      "source": "import tempfile",
+      "message": "`tempfile` imported but unused",
+      "owner": "bijux-ui",
+      "reason": "Retained existing import or binding pending review of its dynamic and compatibility callers.",
+      "remove_when": "Remove after its callers and compatibility role have been reviewed.",
+      "review_by": "2028-01-01"
+    },
+    {
+      "path": "v1/tests/source/publication_qualification/test_reader_publication.py",
+      "code": "F401",
+      "source": "import os",
+      "message": "`os` imported but unused",
+      "owner": "bijux-ui",
+      "reason": "Retained existing import or binding pending review of its dynamic and compatibility callers.",
+      "remove_when": "Remove after its callers and compatibility role have been reviewed.",
+      "review_by": "2028-01-01"
+    },
+    {
+      "path": "v1/tests/source/publication_qualification/test_reader_renderer.py",
+      "code": "F401",
+      "source": "import json",
+      "message": "`json` imported but unused",
+      "owner": "bijux-ui",
+      "reason": "Retained existing import or binding pending review of its dynamic and compatibility callers.",
+      "remove_when": "Remove after its callers and compatibility role have been reviewed.",
+      "review_by": "2028-01-01"
+    }
+  ]
+}

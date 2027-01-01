@@ -2244,6 +2244,20 @@
         "v1/tooling/quality/module-boundaries.json"
       ]
     },
+    "test_quality_checks.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "test_quality_checks.QualityCheckTests.test_changed_source_does_not_match_an_old_exception",
+        "test_quality_checks.QualityCheckTests.test_exact_exception_is_accepted_but_new_and_resolved_findings_fail",
+        "test_quality_checks.QualityCheckTests.test_expired_unowned_and_incomplete_exceptions_fail"
+      ],
+      "fixtures": [
+        "v1/tests/source/test_quality_checks.py",
+        "v1/tooling/quality/check.py",
+        "v1/tooling/quality/ruff-exceptions.json"
+      ]
+    },
     "test_projection_authority.py": {
       "owner": "ui",
       "status": "active",
