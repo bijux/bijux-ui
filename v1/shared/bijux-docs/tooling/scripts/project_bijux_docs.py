@@ -13,6 +13,18 @@ from types import ModuleType
 OWNERSHIP = '.bijux/docs-projection.json'
 STD_ORIGINS = ('https://github.com/bijux/bijux-std.git', 'git@github.com:bijux/bijux-std.git')
 UI_ORIGINS = ('https://github.com/bijux/bijux-ui.git', 'git@github.com:bijux/bijux-ui.git')
+
+
+def load_shell_resources():
+    """Load the adjacent contract without writing bytecode to synchronized source."""
+    path = Path(__file__).resolve().parent.parent / 'configuration/shell_resources.py'
+    module = ModuleType('bijux_shell_resources')
+    module.__file__ = str(path)
+    exec(compile(path.read_bytes(), str(path), 'exec'), module.__dict__)
+    return module
+
+
+SHELL_RESOURCES = load_shell_resources()
 # Reviewed destinations from the accepted copier, rather than wildcard ownership.
 # Root main.html and newly introduced partials/assets are deliberately absent.
 LEGACY = frozenset([
@@ -42,12 +54,8 @@ def source_destination(source: str) -> str:
     if relative.is_absolute() or '..' in relative.parts or relative.as_posix() != source:
         raise RuntimeError('Unsafe projection ownership source: ' + source)
     if source.startswith('bijux-docs/'):
-        path = Path(__file__).resolve().parent.parent / 'configuration/shell_resources.py'
-        module = ModuleType('bijux_shell_resources')
-        module.__file__ = str(path)
-        exec(compile(path.read_bytes(), str(path), 'exec'), module.__dict__)
         try:
-            return 'docs/' + module.destination(source.removeprefix('bijux-docs/'))
+            return 'docs/' + SHELL_RESOURCES.destination(source.removeprefix('bijux-docs/'))
         except ValueError as error:
             raise RuntimeError('Unmanaged projection ownership source: ' + source) from error
     if source in ('bijux-makes-py/root/docs.mk', 'bijux-makes-py/ci/docs.mk'):
@@ -278,22 +286,19 @@ def projection(repo: Path, shared: Path, context: dict | None = None) -> list[tu
     for part in required:
         if not (shared / 'partials' / part).is_file():
             raise RuntimeError('Missing canonical partial: ' + part)
-    for path in sorted((shared / 'partials').rglob('*.html')):
-        relative = path.relative_to(shared/'partials')
-        destination = repo/'docs/overrides/main.html' if relative.as_posix() == 'main.html' else repo/'docs/overrides/partials'/relative
-        files.append((path,destination))
-    for path in sorted((shared / 'styles').iterdir()):
-        if path.is_file() and path.suffix == '.css':
-            files.append((path, repo / 'docs/assets/styles' / path.name))
-    for path in sorted((shared / 'scripts').iterdir()):
-        if path.is_file() and path.suffix == '.js' and path.name not in {'nav-sync.js', 'mermaid-init.js', 'external-links.js'}:
-            files.append((path, repo / 'docs/assets/javascripts/shell' / path.name))
-    files.extend((shared / 'scripts' / src, repo / 'docs/assets/javascripts' / dst) for src, dst in (
-        ('nav-sync.js', 'navigation-sync.js'), ('mermaid-init.js', 'mermaid-init.js'),
-        ('external-links.js', 'external-links.js')))
-    for path in sorted((shared / 'assets').rglob('*')):
-        if path.is_file():
-            files.append((path, repo / 'docs/assets' / path.relative_to(shared / 'assets')))
+    # Selection is distinct from naming: the shared contract owns each destination.
+    required_scripts = ('nav-sync.js', 'mermaid-init.js', 'external-links.js')
+    missing_scripts = [str(shared / 'scripts' / name) for name in required_scripts
+                       if not (shared / 'scripts' / name).is_file()]
+    if missing_scripts:
+        raise RuntimeError('Missing canonical projection inputs: ' + ', '.join(missing_scripts))
+    shell_sources = [*sorted((shared / 'partials').rglob('*.html')),
+                     *(path for path in sorted((shared / 'styles').iterdir()) if path.is_file() and path.suffix == '.css'),
+                     *(path for path in sorted((shared / 'scripts').iterdir()) if path.is_file() and path.suffix == '.js'),
+                     *(path for path in sorted((shared / 'assets').rglob('*')) if path.is_file())]
+    for path in shell_sources:
+        source = 'bijux-docs/' + path.relative_to(shared).as_posix()
+        files.append((path, repo / source_destination(source)))
     # Existing Python profiles declare applicability; unrelated Make files are product-owned.
     for name in ('root/docs.mk', 'ci/docs.mk'):
         dst = repo / 'makes/bijux-py' / name
