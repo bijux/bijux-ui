@@ -2,7 +2,8 @@
   "schema": 1,
   "batches": {
     "navigation-links": ["navigation-destinations", "links"],
-    "navigation-viewports": ["navigation-phone", "navigation-compact", "navigation-desktop"],
+    "navigation-phone": ["navigation-phone"],
+    "navigation-wide": ["navigation-compact", "navigation-desktop"],
     "navigation-controls": ["navigation-controls"],
     "search-modality": ["search", "search-shortcut-modality", "search-invoker"],
     "reader-history": ["reader", "native-reader-history"],
