@@ -2218,6 +2218,7 @@
       "owner": "ui",
       "status": "active",
       "ids": [
+        "test_mkdocs_package.MkDocsPackageTests.test_installed_resources_match_wheel_and_reject_mutation",
         "test_mkdocs_package.MkDocsPackageTests.test_nonempty_or_linked_output_is_never_overwritten",
         "test_mkdocs_package.MkDocsPackageTests.test_wheel_refuses_unsafe_or_foreign_namespaces",
         "test_mkdocs_package.MkDocsPackageTests.test_wheel_requires_exact_source_resources"

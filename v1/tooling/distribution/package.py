@@ -34,6 +34,32 @@ def verify_wheel(path: Path, expected: dict[str, str]) -> None:
             raise ValueError('package resources differ from the staged source')
 
 
+def verify_install(wheel: Path, installed: Path) -> int:
+    """Compare installed package resources with the built wheel, excluding bytecode caches."""
+    if any(path.is_symlink() for path in (installed, *installed.parents)) or not installed.is_dir():
+        raise ValueError('installed package root is unavailable or linked')
+    with ZipFile(wheel) as archive:
+        names = archive.namelist()
+        if len(names) != len(set(names)):
+            raise ValueError('package archive has duplicate entries')
+        expected = {name.removeprefix('bijux_mkdocs/'): hashlib.sha256(archive.read(name)).hexdigest()
+                    for name in names if name.startswith('bijux_mkdocs/') and not name.endswith('/')}
+    if not expected:
+        raise ValueError('wheel has no renderer resources')
+    observed = {}
+    for path in sorted(installed.rglob('*')):
+        relative = path.relative_to(installed)
+        if '__pycache__' in relative.parts or path.suffix == '.pyc':
+            continue
+        if path.is_symlink():
+            raise ValueError('installed resources cannot be symbolic links')
+        if path.is_file():
+            observed[relative.as_posix()] = hashlib.sha256(path.read_bytes()).hexdigest()
+    if observed != expected:
+        raise ValueError('installed renderer resources differ from the wheel')
+    return len(observed)
+
+
 def build(output: Path) -> Path:
     if any(path.is_symlink() for path in (output, *output.parents)):
         raise ValueError('package output cannot traverse symbolic links')

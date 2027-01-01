@@ -28,6 +28,23 @@ class MkDocsPackageTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             package.verify_wheel(wheel, {})
 
+    def test_installed_resources_match_wheel_and_reject_mutation(self):
+        wheel = self.root / 'renderer.whl'
+        with ZipFile(wheel, 'w') as archive:
+            archive.writestr('bijux_mkdocs/consumer.py', b'renderer')
+        installed = self.root / 'installed'
+        installed.mkdir()
+        source = installed / 'consumer.py'
+        source.write_bytes(b'renderer')
+        self.assertEqual(package.verify_install(wheel, installed), 1)
+        source.write_bytes(b'changed')
+        with self.assertRaises(ValueError):
+            package.verify_install(wheel, installed)
+        source.unlink()
+        source.symlink_to(self.root / 'elsewhere')
+        with self.assertRaises(ValueError):
+            package.verify_install(wheel, installed)
+
     def test_wheel_refuses_unsafe_or_foreign_namespaces(self):
         for entry in ('../escape', 'another_package/file.py', '/absolute'):
             with self.subTest(entry=entry):
