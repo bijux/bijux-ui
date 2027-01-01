@@ -1965,7 +1965,8 @@
       ],
       "fixtures": [
         "v1/tests/source/publication_qualification/test_workflow_boundary.py",
-        ".github/workflows/deploy-documentation.yml"
+        ".github/workflows/deploy-documentation.yml",
+        "v1/tooling/publication/resolve_docs.sh"
       ]
     },
     "test_browser_source_identity.py": {
@@ -2011,6 +2012,7 @@
       "owner": "ui",
       "status": "active",
       "ids": [
+        "test_build_consumer.ConsumerBuildTests.test_artifact_receipt_comparison_refuses_changed_bytes_and_unknown_schema",
         "test_build_consumer.ConsumerBuildTests.test_changed_unknown_or_aliased_templates_are_refused_without_replacement",
         "test_build_consumer.ConsumerBuildTests.test_copies_physical_internal_file_and_directory_links_without_mutating_source",
         "test_build_consumer.ConsumerBuildTests.test_dormant_analytics_template_is_ignored_but_configured_integration_is_refused",
@@ -2024,7 +2026,8 @@
         "test_build_consumer.ConsumerBuildTests.test_refuses_directory_link_cycles",
         "test_build_consumer.ConsumerBuildTests.test_refuses_escaping_excluded_chained_and_directory_alias_targets",
         "test_build_consumer.ConsumerBuildTests.test_refuses_existing_output_and_authored_asset_conflicts",
-        "test_build_consumer.ConsumerBuildTests.test_refuses_noncanonical_link_that_depends_on_an_empty_intermediate_directory"
+        "test_build_consumer.ConsumerBuildTests.test_refuses_noncanonical_link_that_depends_on_an_empty_intermediate_directory",
+        "test_build_consumer.ConsumerBuildTests.test_shell_resource_destinations_match_projection_and_reject_unsafe_paths"
       ],
       "fixtures": [
         "v1/tests/source/test_build_consumer.py"
@@ -2173,7 +2176,8 @@
       "ids": [
         "test_documentation_deployment.DocumentationDeploymentTests.test_event_and_artifact_checks_reject_untrusted_inputs",
         "test_documentation_deployment.DocumentationDeploymentTests.test_publication_requires_exact_commit_and_admission",
-        "test_documentation_deployment.DocumentationDeploymentTests.test_ui_source_requires_an_accepted_exact_pin"
+        "test_documentation_deployment.DocumentationDeploymentTests.test_ui_source_requires_an_accepted_exact_pin",
+        "test_documentation_deployment.DocumentationDeploymentTests.test_verified_bytes_are_checked_against_pages_upload"
       ],
       "fixtures": [
         "v1/tests/source/test_documentation_deployment.py"
@@ -2189,6 +2193,7 @@
         "test_generated_suite.GeneratedSuiteTests.test_missing_and_unexpected_test_ids_fail",
         "test_generated_suite.GeneratedSuiteTests.test_nested_module_runs_and_missing_or_unknown_module_fails",
         "test_generated_suite.GeneratedSuiteTests.test_nested_package_tests_use_their_package_imports",
+        "test_generated_suite.GeneratedSuiteTests.test_parallel_execution_reconciles_each_module_and_refuses_failure",
         "test_generated_suite.GeneratedSuiteTests.test_pending_is_explicitly_incomplete",
         "test_generated_suite.GeneratedSuiteTests.test_test_output_cannot_turn_failure_into_success",
         "test_generated_suite.GeneratedSuiteTests.test_timeout_retains_a_failed_inventory",
@@ -2210,6 +2215,55 @@
       ],
       "fixtures": [
         "v1/tests/source/test_packaging_payloads.py"
+      ]
+    },
+    "test_mkdocs_package.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "test_mkdocs_package.MkDocsPackageTests.test_image_bundle_does_not_shadow_the_mkdocs_dependency",
+        "test_mkdocs_package.MkDocsPackageTests.test_installed_resources_match_wheel_and_reject_mutation",
+        "test_mkdocs_package.MkDocsPackageTests.test_nonempty_or_linked_output_is_never_overwritten",
+        "test_mkdocs_package.MkDocsPackageTests.test_wheel_refuses_unsafe_or_foreign_namespaces",
+        "test_mkdocs_package.MkDocsPackageTests.test_wheel_requires_exact_source_resources"
+      ],
+      "fixtures": [
+        "v1/tests/source/test_mkdocs_package.py",
+        "v1/tooling/distribution/package.py"
+      ]
+    },
+    "test_module_boundaries.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "test_module_boundaries.ModuleBoundaryTests.test_configuration_cannot_depend_on_release_adapter",
+        "test_module_boundaries.ModuleBoundaryTests.test_expired_or_invalid_policy_and_invalid_python_fail",
+        "test_module_boundaries.ModuleBoundaryTests.test_installed_bundle_names_participate_in_direction_and_cycle_checks",
+        "test_module_boundaries.ModuleBoundaryTests.test_known_module_passes_and_added_or_renamed_module_is_visible",
+        "test_module_boundaries.ModuleBoundaryTests.test_new_dynamic_loader_and_changed_count_are_reported",
+        "test_module_boundaries.ModuleBoundaryTests.test_runtime_cannot_import_tests_or_node_line",
+        "test_module_boundaries.ModuleBoundaryTests.test_shell_resource_inventory_refuses_orphans_collisions_and_wrong_owner",
+        "test_module_boundaries.ModuleBoundaryTests.test_static_package_import_cycle_is_reported"
+      ],
+      "fixtures": [
+        "v1/tests/source/test_module_boundaries.py",
+        "v1/tooling/quality/module_boundaries.py",
+        "v1/tooling/quality/module-boundaries.json",
+        "v1/tooling/quality/shell-resources.json"
+      ]
+    },
+    "test_quality_checks.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "test_quality_checks.QualityCheckTests.test_changed_source_does_not_match_an_old_exception",
+        "test_quality_checks.QualityCheckTests.test_exact_exception_is_accepted_but_new_and_resolved_findings_fail",
+        "test_quality_checks.QualityCheckTests.test_expired_unowned_and_incomplete_exceptions_fail"
+      ],
+      "fixtures": [
+        "v1/tests/source/test_quality_checks.py",
+        "v1/tooling/quality/check.py",
+        "v1/tooling/quality/ruff-exceptions.json"
       ]
     },
     "test_projection_authority.py": {
@@ -2317,6 +2371,20 @@
       ],
       "fixtures": [
         "v1/tests/source/test_verify_source.py"
+      ]
+    },
+    "test_pages_artifact.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "test_pages_artifact.PagesArtifactTests.test_cli_refuses_stale_tree_and_unknown_receipt_schema",
+        "test_pages_artifact.PagesArtifactTests.test_links_and_pages_excluded_files_are_rejected",
+        "test_pages_artifact.PagesArtifactTests.test_tree_matches_independent_manifest_and_detects_mutation",
+        "test_pages_artifact.PagesArtifactTests.test_upload_archive_requires_the_verified_bytes"
+      ],
+      "fixtures": [
+        "v1/tests/source/test_pages_artifact.py",
+        "v1/tooling/publication/pages_artifact.py"
       ]
     }
   },

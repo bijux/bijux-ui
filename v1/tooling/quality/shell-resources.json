@@ -1,0 +1,177 @@
+{
+  "schema": 1,
+  "resources": {
+    "assets/bijux_icon.png": {
+      "owner": "bijux-ui",
+      "destination": "assets/bijux_icon.png"
+    },
+    "assets/bijux_logo.png": {
+      "owner": "bijux-ui",
+      "destination": "assets/bijux_logo.png"
+    },
+    "assets/bijux_logo_hq.png": {
+      "owner": "bijux-ui",
+      "destination": "assets/bijux_logo_hq.png"
+    },
+    "assets/javascripts/material-search.276df314ce6f8caef505d97be62d859022c7f5314a2411702d19775b093a2f83.js": {
+      "owner": "third-party",
+      "destination": "assets/javascripts/material-search.276df314ce6f8caef505d97be62d859022c7f5314a2411702d19775b093a2f83.js"
+    },
+    "assets/javascripts/vendor/THIRD-PARTY-LICENSES.txt": {
+      "owner": "third-party",
+      "destination": "assets/javascripts/vendor/THIRD-PARTY-LICENSES.txt"
+    },
+    "assets/javascripts/vendor/mermaid-11.17.2.min.js": {
+      "owner": "third-party",
+      "destination": "assets/javascripts/vendor/mermaid-11.17.2.min.js"
+    },
+    "assets/javascripts/vendor/mermaid-11.17.2.min.js.LEGAL.txt": {
+      "owner": "third-party",
+      "destination": "assets/javascripts/vendor/mermaid-11.17.2.min.js.LEGAL.txt"
+    },
+    "assets/site-icons/apple-touch-icon-precomposed.png": {
+      "owner": "bijux-ui",
+      "destination": "assets/site-icons/apple-touch-icon-precomposed.png"
+    },
+    "assets/site-icons/apple-touch-icon.png": {
+      "owner": "bijux-ui",
+      "destination": "assets/site-icons/apple-touch-icon.png"
+    },
+    "assets/site-icons/favicon.ico": {
+      "owner": "bijux-ui",
+      "destination": "assets/site-icons/favicon.ico"
+    },
+    "partials/bijux-nav.html": {
+      "owner": "bijux-ui",
+      "destination": "overrides/partials/bijux-nav.html"
+    },
+    "partials/footer-profile-links.html": {
+      "owner": "bijux-ui",
+      "destination": "overrides/partials/footer-profile-links.html"
+    },
+    "partials/footer.html": {
+      "owner": "bijux-ui",
+      "destination": "overrides/partials/footer.html"
+    },
+    "partials/header.html": {
+      "owner": "bijux-ui",
+      "destination": "overrides/partials/header.html"
+    },
+    "partials/javascripts/base.html": {
+      "owner": "bijux-ui",
+      "destination": "overrides/partials/javascripts/base.html"
+    },
+    "partials/javascripts/palette.html": {
+      "owner": "bijux-ui",
+      "destination": "overrides/partials/javascripts/palette.html"
+    },
+    "partials/logo.html": {
+      "owner": "bijux-ui",
+      "destination": "overrides/partials/logo.html"
+    },
+    "partials/main.html": {
+      "owner": "bijux-ui",
+      "destination": "overrides/main.html"
+    },
+    "partials/nav-item.html": {
+      "owner": "bijux-ui",
+      "destination": "overrides/partials/nav-item.html"
+    },
+    "partials/nav.html": {
+      "owner": "bijux-ui",
+      "destination": "overrides/partials/nav.html"
+    },
+    "partials/search.html": {
+      "owner": "bijux-ui",
+      "destination": "overrides/partials/search.html"
+    },
+    "partials/source.html": {
+      "owner": "bijux-ui",
+      "destination": "overrides/partials/source.html"
+    },
+    "scripts/bootstrap.js": {
+      "owner": "bijux-ui",
+      "destination": "assets/javascripts/shell/bootstrap.js"
+    },
+    "scripts/content-reflow.js": {
+      "owner": "bijux-ui",
+      "destination": "assets/javascripts/shell/content-reflow.js"
+    },
+    "scripts/detail-tabs.js": {
+      "owner": "bijux-ui",
+      "destination": "assets/javascripts/shell/detail-tabs.js"
+    },
+    "scripts/external-links.js": {
+      "owner": "bijux-ui",
+      "destination": "assets/javascripts/external-links.js"
+    },
+    "scripts/mermaid-init.js": {
+      "owner": "bijux-ui",
+      "destination": "assets/javascripts/mermaid-init.js"
+    },
+    "scripts/nav-reveal.js": {
+      "owner": "bijux-ui",
+      "destination": "assets/javascripts/shell/nav-reveal.js"
+    },
+    "scripts/nav-state.js": {
+      "owner": "bijux-ui",
+      "destination": "assets/javascripts/shell/nav-state.js"
+    },
+    "scripts/nav-sync.js": {
+      "owner": "bijux-ui",
+      "destination": "assets/javascripts/navigation-sync.js"
+    },
+    "scripts/search-recovery.js": {
+      "owner": "bijux-ui",
+      "destination": "assets/javascripts/shell/search-recovery.js"
+    },
+    "scripts/theme-persistence.js": {
+      "owner": "bijux-ui",
+      "destination": "assets/javascripts/shell/theme-persistence.js"
+    },
+    "scripts/viewport-profile.js": {
+      "owner": "bijux-ui",
+      "destination": "assets/javascripts/shell/viewport-profile.js"
+    },
+    "styles/00-tokens.css": {
+      "owner": "bijux-ui",
+      "destination": "assets/styles/00-tokens.css"
+    },
+    "styles/01-theme.css": {
+      "owner": "bijux-ui",
+      "destination": "assets/styles/01-theme.css"
+    },
+    "styles/02-layout.css": {
+      "owner": "bijux-ui",
+      "destination": "assets/styles/02-layout.css"
+    },
+    "styles/03-header.css": {
+      "owner": "bijux-ui",
+      "destination": "assets/styles/03-header.css"
+    },
+    "styles/04-nav.css": {
+      "owner": "bijux-ui",
+      "destination": "assets/styles/04-nav.css"
+    },
+    "styles/05-content.css": {
+      "owner": "bijux-ui",
+      "destination": "assets/styles/05-content.css"
+    },
+    "styles/06-components.css": {
+      "owner": "bijux-ui",
+      "destination": "assets/styles/06-components.css"
+    },
+    "styles/07-utilities.css": {
+      "owner": "bijux-ui",
+      "destination": "assets/styles/07-utilities.css"
+    },
+    "styles/08-responsive.css": {
+      "owner": "bijux-ui",
+      "destination": "assets/styles/08-responsive.css"
+    },
+    "styles/extra.css": {
+      "owner": "bijux-ui",
+      "destination": "assets/styles/extra.css"
+    }
+  }
+}

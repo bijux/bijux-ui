@@ -423,7 +423,7 @@ class CascadeContractTests(unittest.TestCase):
 
     def test_token_registry_owner_namespace_and_admission_fields_require_review(self):
         original = json.loads(json.dumps(self.tokens))
-        for field, value in (("owner", "consumer"), ("namespace", "--consumer-"), ("allow_unknown", True)):
+        for field, value in (("owner", "consumer"), ("owner", "bijux-std"), ("namespace", "--consumer-"), ("allow_unknown", True)):
             with self.subTest(field=field):
                 self.tokens = {**original, field: value}
                 self.save_tokens()
@@ -449,7 +449,7 @@ class CascadeContractTests(unittest.TestCase):
         self.assert_guard_error("unreviewed_token_binding")
 
     def test_external_owner_does_not_become_shared_css_vocabulary(self):
-        self.tokens["external"]["owner"] = "bijux-std"
+        self.tokens["external"]["owner"] = "bijux-ui"
         self.save_tokens()
         result = self.run_guard()
         self.assertEqual(result.returncode, 1)

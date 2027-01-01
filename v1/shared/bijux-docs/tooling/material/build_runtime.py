@@ -183,7 +183,7 @@ def runtime_vocabulary(runtime: bytes, provenance: dict) -> bytes:
     vocabulary = json.loads(path.read_bytes())
     external = vocabulary.get('external', {})
     examples = external.get('runtime_examples')
-    if (vocabulary.get('owner') != 'bijux-std' or vocabulary.get('namespace') != '--bijux-'
+    if (vocabulary.get('owner') != 'bijux-ui' or vocabulary.get('namespace') != '--bijux-'
             or external.get('owner') != 'mkdocs-material' or external.get('namespace') != '--md-'
             or external.get('provenance') != 'tooling/material/runtime-provenance.json'
             or not isinstance(examples, list) or not examples

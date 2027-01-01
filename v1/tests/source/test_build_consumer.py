@@ -1,5 +1,6 @@
 """Keep per-build projection separate from read-only authored inputs."""
 import importlib.util
+import json
 import os
 from pathlib import Path
 import shutil
@@ -129,6 +130,33 @@ class ConsumerBuildTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'canonical'):
             MODULE.inventory(self.source, authored=True)
 
+    def test_shell_resource_destinations_match_projection_and_reject_unsafe_paths(self):
+        shared = ROOT / 'shared/bijux-docs'
+        path = shared / 'tooling/configuration/shell_resources.py'
+        spec = importlib.util.spec_from_file_location('shell_resource_contract', path)
+        resources = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(resources)
+        projector_spec = importlib.util.spec_from_file_location('shell_projection', shared / 'tooling/scripts/project_bijux_docs.py')
+        projector = importlib.util.module_from_spec(projector_spec)
+        projector_spec.loader.exec_module(projector)
+        examples = {'partials/main.html': 'overrides/main.html',
+                    'partials/header.html': 'overrides/partials/header.html',
+                    'assets/bijux_icon.png': 'assets/bijux_icon.png',
+                    'styles/extra.css': 'assets/styles/extra.css',
+                    'scripts/nav-sync.js': 'assets/javascripts/navigation-sync.js',
+                    'scripts/bootstrap.js': 'assets/javascripts/shell/bootstrap.js'}
+        for source, expected in examples.items():
+            with self.subTest(source=source):
+                self.assertEqual(resources.destination(source), expected)
+                self.assertEqual(projector.source_destination('bijux-docs/' + source), 'docs/' + expected)
+        policy = json.loads((ROOT / 'tooling/quality/shell-resources.json').read_text())
+        for source, entry in policy['resources'].items():
+            self.assertEqual(resources.destination(source), entry['destination'], source)
+            self.assertEqual(projector.source_destination('bijux-docs/' + source), 'docs/' + entry['destination'])
+        for source in ('../outside.js', 'scripts/../escape.js', '/assets/a', 'scripts/unknown.css'):
+            with self.subTest(source=source), self.assertRaises(ValueError):
+                resources.destination(source)
+
     def test_existing_bundled_templates_are_accepted_only_when_byte_identical(self):
         custom = self.source / 'overrides'
         custom.mkdir()
@@ -222,6 +250,39 @@ class ConsumerBuildTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'physical'):
             MODULE.git_history(self.source)
 
+    def test_artifact_receipt_comparison_refuses_changed_bytes_and_unknown_schema(self):
+        path = ROOT / 'shared/bijux-docs/tooling/verification/artifact_receipt.py'
+        spec = importlib.util.spec_from_file_location('artifact_receipt_contract', path)
+        verifier = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(verifier)
+        observed = {'configuration': 'mkdocs.yml', 'input': {'docs/index.md': 'input-digest'},
+                    'git_history': None, 'bundle': {'styles/extra.css': 'bundle-digest'},
+                    'output': {'index.html': 'output-digest'}, 'interface': 'bijux-ui/mkdocs-image',
+                    'interface_sha256': 'interface-digest', 'source': {'revision': 'source-revision'},
+                    'profile_sha256': 'profile-digest', 'platform': {'system': 'Linux'},
+                    'python': '3.11', 'notice_sha256': 'notice-digest', 'packages': {'mkdocs': '1.6'}}
+        receipt = {'schema': 1, 'line': 'mkdocs', **observed}
+        verifier.compare(receipt, observed)
+        files = {'index.html': 'a' * 64, 'guide/index.html': 'b' * 64, 'assets/app.js': 'c' * 64}
+        artifact = verifier.manifest(files, 'mkdocs.yml', observed['source'])
+        self.assertEqual(artifact['routes'], {'/': 'index.html', '/guide/': 'guide/index.html'})
+        observed_with_files = {**observed, 'output': files}
+        verifier.compare({**receipt, 'output': files, 'artifact_manifest': artifact}, observed_with_files)
+        with self.assertRaises(ValueError):
+            verifier.compare({**receipt, 'output': files, 'artifact_manifest': {**artifact, 'schema': 2}}, observed_with_files)
+        with self.assertRaises(ValueError):
+            verifier.manifest({'../escape.html': 'a' * 64}, 'mkdocs.yml', observed['source'])
+        with self.assertRaises(ValueError):
+            verifier.manifest({'index.html': 'invalid'}, 'mkdocs.yml', observed['source'])
+        with self.assertRaises(ValueError):
+            verifier.compare({**receipt, 'artifact_manifest': artifact}, observed)
+        for change in ({'schema': 2}, {'schema': True}, {'line': 'other'},
+                       {'output': {'index.html': 'changed'}}, {'source': {'revision': 'other'}}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                verifier.compare({**receipt, **change}, observed)
+        with self.assertRaises(ValueError):
+            verifier.compare(receipt, {**observed, 'unexpected': True})
+
     def test_receipt_refuses_changed_input_output_and_runtime_identity(self):
         output = self.root / 'output'
         output.mkdir()
@@ -230,6 +291,9 @@ class ConsumerBuildTests(unittest.TestCase):
         bundle = self.root / 'distribution/mkdocs'
         bundle.mkdir(parents=True)
         (bundle / 'asset').write_text('bundled')
+        verifier = bundle / 'tooling/verification/artifact_receipt.py'
+        verifier.parent.mkdir(parents=True)
+        shutil.copyfile(ROOT / 'shared/bijux-docs/tooling/verification/artifact_receipt.py', verifier)
         (bundle.parent / 'source.json').write_text('{"revision":null}')
         (bundle.parent / 'profile.json').write_text('{"schema":1}')
         (bundle.parent / 'LICENSE').write_text('notice')
@@ -238,6 +302,16 @@ class ConsumerBuildTests(unittest.TestCase):
                        'input': MODULE.inventory(self.source, authored=True),
                        'output': MODULE.inventory(output), 'bundle': MODULE.inventory(bundle)}
             self.assertEqual(MODULE.check(self.source, output, receipt)['validation'], 'passed')
+            marker = self.root / 'executed-untrusted-module'
+            original_verifier = verifier.read_bytes()
+            verifier.write_text('from pathlib import Path\nPath(' + repr(str(marker)) + ').touch()\n')
+            with self.assertRaises(ValueError):
+                MODULE.load_bundle_module('tooling/verification/artifact_receipt.py',
+                                          receipt['bundle']['tooling/verification/artifact_receipt.py'])
+            with self.assertRaises(ValueError):
+                MODULE.check(self.source, output, receipt)
+            self.assertFalse(marker.exists())
+            verifier.write_bytes(original_verifier)
             for key in ['configuration', 'input', 'output', 'bundle', 'interface_sha256', 'source', 'platform', 'packages', 'python']:
                 with self.subTest(key=key), self.assertRaises(ValueError):
                     MODULE.check(self.source, output, {**receipt, key: None})

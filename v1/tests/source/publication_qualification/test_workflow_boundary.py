@@ -37,7 +37,8 @@ class WorkflowBoundaryTests(unittest.TestCase):
         self.output = self.root / "output"
 
     def run_gate(self, name, **changes):
-        script = step(name)
+        script = ((ROOT / "v1/tooling/publication/resolve_docs.sh").read_text()
+                  if name == "Resolve docs deploy configuration" else step(name))
         env = {**os.environ, "GITHUB_OUTPUT": str(self.output)}
         env.update(changes)
         return subprocess.run(
@@ -109,7 +110,7 @@ class WorkflowBoundaryTests(unittest.TestCase):
             "gh-docs-build:\n\t@true\n"
             + ("gh-docs-verify:\n\t@true\n" if verifier else "")
         )
-        script = step("Resolve docs deploy configuration")
+        script = (ROOT / "v1/tooling/publication/resolve_docs.sh").read_text()
         env = {key: "" for key in re.findall(r"\$(VARS_DOCS_[A-Z_]+)", script)}
         env.update(GITHUB_REPOSITORY="bijux/bijux-core")
         env.update(changes)

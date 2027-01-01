@@ -4,12 +4,12 @@
   "import_graph": {
     "entry": "extra.css",
     "mode": "ordered-domain-leaves",
-    "owner": "bijux-std",
+    "owner": "bijux-ui",
     "reason": "The canonical entry imports each owned domain sheet once in styles order. Domain sheets are leaves: undeclared imports could load unreviewed priorities or resources and bypass the declaration inventory. Consumer extra_css extensions retain separate authored ownership."
   },
   "layer_strategy": {
     "mode": "unlayered",
-    "owner": "bijux-std",
+    "owner": "bijux-ui",
     "reason": "Admitted Material and shared rules are unlayered. Normal shared footer declarations rely on their canonical later load order; placing them in a layer demotes them below unlayered Material rules. Layer blocks and order declarations require a separate reviewed architecture with native precedence evidence."
   },
   "styles": [
@@ -41,7 +41,7 @@
       ],
       "property": "fill",
       "value": "#122b3c!important",
-      "owner": "bijux-std",
+      "owner": "bijux-ui",
       "reason": "Existing shared dark Mermaid paint over dynamically emitted diagram SVG rules. Exact necessity and diagram-class contrast coverage remain reviewed rendered scope, not proven by static inventory.",
       "necessity": "existing_preserved_rendered_review_pending"
     },
@@ -62,7 +62,7 @@
       ],
       "property": "stroke",
       "value": "#6fc7c2!important",
-      "owner": "bijux-std",
+      "owner": "bijux-ui",
       "reason": "Existing shared dark Mermaid paint over dynamically emitted diagram SVG rules. Exact necessity and diagram-class contrast coverage remain reviewed rendered scope, not proven by static inventory.",
       "necessity": "existing_preserved_rendered_review_pending"
     },
@@ -74,7 +74,7 @@
       ],
       "property": "fill",
       "value": "#0f2536!important",
-      "owner": "bijux-std",
+      "owner": "bijux-ui",
       "reason": "Existing shared dark Mermaid paint over dynamically emitted diagram SVG rules. Exact necessity and diagram-class contrast coverage remain reviewed rendered scope, not proven by static inventory.",
       "necessity": "existing_preserved_rendered_review_pending"
     },
@@ -86,7 +86,7 @@
       ],
       "property": "stroke",
       "value": "#4ba8a2!important",
-      "owner": "bijux-std",
+      "owner": "bijux-ui",
       "reason": "Existing shared dark Mermaid paint over dynamically emitted diagram SVG rules. Exact necessity and diagram-class contrast coverage remain reviewed rendered scope, not proven by static inventory.",
       "necessity": "existing_preserved_rendered_review_pending"
     },
@@ -104,7 +104,7 @@
       ],
       "property": "stroke",
       "value": "#a9c8d4!important",
-      "owner": "bijux-std",
+      "owner": "bijux-ui",
       "reason": "Existing shared dark Mermaid paint over dynamically emitted diagram SVG rules. Exact necessity and diagram-class contrast coverage remain reviewed rendered scope, not proven by static inventory.",
       "necessity": "existing_preserved_rendered_review_pending"
     },
@@ -128,7 +128,7 @@
       ],
       "property": "color",
       "value": "#eaf2fa!important",
-      "owner": "bijux-std",
+      "owner": "bijux-ui",
       "reason": "Existing shared dark Mermaid paint over dynamically emitted diagram SVG rules. Exact necessity and diagram-class contrast coverage remain reviewed rendered scope, not proven by static inventory.",
       "necessity": "existing_preserved_rendered_review_pending"
     },
@@ -152,7 +152,7 @@
       ],
       "property": "fill",
       "value": "#eaf2fa!important",
-      "owner": "bijux-std",
+      "owner": "bijux-ui",
       "reason": "Existing shared dark Mermaid paint over dynamically emitted diagram SVG rules. Exact necessity and diagram-class contrast coverage remain reviewed rendered scope, not proven by static inventory.",
       "necessity": "existing_preserved_rendered_review_pending"
     },
@@ -166,7 +166,7 @@
       ],
       "property": "fill",
       "value": "#102334!important",
-      "owner": "bijux-std",
+      "owner": "bijux-ui",
       "reason": "Existing shared dark Mermaid paint over dynamically emitted diagram SVG rules. Exact necessity and diagram-class contrast coverage remain reviewed rendered scope, not proven by static inventory.",
       "necessity": "existing_preserved_rendered_review_pending"
     },
@@ -180,7 +180,7 @@
       ],
       "property": "opacity",
       "value": "1!important",
-      "owner": "bijux-std",
+      "owner": "bijux-ui",
       "reason": "Existing shared dark Mermaid paint over dynamically emitted diagram SVG rules. Exact necessity and diagram-class contrast coverage remain reviewed rendered scope, not proven by static inventory.",
       "necessity": "existing_preserved_rendered_review_pending"
     },
@@ -192,7 +192,7 @@
       ],
       "property": "display",
       "value": "none!important",
-      "owner": "bijux-std",
+      "owner": "bijux-ui",
       "reason": "Preserve accepted authored hidden/until-found distinction and offscreen accessible label geometry under competing component displays.",
       "necessity": "preserve_closed_invariant"
     },
@@ -204,7 +204,7 @@
       ],
       "property": "position",
       "value": "absolute!important",
-      "owner": "bijux-std",
+      "owner": "bijux-ui",
       "reason": "Preserve accepted authored hidden/until-found distinction and offscreen accessible label geometry under competing component displays.",
       "necessity": "preserve_closed_invariant"
     },
@@ -218,7 +218,7 @@
       ],
       "property": "display",
       "value": "none!important",
-      "owner": "bijux-std",
+      "owner": "bijux-ui",
       "reason": "Keep a single authored interactive presentation under Material viewport mode and complete-tree readiness; retain existing qualified fallback/hidden behaviors.",
       "necessity": "preserve_existing_rendered_navigation"
     },
@@ -232,7 +232,7 @@
       ],
       "property": "display",
       "value": "none!important",
-      "owner": "bijux-std",
+      "owner": "bijux-ui",
       "reason": "Keep a single authored interactive presentation under Material viewport mode and complete-tree readiness; retain existing qualified fallback/hidden behaviors.",
       "necessity": "preserve_existing_rendered_navigation"
     },
@@ -248,7 +248,7 @@
       ],
       "property": "display",
       "value": "none!important",
-      "owner": "bijux-std",
+      "owner": "bijux-ui",
       "reason": "Keep a single authored interactive presentation under Material viewport mode and complete-tree readiness; retain existing qualified fallback/hidden behaviors.",
       "necessity": "preserve_existing_rendered_navigation"
     },
@@ -262,7 +262,7 @@
       ],
       "property": "display",
       "value": "none!important",
-      "owner": "bijux-std",
+      "owner": "bijux-ui",
       "reason": "Keep a single authored interactive presentation under Material viewport mode and complete-tree readiness; retain existing qualified fallback/hidden behaviors.",
       "necessity": "preserve_existing_rendered_navigation"
     },
@@ -278,7 +278,7 @@
       ],
       "property": "animation-duration",
       "value": "0.01ms!important",
-      "owner": "bijux-std",
+      "owner": "bijux-ui",
       "reason": "Reader reduced-motion preference must outrank component animation declarations and preserve state without motion.",
       "necessity": "declared_semantic_intent_platform_review_pending"
     },
@@ -294,7 +294,7 @@
       ],
       "property": "animation-iteration-count",
       "value": "1!important",
-      "owner": "bijux-std",
+      "owner": "bijux-ui",
       "reason": "Reader reduced-motion preference must outrank component animation declarations and preserve state without motion.",
       "necessity": "declared_semantic_intent_platform_review_pending"
     },
@@ -310,7 +310,7 @@
       ],
       "property": "transition-duration",
       "value": "0.01ms!important",
-      "owner": "bijux-std",
+      "owner": "bijux-ui",
       "reason": "Reader reduced-motion preference must outrank component animation declarations and preserve state without motion.",
       "necessity": "declared_semantic_intent_platform_review_pending"
     }
@@ -327,7 +327,7 @@
         "100vh",
         "100dvh"
       ],
-      "owner": "bijux-std",
+      "owner": "bijux-ui",
       "reason": "Ordered vh before dvh preserves fallback on engines without dynamic viewport units; same selector/at-rule/property/pair identity only."
     },
     {
@@ -341,7 +341,7 @@
         "100vh",
         "100dvh"
       ],
-      "owner": "bijux-std",
+      "owner": "bijux-ui",
       "reason": "Ordered vh before dvh preserves fallback on engines without dynamic viewport units; same selector/at-rule/property/pair identity only."
     },
     {
@@ -357,7 +357,7 @@
         "calc(100vh - var(--md-header-height, 3rem) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))",
         "calc(100dvh - var(--md-header-height, 3rem) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))"
       ],
-      "owner": "bijux-std",
+      "owner": "bijux-ui",
       "reason": "Ordered vh before dvh preserves fallback on engines without dynamic viewport units; same selector/at-rule/property/pair identity only."
     }
   ]

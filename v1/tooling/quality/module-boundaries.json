@@ -1,0 +1,537 @@
+{
+  "schema": 1,
+  "owner": "bijux-ui",
+  "review_by": "2028-01-01",
+  "modules": {
+    "shared/bijux-docs/consumer.py": {
+      "role": "rendering",
+      "loaders": {
+        "exec(compile(data, str(path), 'exec'), module.__dict__)": 1
+      },
+      "loader_review": {
+        "owner": "bijux-ui",
+        "reason": "Loads bundle contracts only after their bytes match the observed bundle inventory.",
+        "remove_when": "Replace with an admitted package import while preserving existing consumer and source-custody behavior.",
+        "review_by": "2028-01-01"
+      }
+    },
+    "shared/bijux-docs/security/build_identity.py": {
+      "role": "provider",
+      "loaders": {
+        "importlib.util.spec_from_file_location('bijux_catalogue_identity', path)": 1,
+        "importlib.util.spec_from_file_location('bijux_publication_identity', Path(__file__).with_name('publication.py'))": 1
+      },
+      "loader_review": {
+        "owner": "bijux-ui",
+        "reason": "Loads the current source-bound publication, runtime, or embedded-report dependency for this module.",
+        "remove_when": "Replace with an admitted package import while preserving existing consumer and source-custody behavior.",
+        "review_by": "2028-01-01"
+      }
+    },
+    "shared/bijux-docs/security/catalogue_recipe.py": {
+      "role": "provider",
+      "loaders": {
+        "builtins.__import__(name, globals, locals, fromlist, level)": 1,
+        "exec(compile(originals[path], str(root / path), 'exec'), module.__dict__)": 1,
+        "exec(compile(source, str(path), 'exec'), module.__dict__)": 1
+      },
+      "loader_review": {
+        "owner": "bijux-ui",
+        "reason": "Loads the current source-bound publication, runtime, or embedded-report dependency for this module.",
+        "remove_when": "Replace with an admitted package import while preserving existing consumer and source-custody behavior.",
+        "review_by": "2028-01-01"
+      }
+    },
+    "shared/bijux-docs/security/catalogue_sources.py": {
+      "role": "provider",
+      "loaders": {}
+    },
+    "shared/bijux-docs/security/compiled_scientific_downloads.py": {
+      "role": "provider",
+      "loaders": {}
+    },
+    "shared/bijux-docs/security/csp.py": {
+      "role": "provider",
+      "loaders": {
+        "exec(compile(content, str(source), 'exec'), loader.__dict__)": 1,
+        "import_module(admission.__package__ + '.reader')": 1,
+        "importlib.util.spec_from_file_location('bijux_csp_html_boundary', Path(__file__).with_name('publication.py'))": 1,
+        "importlib.util.spec_from_file_location('bijux_csp_plan_identity', Path(__file__).with_name('redirects.py'))": 1,
+        "importlib.util.spec_from_file_location('bijux_csp_publication', Path(__file__).with_name('publication.py'))": 1,
+        "importlib.util.spec_from_file_location('bijux_csp_redirects', Path(__file__).with_name('redirects.py'))": 1
+      },
+      "loader_review": {
+        "owner": "bijux-ui",
+        "reason": "Loads the current source-bound publication, runtime, or embedded-report dependency for this module.",
+        "remove_when": "Replace with an admitted package import while preserving existing consumer and source-custody behavior.",
+        "review_by": "2028-01-01"
+      }
+    },
+    "shared/bijux-docs/security/embedded_reports/__init__.py": {
+      "role": "rendering",
+      "loaders": {}
+    },
+    "shared/bijux-docs/security/embedded_reports/contract.py": {
+      "role": "rendering",
+      "loaders": {}
+    },
+    "shared/bijux-docs/security/embedded_reports/external_runtime.py": {
+      "role": "rendering",
+      "loaders": {}
+    },
+    "shared/bijux-docs/security/embedded_reports/html.py": {
+      "role": "rendering",
+      "loaders": {}
+    },
+    "shared/bijux-docs/security/embedded_reports/html_document.py": {
+      "role": "rendering",
+      "loaders": {}
+    },
+    "shared/bijux-docs/security/embedded_reports/integration.py": {
+      "role": "rendering",
+      "loaders": {}
+    },
+    "shared/bijux-docs/security/embedded_reports/interactive_rendering.py": {
+      "role": "rendering",
+      "loaders": {}
+    },
+    "shared/bijux-docs/security/embedded_reports/native_presentations.py": {
+      "role": "rendering",
+      "loaders": {}
+    },
+    "shared/bijux-docs/security/embedded_reports/navigation.py": {
+      "role": "rendering",
+      "loaders": {}
+    },
+    "shared/bijux-docs/security/embedded_reports/planning.py": {
+      "role": "rendering",
+      "loaders": {}
+    },
+    "shared/bijux-docs/security/embedded_reports/processor_loading.py": {
+      "role": "rendering",
+      "loaders": {
+        "exec(compile(self.content, str(self.source), 'exec'), module.__dict__)": 1,
+        "importlib.import_module(name + '.integration')": 1
+      },
+      "loader_review": {
+        "owner": "bijux-ui",
+        "reason": "Loads the existing embedded-report renderer or its admitted integration module.",
+        "remove_when": "Replace with an admitted package import while preserving existing consumer and source-custody behavior.",
+        "review_by": "2028-01-01"
+      }
+    },
+    "shared/bijux-docs/security/embedded_reports/publication.py": {
+      "role": "rendering",
+      "loaders": {}
+    },
+    "shared/bijux-docs/security/embedded_reports/reader.py": {
+      "role": "rendering",
+      "loaders": {}
+    },
+    "shared/bijux-docs/security/embedded_reports/rendering.py": {
+      "role": "rendering",
+      "loaders": {
+        "importlib.import_module(__package__ + '.publication')": 1
+      },
+      "loader_review": {
+        "owner": "bijux-ui",
+        "reason": "Loads the existing embedded-report renderer or its admitted integration module.",
+        "remove_when": "Replace with an admitted package import while preserving existing consumer and source-custody behavior.",
+        "review_by": "2028-01-01"
+      }
+    },
+    "shared/bijux-docs/security/embedded_reports/resources.py": {
+      "role": "rendering",
+      "loaders": {}
+    },
+    "shared/bijux-docs/security/embedded_reports/runtime_graph.py": {
+      "role": "rendering",
+      "loaders": {}
+    },
+    "shared/bijux-docs/security/monitor.py": {
+      "role": "provider",
+      "loaders": {
+        "importlib.util.spec_from_file_location(name, path)": 1
+      },
+      "loader_review": {
+        "owner": "bijux-ui",
+        "reason": "Loads the current source-bound publication, runtime, or embedded-report dependency for this module.",
+        "remove_when": "Replace with an admitted package import while preserving existing consumer and source-custody behavior.",
+        "review_by": "2028-01-01"
+      }
+    },
+    "shared/bijux-docs/security/producer_authority.py": {
+      "role": "provider",
+      "loaders": {
+        "exec(compile(captured, str(path), 'exec'), result.__dict__)": 1,
+        "importlib.import_module(embedded.__package__ + '.interactive_rendering')": 1,
+        "importlib.import_module(embedded.__package__ + '.rendering')": 1,
+        "importlib.import_module(policy.embedded_module().__package__ + '.interactive_rendering')": 1
+      },
+      "loader_review": {
+        "owner": "bijux-ui",
+        "reason": "Loads the current source-bound publication, runtime, or embedded-report dependency for this module.",
+        "remove_when": "Replace with an admitted package import while preserving existing consumer and source-custody behavior.",
+        "review_by": "2028-01-01"
+      }
+    },
+    "shared/bijux-docs/security/producer_capabilities.py": {
+      "role": "provider",
+      "loaders": {
+        "__import__(type(plugin).__module__, fromlist=[''])": 1,
+        "exec(compile(helper_source, str(helper_path), 'exec'), vars(helper))": 1,
+        "exec(compile(helper_source, str(helper_path), 'exec', dont_inherit=True), vars(helper))": 1,
+        "exec(compile(source, str(path), 'exec', dont_inherit=True), vars(module))": 1,
+        "importlib.import_module('bijux_pollenomics_dev.reader_reports.source')": 1
+      },
+      "loader_review": {
+        "owner": "bijux-ui",
+        "reason": "Loads the current source-bound publication, runtime, or embedded-report dependency for this module.",
+        "remove_when": "Replace with an admitted package import while preserving existing consumer and source-custody behavior.",
+        "review_by": "2028-01-01"
+      }
+    },
+    "shared/bijux-docs/security/publication.py": {
+      "role": "provider",
+      "loaders": {
+        "exec(compile(content, str(path), 'exec'), producer.__dict__)": 1,
+        "exec(compile(content, str(source), 'exec'), loader.__dict__)": 1,
+        "importlib.import_module(integration.__package__ + '.interactive_rendering')": 1,
+        "importlib.import_module(integration.__package__ + '.publication')": 1,
+        "importlib.util.spec_from_file_location('bijux_admitted_redirects', canonical / 'security/redirects.py')": 1,
+        "importlib.util.spec_from_file_location('bijux_custom_domain_producer', Path(__file__).with_name('producer_capabilities.py'))": 1,
+        "importlib.util.spec_from_file_location('bijux_docs_build_identity', Path(__file__).with_name('build_identity.py'))": 1,
+        "importlib.util.spec_from_file_location('bijux_publication_exact_csp', Path(__file__).with_name('csp.py'))": 1,
+        "importlib.util.spec_from_file_location('bijux_publication_exact_redirect', Path(__file__).with_name('redirects.py'))": 1
+      },
+      "loader_review": {
+        "owner": "bijux-ui",
+        "reason": "Loads the current source-bound publication, runtime, or embedded-report dependency for this module.",
+        "remove_when": "Replace with an admitted package import while preserving existing consumer and source-custody behavior.",
+        "review_by": "2028-01-01"
+      }
+    },
+    "shared/bijux-docs/security/redirects.py": {
+      "role": "provider",
+      "loaders": {
+        "importlib.util.spec_from_file_location('bijux_redirect_build_identity', Path(__file__).with_name('build_identity.py'))": 1
+      },
+      "loader_review": {
+        "owner": "bijux-ui",
+        "reason": "Loads the current source-bound publication, runtime, or embedded-report dependency for this module.",
+        "remove_when": "Replace with an admitted package import while preserving existing consumer and source-custody behavior.",
+        "review_by": "2028-01-01"
+      }
+    },
+    "shared/bijux-docs/security/render_publication.py": {
+      "role": "provider",
+      "loaders": {
+        "importlib.util.spec_from_file_location(name, path)": 1
+      },
+      "loader_review": {
+        "owner": "bijux-ui",
+        "reason": "Loads the current source-bound publication, runtime, or embedded-report dependency for this module.",
+        "remove_when": "Replace with an admitted package import while preserving existing consumer and source-custody behavior.",
+        "review_by": "2028-01-01"
+      }
+    },
+    "shared/bijux-docs/security/renderer_profiles.py": {
+      "role": "provider",
+      "loaders": {
+        "__import__(name)": 1
+      },
+      "loader_review": {
+        "owner": "bijux-ui",
+        "reason": "Loads the current source-bound publication, runtime, or embedded-report dependency for this module.",
+        "remove_when": "Replace with an admitted package import while preserving existing consumer and source-custody behavior.",
+        "review_by": "2028-01-01"
+      }
+    },
+    "shared/bijux-docs/security/report_provenance.py": {
+      "role": "provider",
+      "loaders": {}
+    },
+    "shared/bijux-docs/security/retained_scientific_downloads.py": {
+      "role": "provider",
+      "loaders": {}
+    },
+    "shared/bijux-docs/security/scientific_source_revisions.py": {
+      "role": "provider",
+      "loaders": {}
+    },
+    "shared/bijux-docs/security/script_authority.py": {
+      "role": "provider",
+      "loaders": {
+        "exec(compile(source['security/csp.py'], policy.__file__, 'exec'), policy.__dict__)": 1,
+        "importlib.import_module(policy.embedded_module().__package__ + '.interactive_rendering')": 1,
+        "importlib.import_module(policy.embedded_module().__package__ + '.rendering')": 1
+      },
+      "loader_review": {
+        "owner": "bijux-ui",
+        "reason": "Loads the current source-bound publication, runtime, or embedded-report dependency for this module.",
+        "remove_when": "Replace with an admitted package import while preserving existing consumer and source-custody behavior.",
+        "review_by": "2028-01-01"
+      }
+    },
+    "shared/bijux-docs/tooling/configuration/__init__.py": {
+      "role": "configuration",
+      "loaders": {}
+    },
+    "shared/bijux-docs/tooling/configuration/branding.py": {
+      "role": "configuration",
+      "loaders": {}
+    },
+    "shared/bijux-docs/tooling/configuration/ordered_assets.py": {
+      "role": "configuration",
+      "loaders": {}
+    },
+    "shared/bijux-docs/tooling/configuration/prior_assets.py": {
+      "role": "configuration",
+      "loaders": {}
+    },
+    "shared/bijux-docs/tooling/configuration/shell_contract.py": {
+      "role": "configuration",
+      "loaders": {}
+    },
+    "shared/bijux-docs/tooling/configuration/shell_resources.py": {
+      "role": "configuration",
+      "loaders": {}
+    },
+    "shared/bijux-docs/tooling/diagrams/verify_qualified.py": {
+      "role": "adapter",
+      "loaders": {}
+    },
+    "shared/bijux-docs/tooling/material/build_runtime.py": {
+      "role": "provider",
+      "loaders": {}
+    },
+    "shared/bijux-docs/tooling/quality/markdown_table_guard.py": {
+      "role": "verification",
+      "loaders": {}
+    },
+    "shared/bijux-docs/tooling/quality/performance/navigation.py": {
+      "role": "verification",
+      "loaders": {}
+    },
+    "shared/bijux-docs/tooling/quality/performance/payloads.py": {
+      "role": "verification",
+      "loaders": {}
+    },
+    "shared/bijux-docs/tooling/quality/publication/__init__.py": {
+      "role": "verification",
+      "loaders": {}
+    },
+    "shared/bijux-docs/tooling/quality/publication/destinations.py": {
+      "role": "verification",
+      "loaders": {}
+    },
+    "shared/bijux-docs/tooling/quality/publication/documents.py": {
+      "role": "verification",
+      "loaders": {}
+    },
+    "shared/bijux-docs/tooling/quality/publication/redirects.py": {
+      "role": "verification",
+      "loaders": {}
+    },
+    "shared/bijux-docs/tooling/quality/publication/resources.py": {
+      "role": "verification",
+      "loaders": {}
+    },
+    "shared/bijux-docs/tooling/quality/publication/routes.py": {
+      "role": "verification",
+      "loaders": {}
+    },
+    "shared/bijux-docs/tooling/quality/publication/search.py": {
+      "role": "verification",
+      "loaders": {}
+    },
+    "shared/bijux-docs/tooling/quality/publication/sitemaps.py": {
+      "role": "verification",
+      "loaders": {}
+    },
+    "shared/bijux-docs/tooling/quality/publication/style_references.py": {
+      "role": "verification",
+      "loaders": {}
+    },
+    "shared/bijux-docs/tooling/quality/publication/svg_references.py": {
+      "role": "verification",
+      "loaders": {}
+    },
+    "shared/bijux-docs/tooling/quality/validate_bijux_docs_contract.py": {
+      "role": "verification",
+      "loaders": {}
+    },
+    "shared/bijux-docs/tooling/quality/validate_production_url.py": {
+      "role": "verification",
+      "loaders": {}
+    },
+    "shared/bijux-docs/tooling/quality/validate_shell_contract.py": {
+      "role": "verification",
+      "loaders": {}
+    },
+    "shared/bijux-docs/tooling/quality/validate_site_routes.py": {
+      "role": "verification",
+      "loaders": {
+        "importlib.import_module(module.embedded_module().__package__ + '.interactive_rendering')": 1,
+        "importlib.import_module(module.embedded_module().__package__ + '.publication')": 1,
+        "importlib.util.spec_from_file_location('bijux_public_bundle_policy', policy_path)": 1,
+        "importlib.util.spec_from_file_location('bijux_reader_composition_policy', policy_path)": 1,
+        "importlib.util.spec_from_file_location('bijux_reader_route_identity', Path(__file__).resolve().parents[2] / 'security/build_identity.py')": 1
+      },
+      "loader_review": {
+        "owner": "bijux-ui",
+        "reason": "Loads the publication and route validators needed by the current standalone check.",
+        "remove_when": "Replace with an admitted package import while preserving existing consumer and source-custody behavior.",
+        "review_by": "2028-01-01"
+      }
+    },
+    "shared/bijux-docs/tooling/quality/validate_source_layout.py": {
+      "role": "verification",
+      "loaders": {}
+    },
+    "shared/bijux-docs/tooling/scripts/project_bijux_docs.py": {
+      "role": "adapter",
+      "loaders": {
+        "exec(compile(path.read_bytes(), str(path), 'exec'), module.__dict__)": 1
+      },
+      "loader_review": {
+        "owner": "bijux-ui",
+        "reason": "Loads the adjacent UI shell destination contract without modifying synchronized source.",
+        "remove_when": "Replace with an admitted package import while preserving existing consumer and source-custody behavior.",
+        "review_by": "2028-01-01"
+      }
+    },
+    "shared/bijux-docs/tooling/scripts/sync_mkdocs_hub.py": {
+      "role": "adapter",
+      "loaders": {}
+    },
+    "shared/bijux-docs/tooling/security/build_publication_wheels.py": {
+      "role": "provider",
+      "loaders": {}
+    },
+    "shared/bijux-docs/tooling/security/install_publication_renderer.py": {
+      "role": "provider",
+      "loaders": {}
+    },
+    "shared/bijux-docs/tooling/security/publication_builder.py": {
+      "role": "provider",
+      "loaders": {}
+    },
+    "shared/bijux-docs/tooling/security/renderer_fingerprints.py": {
+      "role": "provider",
+      "loaders": {
+        "importlib.util.spec_from_file_location('bijux_runtime_observation', path)": 1
+      },
+      "loader_review": {
+        "owner": "bijux-ui",
+        "reason": "Loads the runtime observation module for the renderer fingerprint check.",
+        "remove_when": "Replace with an admitted package import while preserving existing consumer and source-custody behavior.",
+        "review_by": "2028-01-01"
+      }
+    },
+    "shared/bijux-docs/tooling/security/runtime_fingerprints.py": {
+      "role": "provider",
+      "loaders": {}
+    },
+    "shared/bijux-docs/tooling/verification/artifact_receipt.py": {
+      "role": "verification",
+      "loaders": {}
+    },
+    "tooling/build_consumer.py": {
+      "role": "adapter",
+      "loaders": {
+        "exec(compile(_consumer.read_bytes(), str(_consumer), 'exec'), globals())": 1
+      },
+      "loader_review": {
+        "owner": "bijux-ui",
+        "reason": "Runs the adjacent renderer as the compatibility entrypoint.",
+        "remove_when": "Replace with an admitted package import while preserving existing consumer and source-custody behavior.",
+        "review_by": "2028-01-01"
+      }
+    },
+    "tooling/development/__init__.py": {
+      "role": "development",
+      "loaders": {}
+    },
+    "tooling/development/__main__.py": {
+      "role": "development",
+      "loaders": {}
+    },
+    "tooling/development/commands.py": {
+      "role": "development",
+      "loaders": {}
+    },
+    "tooling/development/environment.py": {
+      "role": "development",
+      "loaders": {}
+    },
+    "tooling/development/runtime.py": {
+      "role": "development",
+      "loaders": {}
+    },
+    "tooling/distribution/__init__.py": {
+      "role": "release",
+      "loaders": {}
+    },
+    "tooling/distribution/admission.py": {
+      "role": "release",
+      "loaders": {}
+    },
+    "tooling/distribution/attestation.py": {
+      "role": "release",
+      "loaders": {}
+    },
+    "tooling/distribution/catalogue.py": {
+      "role": "release",
+      "loaders": {}
+    },
+    "tooling/distribution/contracts.py": {
+      "role": "release",
+      "loaders": {}
+    },
+    "tooling/distribution/package.py": {
+      "role": "release",
+      "loaders": {}
+    },
+    "tooling/distribution/packaging_payloads.py": {
+      "role": "release",
+      "loaders": {}
+    },
+    "tooling/distribution/release.py": {
+      "role": "release",
+      "loaders": {}
+    },
+    "tooling/distribution/runtime.py": {
+      "role": "release",
+      "loaders": {}
+    },
+    "tooling/distribution/transport.py": {
+      "role": "release",
+      "loaders": {}
+    },
+    "tooling/publication/pages_artifact.py": {
+      "role": "provider",
+      "loaders": {}
+    },
+    "tooling/quality/check.py": {
+      "role": "verification",
+      "loaders": {}
+    },
+    "tooling/quality/module_boundaries.py": {
+      "role": "verification",
+      "loaders": {}
+    },
+    "tooling/quality/setup.py": {
+      "role": "verification",
+      "loaders": {}
+    },
+    "tooling/verify_image.py": {
+      "role": "adapter",
+      "loaders": {}
+    },
+    "tooling/verify_source.py": {
+      "role": "adapter",
+      "loaders": {}
+    }
+  }
+}

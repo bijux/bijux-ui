@@ -56,13 +56,13 @@ function policyRecords(policy) {
   if (policy.token_vocabulary !== "style-tokens.json") throw new Error("Cascade policy: unknown token vocabulary ownership");
   const graph = policy.import_graph;
   if (!object(graph) || Object.keys(graph).sort().join() !== "entry,mode,owner,reason" ||
-      graph.entry !== "extra.css" || graph.mode !== "ordered-domain-leaves" || graph.owner !== "bijux-std" ||
+      graph.entry !== "extra.css" || graph.mode !== "ordered-domain-leaves" || graph.owner !== "bijux-ui" ||
       typeof graph.reason !== "string" || !graph.reason.trim()) {
     throw new Error("Cascade policy: malformed or unsupported import_graph; only the owned ordered entry and domain leaves are admitted");
   }
   const strategy = policy.layer_strategy;
   if (!object(strategy) || Object.keys(strategy).sort().join() !== "mode,owner,reason" ||
-      strategy.mode !== "unlayered" || strategy.owner !== "bijux-std" || typeof strategy.reason !== "string" || !strategy.reason.trim()) {
+      strategy.mode !== "unlayered" || strategy.owner !== "bijux-ui" || typeof strategy.reason !== "string" || !strategy.reason.trim()) {
     throw new Error("Cascade policy: malformed or unsupported layer_strategy; only reviewed unlayered ownership is admitted");
   }
   if (!strings(policy.styles) || new Set(policy.styles).size !== policy.styles.length || policy.styles.some((name) => !/^\d\d-[a-z-]+\.css$/.test(name))) {
@@ -75,7 +75,7 @@ function policyRecords(policy) {
       const expected = ["file", "conditions", "selectors", "property", valueField, "owner", "reason", ...(field === "important_exceptions" ? ["necessity"] : [])];
       if (!object(record) || Object.keys(record).sort().join() !== expected.sort().join() || !policy.styles.includes(record.file) ||
           !strings(record.selectors) || !Array.isArray(record.conditions) || !record.conditions.every((entry) => typeof entry === "string" && entry.startsWith("@")) ||
-          typeof record.property !== "string" || !record.property || record.owner !== "bijux-std" || typeof record.reason !== "string" || !record.reason.trim() ||
+          typeof record.property !== "string" || !record.property || record.owner !== "bijux-ui" || typeof record.reason !== "string" || !record.reason.trim() ||
           (valueField === "value" ? typeof record.value !== "string" || !record.value || typeof record.necessity !== "string" || !record.necessity : !strings(record.values) || record.values.length !== 2)) {
         throw new Error(`Cascade policy: malformed ${field} record`);
       }
@@ -89,7 +89,7 @@ function policyRecords(policy) {
 function tokenRecords(vocabulary, policy) {
   const fields = (value, names) => object(value) && Object.keys(value).sort().join() === names.sort().join();
   if (!fields(vocabulary, ["schema", "namespace", "owner", "external", "tokens"]) || vocabulary.schema !== 1 ||
-      vocabulary.namespace !== "--bijux-" || vocabulary.owner !== "bijux-std" || !Array.isArray(vocabulary.tokens)) {
+      vocabulary.namespace !== "--bijux-" || vocabulary.owner !== "bijux-ui" || !Array.isArray(vocabulary.tokens)) {
     throw new Error("Token vocabulary: unknown fields/schema/namespace/owner");
   }
   const external = vocabulary.external;

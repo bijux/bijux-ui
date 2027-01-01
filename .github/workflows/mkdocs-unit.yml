@@ -56,6 +56,10 @@ jobs:
       - if: github.event_name == 'workflow_dispatch'
         run: node --test tests/verification-plan.test.ts
       - run: node --test tests/advisory-*.test.ts
+      - name: Enforce MkDocs module boundaries
+        id: module-boundaries
+        if: steps.plan.outputs.mkdocs == 'true'
+        run: python3 -B v1/tooling/quality/module_boundaries.py
       - id: audit-reader
         if: steps.plan.outputs.mkdocs == 'true'
         run: npm audit --prefix v1/tests/bijux-docs
@@ -92,7 +96,7 @@ jobs:
         run: node v1/shared/bijux-docs/tooling/diagrams/install.mjs --artifact-root "$GITHUB_WORKSPACE/artifacts/diagram-regression-dependencies"
       - id: python-source
         if: always() && steps.plan.outputs.mkdocs == 'true' && steps.python-restored-install.outcome == 'success'
-        run: python -B v1/tests/source/generated_suite.py --source
+        run: python -B v1/tests/source/generated_suite.py --source --workers 4
         env:
           PYTHONDONTWRITEBYTECODE: '1'
       - name: Retain source test inventory
@@ -124,7 +128,36 @@ jobs:
       - id: native-installer
         if: steps.plan.outputs.mkdocs == 'true'
         run: bash v1/tests/source/native_publication_installer.sh
-      - id: image
+      - name: Reconcile current engine execution
+        if: always()
+        env:
+          BIJUX_UI_STEPS: ${{ toJSON(steps) }}
+        run: node tooling/verification-plan.ts verify artifacts/verification/mkdocs.json mkdocs
+  mkdocs-image:
+    if: github.event_name != 'workflow_dispatch' || inputs.purpose == 'release'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    env:
+      BIJUX_UI_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+      BIJUX_UI_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      BIJUX_UI_FORCE_FULL: ${{ github.event_name == 'workflow_dispatch' && inputs.purpose == 'release' && 'true' || 'false' }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.21.0'
+      - id: plan
+        run: node tooling/verification-plan.ts plan artifacts/verification/image.json
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        if: steps.plan.outputs.mkdocs == 'true'
+        with:
+          python-version: '3.11.17'
+      - name: Build and verify MkDocs runtime image
+        id: image
         if: steps.plan.outputs.mkdocs == 'true'
         run: |
           set -eu
@@ -133,11 +166,81 @@ jobs:
           docker build --build-arg "VCS_REF=${BIJUX_UI_HEAD_SHA}" --build-arg "RUNTIME_PROFILE_SHA=$profile_sha" --tag "$image" v1
           python -B -c 'import json,os;from v1.tooling.distribution import runtime;s=os.environ["BIJUX_UI_HEAD_SHA"];print(json.dumps(runtime.verify("bijux-ui-mkdocs-candidate:"+s,runtime.expectation(s))))' > artifacts/mkdocs-runtime.json
           python -B v1/tooling/verify_image.py "$image" --bundled
-      - name: Reconcile current engine execution
-        if: always()
+  mkdocs-package:
+    if: github.event_name != 'workflow_dispatch' || inputs.purpose == 'release'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    env:
+      BIJUX_UI_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+      BIJUX_UI_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      BIJUX_UI_FORCE_FULL: ${{ github.event_name == 'workflow_dispatch' && inputs.purpose == 'release' && 'true' || 'false' }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.21.0'
+      - id: plan
+        run: node tooling/verification-plan.ts plan artifacts/verification/package.json
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        if: steps.plan.outputs.mkdocs == 'true'
+        with:
+          python-version: '3.13.18'
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+        if: steps.plan.outputs.mkdocs == 'true'
+        with:
+          version: '0.11.17'
+      - name: Build and verify installed MkDocs package
+        id: package
+        if: steps.plan.outputs.mkdocs == 'true'
+        run: bash v1/tests/source/package_consumer.sh
+      - name: Retain installed consumer receipts
+        if: always() && steps.package.outcome != 'skipped' && steps.package.outcome != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mkdocs-package-consumer
+          path: |
+            artifacts/v1/package-consumer/run.*/root/receipt.json
+            artifacts/v1/package-consumer/run.*/nested/receipt.json
+          if-no-files-found: error
+  mkdocs-quality:
+    if: github.event_name != 'workflow_dispatch' || inputs.purpose == 'release'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    env:
+      BIJUX_UI_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+      BIJUX_UI_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      BIJUX_UI_FORCE_FULL: ${{ github.event_name == 'workflow_dispatch' && inputs.purpose == 'release' && 'true' || 'false' }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.21.0'
+      - id: plan
+        run: node tooling/verification-plan.ts plan artifacts/verification/quality.json
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        if: steps.plan.outputs.mkdocs == 'true'
+        with:
+          python-version: '3.13.18'
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+        if: steps.plan.outputs.mkdocs == 'true'
+        with:
+          version: '0.11.17'
+      - name: Install pinned MkDocs quality tools
+        if: steps.plan.outputs.mkdocs == 'true'
         env:
-          BIJUX_UI_STEPS: ${{ toJSON(steps) }}
-        run: node tooling/verification-plan.ts verify artifacts/verification/mkdocs.json mkdocs
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B v1/tooling/quality/setup.py
+      - name: Run MkDocs quality checks
+        if: steps.plan.outputs.mkdocs == 'true'
+        run: python3 -B v1/tooling/quality/check.py
   catalogue:
     name: catalogue / ${{ matrix.group }}
     if: github.event_name != 'workflow_dispatch' || inputs.purpose == 'release'

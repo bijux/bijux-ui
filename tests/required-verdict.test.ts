@@ -140,12 +140,12 @@ test('generated browser evidence requires exact source and one successful physic
   }
 });
 
-const steps = ['Run npm audit --prefix v1/tests/bijux-docs', 'Run npm audit --prefix v1/shared/bijux-docs/tooling/diagrams',
+const steps = ['Enforce MkDocs module boundaries', 'Run npm audit --prefix v1/tests/bijux-docs', 'Run npm audit --prefix v1/shared/bijux-docs/tooling/diagrams',
   'Run npm ci --prefix v1/tests/bijux-docs',
   'Run python -m venv --without-pip "$GITHUB_WORKSPACE/artifacts/v1/mkdocs-python"', 'Check generated browser ownership',
-  'Install pinned diagram build dependencies', 'Run python -B v1/tests/source/generated_suite.py --source', 'Retain source test inventory',
+  'Install pinned diagram build dependencies', 'Run python -B v1/tests/source/generated_suite.py --source --workers 4', 'Retain source test inventory',
   'Run bash v1/tests/source/development_clean_checkout.sh', 'Retain clean-checkout evidence',
-  'Run bash v1/tests/source/native_publication_installer.sh', 'Run set -eu', 'Reconcile current engine execution'];
+  'Run bash v1/tests/source/native_publication_installer.sh', 'Reconcile current engine execution'];
 
 test('the complete verdict refuses failed unit work, omitted browser work, integration failure and an incorrect producer', () => {
   const context = { head, checkout, branch: 'feature', event: 'pull_request', repository: 'bijux/bijux-ui', headRepository: 1494041149, runId: 1, attempt: 1 };
@@ -162,11 +162,14 @@ test('the complete verdict refuses failed unit work, omitted browser work, integ
   const dispatch = job(22, 'consumer-publication-proof', 2, [], 'skipped');
   const catalogue = ['source', 'renderer', 'typed-entrypoint', 'tracked-entrypoint'].map((group, index) =>
     job(40 + index, `catalogue / ${group}`, 2, ['Qualify catalogue group', 'Retain catalogue group evidence'].map(name => ({ name, status: 'completed', conclusion: 'success' }))));
+  const packageJob = job(70, 'mkdocs-package', 2, ['Build and verify installed MkDocs package', 'Retain installed consumer receipts'].map(name => ({ name, status: 'completed', conclusion: 'success' })));
+  const qualityJob = job(80, 'mkdocs-quality', 2, ['Install pinned MkDocs quality tools', 'Run MkDocs quality checks'].map(name => ({ name, status: 'completed', conclusion: 'success' })));
+  const imageJob = job(90, 'mkdocs-image', 2, [{ name: 'Build and verify MkDocs runtime image', status: 'completed', conclusion: 'success' }]);
   const planJob = job(31, 'mkdocs / browser plan', 3); const fixture = job(32, 'mkdocs / navigation fixtures', 3); const aggregate = job(33, 'mkdocs / navigation', 3);
   const unitKey = `actions/workflows/mkdocs-unit.yml/runs?head_sha=${head}&event=pull_request&per_page=100`;
   const browserKey = `actions/workflows/mkdocs-browser.yml/runs?head_sha=${head}&event=pull_request&per_page=100`;
   const data: Record<string, any> = { 'actions/runs/1': current, 'actions/runs/1/attempts/1/jobs?per_page=100': { total_count: 2, jobs: [integration, node] },
-    [unitKey]: { total_count: 1, workflow_runs: [unit] }, 'actions/runs/2/attempts/1/jobs?per_page=100': { total_count: 6, jobs: [unitJob, dispatch, ...catalogue] },
+    [unitKey]: { total_count: 1, workflow_runs: [unit] }, 'actions/runs/2/attempts/1/jobs?per_page=100': { total_count: 9, jobs: [unitJob, dispatch, ...catalogue, packageJob, qualityJob, imageJob] },
     [browserKey]: { total_count: 1, workflow_runs: [browser] }, 'actions/runs/3/attempts/1/jobs?per_page=100': { total_count: 3, jobs: [planJob, fixture, aggregate] },
     'check-runs/11': checked(integration, 71), 'check-runs/14': checked(node, 71), 'check-runs/21': checked(unitJob, 72), 'check-runs/33': checked(aggregate, 73) };
   const value = receipt(); value.producer_envelope.workflow_run_id = '3';
@@ -182,14 +185,21 @@ test('the complete verdict refuses failed unit work, omitted browser work, integ
   const retried = structuredClone(data);
   retried[unitKey].workflow_runs[0].run_attempt = 2;
   const retriedUnit = { ...retried['actions/runs/2/attempts/1/jobs?per_page=100'].jobs[0], id: 24, run_attempt: 2 };
-  retried['actions/runs/2/attempts/2/jobs?per_page=100'] = { total_count: 5, jobs: [retriedUnit, ...catalogue.map((item: any) => ({ ...item, id: item.id + 10, run_attempt: 2 }))] };
+  retried['actions/runs/2/attempts/2/jobs?per_page=100'] = { total_count: 8, jobs: [retriedUnit, ...catalogue.map((item: any) => ({ ...item, id: item.id + 10, run_attempt: 2 })), { ...packageJob, id: 71, run_attempt: 2 }, { ...qualityJob, id: 81, run_attempt: 2 }, { ...imageJob, id: 91, run_attempt: 2 }] };
   retried['check-runs/24'] = checked(retriedUnit, 72);
   assert.equal(execute(retried).unit_attempt, 2);
-  for (const change of ['unit', 'catalogue-missing', 'catalogue-failed', 'diagram-missing', 'diagram-failed', 'browser', 'integration', 'node', 'node-producer', 'producer']) {
+  for (const change of ['unit', 'catalogue-missing', 'catalogue-failed', 'package-failed', 'package-missing', 'package-step-skipped', 'quality-missing', 'quality-step-skipped', 'image-missing', 'image-step-skipped', 'diagram-missing', 'diagram-failed', 'browser', 'integration', 'node', 'node-producer', 'producer']) {
     const changed = structuredClone(data);
     if (change === 'unit') changed['actions/runs/2/attempts/1/jobs?per_page=100'].jobs[0].conclusion = 'failure';
-    else if (change === 'catalogue-missing') { changed['actions/runs/2/attempts/1/jobs?per_page=100'].jobs.pop(); changed['actions/runs/2/attempts/1/jobs?per_page=100'].total_count--; }
+    else if (change === 'catalogue-missing') { changed['actions/runs/2/attempts/1/jobs?per_page=100'].jobs.splice(2, 1); changed['actions/runs/2/attempts/1/jobs?per_page=100'].total_count--; }
     else if (change === 'catalogue-failed') changed['actions/runs/2/attempts/1/jobs?per_page=100'].jobs[2].conclusion = 'failure';
+    else if (change === 'package-failed') changed['actions/runs/2/attempts/1/jobs?per_page=100'].jobs[6].conclusion = 'failure';
+    else if (change === 'package-missing') { changed['actions/runs/2/attempts/1/jobs?per_page=100'].jobs.splice(6, 1); changed['actions/runs/2/attempts/1/jobs?per_page=100'].total_count--; }
+    else if (change === 'package-step-skipped') changed['actions/runs/2/attempts/1/jobs?per_page=100'].jobs[6].steps[0].conclusion = 'skipped';
+    else if (change === 'quality-missing') { changed['actions/runs/2/attempts/1/jobs?per_page=100'].jobs.splice(7, 1); changed['actions/runs/2/attempts/1/jobs?per_page=100'].total_count--; }
+    else if (change === 'quality-step-skipped') changed['actions/runs/2/attempts/1/jobs?per_page=100'].jobs[7].steps[0].conclusion = 'skipped';
+    else if (change === 'image-missing') { changed['actions/runs/2/attempts/1/jobs?per_page=100'].jobs.pop(); changed['actions/runs/2/attempts/1/jobs?per_page=100'].total_count--; }
+    else if (change === 'image-step-skipped') changed['actions/runs/2/attempts/1/jobs?per_page=100'].jobs[8].steps[0].conclusion = 'skipped';
     else if (change === 'diagram-missing') changed['actions/runs/2/attempts/1/jobs?per_page=100'].jobs[0].steps = changed['actions/runs/2/attempts/1/jobs?per_page=100'].jobs[0].steps.filter((step: any) => step.name !== 'Install pinned diagram build dependencies');
     else if (change === 'diagram-failed') changed['actions/runs/2/attempts/1/jobs?per_page=100'].jobs[0].steps.find((step: any) => step.name === 'Install pinned diagram build dependencies').conclusion = 'failure';
     else if (change === 'browser') { changed['actions/runs/3/attempts/1/jobs?per_page=100'].jobs.pop(); changed['actions/runs/3/attempts/1/jobs?per_page=100'].total_count--; }
