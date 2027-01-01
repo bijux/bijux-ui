@@ -59,6 +59,9 @@ class MkDocsPackageTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     package.verify_wheel(wheel, {})
 
+    def test_image_bundle_does_not_shadow_the_mkdocs_dependency(self):
+        self.assertFalse((package.V1 / 'shared/bijux-docs/__init__.py').exists())
+
     def test_nonempty_or_linked_output_is_never_overwritten(self):
         output = self.root / 'output'
         output.mkdir()

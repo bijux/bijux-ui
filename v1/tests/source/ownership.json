@@ -1965,7 +1965,8 @@
       ],
       "fixtures": [
         "v1/tests/source/publication_qualification/test_workflow_boundary.py",
-        ".github/workflows/deploy-documentation.yml"
+        ".github/workflows/deploy-documentation.yml",
+        "v1/tooling/publication/resolve_docs.sh"
       ]
     },
     "test_browser_source_identity.py": {
@@ -2220,6 +2221,7 @@
       "owner": "ui",
       "status": "active",
       "ids": [
+        "test_mkdocs_package.MkDocsPackageTests.test_image_bundle_does_not_shadow_the_mkdocs_dependency",
         "test_mkdocs_package.MkDocsPackageTests.test_installed_resources_match_wheel_and_reject_mutation",
         "test_mkdocs_package.MkDocsPackageTests.test_nonempty_or_linked_output_is_never_overwritten",
         "test_mkdocs_package.MkDocsPackageTests.test_wheel_refuses_unsafe_or_foreign_namespaces",

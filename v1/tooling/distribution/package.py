@@ -86,6 +86,8 @@ def build(output: Path) -> Path:
         stage = Path(directory)
         package = stage / 'src/bijux_mkdocs'
         shutil.copytree(shared, package, ignore=shutil.ignore_patterns('__pycache__', '*.pyc'))
+        # The wheel needs a package marker; the image bundle must not shadow MkDocs.
+        (package / '__init__.py').write_text('\"\"\"Bijux MkDocs consumer runtime.\"\"\"\n')
         metadata = package / '_distribution'
         metadata.mkdir()
         shutil.copyfile(V1 / 'LICENSE', metadata / 'LICENSE')

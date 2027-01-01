@@ -3,10 +3,6 @@
   "owner": "bijux-ui",
   "review_by": "2028-01-01",
   "modules": {
-    "shared/bijux-docs/__init__.py": {
-      "role": "rendering",
-      "loaders": {}
-    },
     "shared/bijux-docs/consumer.py": {
       "role": "rendering",
       "loaders": {
