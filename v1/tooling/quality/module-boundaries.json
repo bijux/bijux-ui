@@ -3,6 +3,22 @@
   "owner": "bijux-ui",
   "review_by": "2028-01-01",
   "modules": {
+    "shared/bijux-docs/__init__.py": {
+      "role": "rendering",
+      "loaders": {}
+    },
+    "shared/bijux-docs/consumer.py": {
+      "role": "rendering",
+      "loaders": {
+        "exec(compile(data, str(path), 'exec'), module.__dict__)": 1
+      },
+      "loader_review": {
+        "owner": "bijux-ui",
+        "reason": "Loads bundle contracts only after their bytes match the observed bundle inventory.",
+        "remove_when": "Replace with an admitted package import while preserving existing consumer and source-custody behavior.",
+        "review_by": "2028-01-01"
+      }
+    },
     "shared/bijux-docs/security/build_identity.py": {
       "role": "provider",
       "loaders": {
@@ -424,11 +440,11 @@
     "tooling/build_consumer.py": {
       "role": "adapter",
       "loaders": {
-        "exec(compile(data, str(path), 'exec'), module.__dict__)": 1
+        "exec(compile(_consumer.read_bytes(), str(_consumer), 'exec'), globals())": 1
       },
       "loader_review": {
         "owner": "bijux-ui",
-        "reason": "Loads bundle contracts only after their bytes match the observed bundle inventory.",
+        "reason": "Runs the adjacent renderer as the compatibility entrypoint.",
         "remove_when": "Replace with an admitted package import while preserving existing consumer and source-custody behavior.",
         "review_by": "2028-01-01"
       }
@@ -470,6 +486,10 @@
       "loaders": {}
     },
     "tooling/distribution/contracts.py": {
+      "role": "release",
+      "loaders": {}
+    },
+    "tooling/distribution/package.py": {
       "role": "release",
       "loaders": {}
     },

@@ -50,7 +50,7 @@ def inspect(path: Path) -> tuple[Counter, list[str]]:
                     names = [node.args[0].value]
         for name in names:
             if name == 'tests' or name.startswith(('tests.', 'v1.tests.', 'v2.')) or name in {'v1.tests', 'v2'}:
-                errors.append(f'{path}:{node.lineno}: runtime cannot depend on {name}')
+                errors.append(f"{path}:{getattr(node, 'lineno', 0)}: runtime cannot depend on {name}")
     return loaders, errors
 
 
@@ -64,7 +64,7 @@ def import_graph(root: Path, files: dict[str, Path]) -> dict[str, set[str]]:
         if parts[-1] == '__init__':
             parts.pop()
         modules['v1.' + '.'.join(parts)] = (relative, path)
-    graph = {name: set() for name in modules}
+    graph: dict[str, set[str]] = {name: set() for name in modules}
     for name, (_, path) in modules.items():
         package = name if path.name == '__init__.py' else name.rpartition('.')[0]
         for node in ast.walk(ast.parse(path.read_text(encoding='utf-8'), filename=str(path))):

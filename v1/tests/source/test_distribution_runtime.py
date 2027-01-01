@@ -40,7 +40,7 @@ class DistributionRuntimeTests(unittest.TestCase):
         self.assertEqual(expected['packages']['mkdocs-material'], '9.7.7')
         self.assertEqual({name: expected['packages'][name] for name in packaging_payloads.TOOLS},
                          {'pip': '26.3', 'setuptools': '84.1.0', 'wheel': '0.47.0'})
-        self.assertEqual(expected['bundle_files'], 160)
+        self.assertEqual(expected['bundle_files'], 162)
         runtime.compare(observation(expected), expected)
 
     def test_historical_profile_remains_explicit_without_downgrading_current_payload_checks(self):

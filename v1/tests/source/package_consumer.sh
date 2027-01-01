@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Exercise the installed wheel from a consumer directory outside the source tree.
+set -euo pipefail
+root=$(git rev-parse --show-toplevel)
+mkdir -p "$root/artifacts/v1/package-consumer"
+work=$(mktemp -d "$root/artifacts/v1/package-consumer/run.XXXXXXXX")
+mkdir "$work/wheel" "$work/scratch"
+export UV_CACHE_DIR="$work/uv-cache" PYTHONDONTWRITEBYTECODE=1
+python=${BIJUX_PACKAGE_PYTHON:-python3}
+"$python" -B -m v1.tooling.distribution.package --output "$work/wheel"
+"$python" -m venv --without-pip "$work/python"
+uv pip sync --python "$work/python/bin/python" --only-binary :all: --require-hashes "$root/v1/shared/bijux-docs/security/runtime/requirements.lock"
+uv pip install --python "$work/python/bin/python" --no-deps "$work/wheel"/*.whl
+uv pip check --python "$work/python/bin/python"
+for site in root nested; do
+    mkdir -p "$work/$site/input/docs" "$work/$site/scratch"
+    if [ "$site" = root ]; then site_url='https://example.invalid/'; else site_url='https://example.invalid/docs/'; fi
+    printf 'site_name: Independent consumer\nsite_url: %s\ntheme:\n  name: material\n' "$site_url" > "$work/$site/input/mkdocs.yml"
+    printf '# Independent consumer\n\nA standalone MkDocs page.\n' > "$work/$site/input/docs/index.md"
+    (
+        cd "$work/$site"
+        env -u PYTHONPATH -u PYTHONHOME "$work/python/bin/python" -B -c 'from pathlib import Path; import bijux_mkdocs.consumer as c; assert "site-packages" in str(Path(c.__file__).resolve())'
+        env -u PYTHONPATH -u PYTHONHOME "$work/python/bin/python" -B -m bijux_mkdocs.consumer --input "$PWD/input" --output "$PWD/output" --scratch "$PWD/scratch" > receipt.json
+        env -u PYTHONPATH -u PYTHONHOME "$work/python/bin/python" -B -m bijux_mkdocs.consumer --input "$PWD/input" --output "$PWD/output" --scratch "$PWD/scratch" --check "$PWD/receipt.json"
+        cp output/index.html index-original.html
+        printf '\nchanged\n' >> output/index.html
+        if env -u PYTHONPATH -u PYTHONHOME "$work/python/bin/python" -B -m bijux_mkdocs.consumer --input "$PWD/input" --output "$PWD/output" --scratch "$PWD/scratch" --check "$PWD/receipt.json" > rejected.log 2>&1; then
+            echo 'Changed output unexpectedly passed verification' >&2
+            exit 1
+        fi
+        cp index-original.html output/index.html
+        env -u PYTHONPATH -u PYTHONHOME "$work/python/bin/python" -B -m bijux_mkdocs.consumer --input "$PWD/input" --output "$PWD/output" --scratch "$PWD/scratch" --check "$PWD/receipt.json"
+        "$work/python/bin/python" -B -c 'import json; p=json.load(open("receipt.json")); p["artifact_manifest"]["schema"]=2; json.dump(p,open("unsupported.json","w"))'
+        if env -u PYTHONPATH -u PYTHONHOME "$work/python/bin/python" -B -m bijux_mkdocs.consumer --input "$PWD/input" --output "$PWD/output" --scratch "$PWD/scratch" --check "$PWD/unsupported.json" > unsupported.log 2>&1; then
+            echo 'Unsupported artifact schema unexpectedly passed verification' >&2
+            exit 1
+        fi
+    )
+done
+printf 'Installed MkDocs wheel built and checked root and nested consumers: %s\n' "$work"

@@ -63,7 +63,7 @@ def read(path: str) -> dict:
 
 
 def gate_roles(jobs: dict, run: dict, source: str, original: list[dict] | dict | None = None) -> dict:
-    expected = {'mkdocs-unit', 'consumer-publication-proof'} | CATALOGUE_ROLES
+    expected = {'mkdocs-unit', 'mkdocs-package', 'consumer-publication-proof'} | CATALOGUE_ROLES
     attempt = run.get('run_attempt')
     require(type(attempt) is int and 1 <= attempt <= 20, 'MkDocs attempt is invalid')
 
@@ -106,6 +106,14 @@ def gate_job(jobs: dict, run: dict, source: str, original: dict | None = None) -
     dispatch = roles['consumer-publication-proof']
     require(dispatch.get('conclusion') == 'skipped' and dispatch.get('steps') == [],
             'consumer dispatch role is not excluded from release qualification')
+    package = roles['mkdocs-package']
+    require(package.get('conclusion') == 'success' and isinstance(package.get('steps'), list),
+            'installed package physical job did not pass')
+    for step_name in ('Build and verify installed MkDocs package', 'Retain installed consumer receipts'):
+        matches = [step for step in package['steps'] if step.get('name') == step_name]
+        require(len(matches) == 1 and matches[0].get('status') == 'completed'
+                and matches[0].get('conclusion') == 'success',
+                'installed package work did not execute: ' + step_name)
     for name in CATALOGUE_ROLES:
         shard = roles[name]
         require(shard.get('conclusion') == 'success' and isinstance(shard.get('steps'), list),
@@ -154,7 +162,7 @@ def consumer_dispatch(jobs: dict, run: dict, source: str, history: list[dict] | 
         require(isinstance(population, dict) and isinstance(population.get('jobs'), list)
                 and type(population.get('total_count')) is int
                 and population['total_count'] == len(population['jobs'])
-                and 1 <= len(population['jobs']) <= 6, 'consumer dispatch job population is incomplete')
+                and 1 <= len(population['jobs']) <= 7, 'consumer dispatch job population is incomplete')
         items = population['jobs']
         require(all(isinstance(item, dict) and type(item.get('id')) is int and item['id'] > 0
                     and item.get('run_id') == run['id'] and item.get('run_attempt') == number
@@ -168,8 +176,8 @@ def consumer_dispatch(jobs: dict, run: dict, source: str, history: list[dict] | 
     require('mkdocs-unit' in selected, 'consumer dispatch unit role is missing')
     if selected['mkdocs-unit'].get('conclusion') != 'skipped':
         return False
-    require(set(selected) in ({'mkdocs-unit', 'consumer-publication-proof', 'catalogue'},
-                              {'mkdocs-unit', 'consumer-publication-proof'} | CATALOGUE_ROLES),
+    require(set(selected) in ({'mkdocs-unit', 'mkdocs-package', 'consumer-publication-proof', 'catalogue'},
+                              {'mkdocs-unit', 'mkdocs-package', 'consumer-publication-proof'} | CATALOGUE_ROLES),
             'consumer dispatch roles differ')
     require(all(item.get('conclusion') == 'skipped' and item.get('steps') == []
                 for name, item in selected.items() if name != 'consumer-publication-proof'),
@@ -207,10 +215,10 @@ def current(source: str, observe=read) -> dict:
         jobs = observe(f"actions/runs/{run['id']}/attempts/{run['run_attempt']}/jobs?per_page=100")
         require(type(run.get('run_attempt')) is int and 1 <= run['run_attempt'] <= 20, 'MkDocs attempt is invalid')
         names = {item.get('name') for item in jobs.get('jobs', []) if isinstance(item, dict)}
-        complete_consumer = names == {'mkdocs-unit', 'consumer-publication-proof', 'catalogue'}
+        complete_consumer = names == {'mkdocs-unit', 'mkdocs-package', 'consumer-publication-proof', 'catalogue'}
         original = ([observe(f"actions/runs/{run['id']}/attempts/{number}/jobs?per_page=100")
                      for number in range(1, run['run_attempt'])]
-                    if run['run_attempt'] > 1 and jobs.get('total_count', 0) < 6 and not complete_consumer else None)
+                    if run['run_attempt'] > 1 and jobs.get('total_count', 0) < 7 and not complete_consumer else None)
         return jobs, original
 
     latest = None
