@@ -34,6 +34,22 @@ test('the stable verify job enforces both the observed result and retained evide
   for (const name of ['NODE_RESULT', 'OBSERVATION_RESULT', 'EVIDENCE_RESULT']) assert.match(step.run, new RegExp(`\\$${name}.*success`));
 });
 
+test('bounded observation and browser concurrency preserve the required verdict', () => {
+  const parser = 'require "psych"; require "json"; puts JSON.generate(Psych.safe_load(File.read(ARGV[0]), aliases: true))';
+  const readWorkflow = (name: string) => JSON.parse(execFileSync('ruby', ['-e', parser, `.github/workflows/${name}`], { encoding: 'utf8' }));
+  const verify = readWorkflow('verify.yml');
+  const browser = readWorkflow('mkdocs-browser.yml');
+  const unit = readWorkflow('mkdocs-unit.yml');
+  assert.equal(verify.jobs.verify['timeout-minutes'], 8);
+  assert.equal(verify.jobs.verify.steps.find((step: any) => step.id === 'required-observation')['timeout-minutes'], 8);
+  assert.equal(browser.jobs.browsers.strategy['max-parallel'], 64);
+  for (const command of ['node --test ../tests/engine-boundary.test.ts', 'node --test ../tests/verification-plan.test.ts']) {
+    assert.ok(verify.jobs.node.steps.some((step: any) => step.run === command));
+    const standalone = unit.jobs['mkdocs-unit'].steps.find((step: any) => step.run === command.replace('../', ''));
+    assert.equal(standalone?.if, "github.event_name == 'workflow_dispatch'");
+  }
+});
+
 test('selects only the latest completed matching workflow', () => {
   const history = { total_count: 1, workflow_runs: [run()] };
   const choose = (input: any) => selectedRun(input, head, 'feature', 'pull_request', '.github/workflows/mkdocs-browser.yml', 1494041149);
@@ -158,6 +174,11 @@ test('the complete verdict refuses failed unit work, omitted browser work, integ
     () => ({ producer: { job_name: 'mkdocs / navigation fixtures' } }), () => value,
     observed => assert.equal(observed, value));
   assert.equal(execute(data).browser_run, 3);
+  for (const [key, name] of [[unitKey, 'mkdocs-unit.yml'], [browserKey, 'mkdocs-browser.yml']]) {
+    const pending = structuredClone(data);
+    pending[key].workflow_runs[0].status = 'in_progress';
+    assert.throws(() => execute(pending), (error: any) => error instanceof Pending && error.message.includes(name));
+  }
   const retried = structuredClone(data);
   retried[unitKey].workflow_runs[0].run_attempt = 2;
   const retriedUnit = { ...retried['actions/runs/2/attempts/1/jobs?per_page=100'].jobs[0], id: 24, run_attempt: 2 };

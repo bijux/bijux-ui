@@ -46,6 +46,18 @@ class BrowserOwnershipTests(unittest.TestCase):
             self.assertEqual([call.args[1] for call in observed.controllers.record_execution.call_args_list],
                              ['browser-contrast-phone-chromium', 'browser-contrast-compact-chromium'])
 
+    def test_three_search_reflow_groups_share_setup_and_retain_individual_failure_ownership(self):
+        controls = EXECUTION.RecoveryProducerOrderTests()
+        with controls.execution(recovery=False) as observed:
+            observed.runner.side_effect = [SimpleNamespace(returncode=0), SimpleNamespace(returncode=1), SimpleNamespace(returncode=0)]
+            with self.assertRaisesRegex(ValueError, 'search-reflow-tablet/search-reflow-tablet'):
+                EXECUTION.GATE.run('search-reflow', 'chromium')
+            observed.unpack.assert_called_once()
+            observed.install.assert_called_once()
+            self.assertEqual(observed.runner.call_count, 3)
+            self.assertEqual([call.args[1] for call in observed.controllers.record_execution.call_args_list],
+                             ['browser-search-reflow-phone-chromium', 'browser-search-reflow-desktop-chromium'])
+
     def test_one_failed_group_cannot_pass_batch_while_other_groups_still_execute(self):
         controls = EXECUTION.RecoveryProducerOrderTests()
         with controls.execution(recovery=False) as observed:

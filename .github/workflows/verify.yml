@@ -74,7 +74,7 @@ jobs:
     needs: [node, integration]
     if: always()
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 8
     permissions:
       contents: read
       actions: read
@@ -95,7 +95,7 @@ jobs:
         id: required-observation
         if: always()
         continue-on-error: true
-        timeout-minutes: 5
+        timeout-minutes: 8
         working-directory: .
         env:
           GH_TOKEN: ${{ github.token }}
