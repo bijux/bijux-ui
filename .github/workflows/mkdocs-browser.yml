@@ -13,7 +13,7 @@ jobs:
   plan:
     name: mkdocs / browser plan
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 6
     outputs:
       browser: ${{ steps.plan.outputs.browser }}
       renderer: ${{ steps.plan.outputs.renderer }}
@@ -51,7 +51,7 @@ jobs:
     needs: plan
     if: needs.plan.outputs.mkdocs == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 6
     outputs:
       attempt: ${{ steps.identity.outputs.attempt }}
     steps:
@@ -103,7 +103,7 @@ jobs:
     name: mkdocs / navigation ${{ matrix.batch }} / ${{ matrix.engine }}
     needs: [plan, fixtures]
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 6
     strategy:
       fail-fast: false
       max-parallel: 12
@@ -151,7 +151,7 @@ jobs:
     needs: plan
     if: needs.plan.outputs.mkdocs == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 6
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.plan.outputs.renderer) }}
@@ -172,6 +172,7 @@ jobs:
       - id: runtime
         run: python -B v1/tests/bijux-docs/execution/setup_runtime.py
       - name: Execute every source-owned renderer control
+        timeout-minutes: 5
         env:
           GROUP: ${{ matrix.group }}
           PYTHON: ${{ steps.runtime.outputs.python }}
@@ -190,7 +191,7 @@ jobs:
     needs: plan
     if: needs.plan.outputs.mkdocs == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 6
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -224,7 +225,7 @@ jobs:
     name: mkdocs / persisted native reader / chromium
     needs: [plan, fixtures]
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 6
     container:
       image: mcr.microsoft.com/playwright@sha256:6446946a1d9fd62d9ae501312a2d76a43ee688542b21622056a372959b65d63d
       options: --ipc=host
@@ -262,7 +263,7 @@ jobs:
     name: mkdocs / frontend fault controls / ${{ matrix.engine }}
     needs: [plan, fixtures]
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 6
     strategy:
       fail-fast: false
       matrix:
@@ -309,7 +310,7 @@ jobs:
     needs: plan
     if: needs.plan.outputs.mkdocs == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 6
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -344,7 +345,7 @@ jobs:
     if: always() && needs.plan.outputs.mkdocs == 'true'
     needs: [plan, fixtures, browsers, renderer, commands, persisted, faults, public]
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 6
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:

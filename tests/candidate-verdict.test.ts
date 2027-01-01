@@ -29,7 +29,8 @@ const receipt = () => ({ status: 'passed', source_identity: { head: source }, pr
   executed_cases: 1, renderer_controls: { status: 'passed' }, persisted_native_reader: { status: 'passed' },
   frontend_faults: { status: 'passed' }, publication_commands: { status: 'passed' } });
 const execute = (data: Record<string, any>, value = receipt()) => qualifyCandidate(path => data[path], () => Buffer.alloc(0), source,
-  () => ({ producer: { job_name: 'mkdocs / navigation fixtures' } }), () => value);
+  () => ({ producer: { job_name: 'mkdocs / navigation fixtures' } }), () => value,
+  observed => assert.equal(observed, value));
 
 test('candidate requires a current enforced verdict and complete browser evidence', () => {
   const data = fixture(); assert.equal(execute(data).browser_run, 2);

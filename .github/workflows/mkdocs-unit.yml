@@ -25,6 +25,7 @@ permissions:
   contents: read
 jobs:
   mkdocs-unit:
+    timeout-minutes: 6
     if: github.event_name != 'workflow_dispatch' || inputs.purpose == 'release'
     runs-on: ubuntu-24.04
     env:
@@ -58,9 +59,6 @@ jobs:
         if: steps.plan.outputs.mkdocs == 'true'
         run: npm ci --prefix v1/tests/bijux-docs
       - run: node tooling/engine-boundary.ts --line mkdocs
-      - id: reader
-        if: steps.plan.outputs.mkdocs == 'true'
-        run: node --test v1/tests/bijux-docs/unit/*.test.{js,cjs}
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         if: steps.plan.outputs.mkdocs == 'true'
         with:
@@ -75,18 +73,12 @@ jobs:
           python -m venv --without-pip "$GITHUB_WORKSPACE/artifacts/v1/mkdocs-python"
           uv pip sync --python "$GITHUB_WORKSPACE/artifacts/v1/mkdocs-python/bin/python" --only-binary :all: v1/tests/bijux-docs/generated/requirements.lock.txt
           echo "$GITHUB_WORKSPACE/artifacts/v1/mkdocs-python/bin" >> "$GITHUB_PATH"
-      - id: python-generated
+      - name: Check generated browser ownership
+        id: generated-ownership
         if: steps.plan.outputs.mkdocs == 'true'
         env:
           PYTHONDONTWRITEBYTECODE: '1'
-        run: python -B v1/tests/source/generated_suite.py
-      - name: Retain generated test inventory
-        if: always() && steps.python-generated.outcome != 'skipped' && steps.python-generated.outcome != ''
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: mkdocs-generated-test-inventory
-          path: artifacts/v1/generated-tests/inventory.json
-          if-no-files-found: error
+        run: python -B v1/tests/source/generated_suite.py --check-browser-ownership
       - name: Install pinned diagram build dependencies
         id: diagram-dependencies
         if: steps.plan.outputs.mkdocs == 'true'
@@ -121,34 +113,6 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         if: steps.plan.outputs.mkdocs == 'true'
         with:
-          python-version: '3.14.4'
-      - name: Qualify catalogue controls
-        id: catalogue-source
-        if: steps.plan.outputs.mkdocs == 'true'
-        shell: bash
-        run: |
-          set -euo pipefail
-          root="$GITHUB_WORKSPACE/artifacts/catalogue-ci"
-          mkdir -p "$root/cache" "$root/scratch"
-          export UV_CACHE_DIR="$root/cache" TMPDIR="$root/scratch" PYTHONDONTWRITEBYTECODE=1
-          python -m venv --without-pip "$root/python"
-          uv pip sync --python "$root/python/bin/python" --require-hashes v1/tests/bijux-docs/catalogue/requirements.lock.txt
-          python -m venv --without-pip "$root/default-python"
-          uv pip sync --python "$root/default-python/bin/python" v1/tests/bijux-docs/generated/requirements.lock.txt
-          export BIJUX_CATALOGUE_DEFAULT_PYTHON="$root/default-python/bin/python"
-          "$root/python/bin/python" -B v1/tests/bijux-docs/catalogue/run_groups.py --python "$root/python/bin/python" --output "$root"
-      - name: Retain catalogue evidence
-        if: always() && steps.catalogue-source.outcome != 'skipped' && steps.catalogue-source.outcome != ''
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: mkdocs-catalogue-evidence
-          path: |
-            artifacts/catalogue-ci/reports/
-            artifacts/catalogue-ci/logs/
-          if-no-files-found: error
-      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
-        if: steps.plan.outputs.mkdocs == 'true'
-        with:
           python-version: '3.11.17'
       - id: native-installer
         if: steps.plan.outputs.mkdocs == 'true'
@@ -167,6 +131,66 @@ jobs:
         env:
           BIJUX_UI_STEPS: ${{ toJSON(steps) }}
         run: node tooling/verification-plan.ts verify artifacts/verification/mkdocs.json mkdocs
+  catalogue:
+    name: catalogue / ${{ matrix.group }}
+    if: github.event_name != 'workflow_dispatch' || inputs.purpose == 'release'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [source, renderer, typed-entrypoint, tracked-entrypoint]
+    env:
+      BIJUX_UI_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+      BIJUX_UI_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      BIJUX_UI_FORCE_FULL: ${{ github.event_name == 'workflow_dispatch' && inputs.purpose == 'release' && 'true' || 'false' }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.21.0'
+      - id: plan
+        run: node tooling/verification-plan.ts plan artifacts/verification/catalogue.json
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        if: steps.plan.outputs.mkdocs == 'true'
+        with:
+          python-version: '3.14.4'
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+        if: steps.plan.outputs.mkdocs == 'true'
+        with:
+          version: '0.11.17'
+      - name: Qualify catalogue group
+        id: qualify
+        if: steps.plan.outputs.mkdocs == 'true'
+        timeout-minutes: 5
+        shell: bash
+        env:
+          CATALOGUE_GROUP: ${{ matrix.group }}
+        run: |
+          set -euo pipefail
+          root="$GITHUB_WORKSPACE/artifacts/catalogue-ci"
+          mkdir -p "$root/cache" "$root/scratch"
+          export UV_CACHE_DIR="$root/cache" TMPDIR="$root/scratch" PYTHONDONTWRITEBYTECODE=1
+          export BIJUX_COST_OWNER="catalogue-$CATALOGUE_GROUP"
+          python -m venv --without-pip "$root/python"
+          uv pip sync --python "$root/python/bin/python" --require-hashes v1/tests/bijux-docs/catalogue/requirements.lock.txt
+          python -m venv --without-pip "$root/default-python"
+          uv pip sync --python "$root/default-python/bin/python" v1/tests/bijux-docs/generated/requirements.lock.txt
+          export BIJUX_CATALOGUE_DEFAULT_PYTHON="$root/default-python/bin/python"
+          runner=v1/tests/bijux-docs/catalogue/execution.py
+          "$root/python/bin/python" -B "$runner" run --group "$CATALOGUE_GROUP" --python "$root/python/bin/python" --output "$root/report"
+          "$root/python/bin/python" -B "$runner" verify --group "$CATALOGUE_GROUP" --output "$root/report"
+      - name: Retain catalogue group evidence
+        if: always() && steps.qualify.outcome != 'skipped' && steps.qualify.outcome != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mkdocs-catalogue-${{ matrix.group }}
+          path: artifacts/catalogue-ci/report/
+          if-no-files-found: error
   consumer-publication-proof:
     if: github.event_name == 'workflow_dispatch' && inputs.purpose == 'consumer'
     runs-on: ubuntu-24.04

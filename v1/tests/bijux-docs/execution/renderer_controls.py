@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import ast
+import copy
 import importlib.util
 import json
 import hashlib
@@ -368,11 +369,20 @@ def python_suite() -> unittest.TestSuite:
     return suite
 
 
+def bind_passive_runtime(tests: list, before: dict) -> None:
+    """Share the actual pre-execution snapshot with the passive fixture only."""
+    for test in tests:
+        if test.id() == PASSIVE_READER_ID:
+            test._qualified_fixture_runtime = copy.deepcopy(before['physical_python'])
+
+
 def execute(output: Path, node: Path, group: str | None = None) -> dict:
     before = runtime_identity(node)
     suite = python_suite()
     expected = group_python_ids(group)
-    suite = unittest.TestSuite(test for test in HELPERS.flatten(suite) if test.id() in expected)
+    selected = [test for test in HELPERS.flatten(suite) if test.id() in expected]
+    bind_passive_runtime(selected, before)
+    suite = unittest.TestSuite(selected)
     files = node_files() if group_node_count(group) else []
     node_exit = 0
     if files:

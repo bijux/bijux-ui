@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { api, browserArtifact, browserPopulation, roleRegistry } from './observe.ts';
 import { browserJob, browserReceipt, producer, requireEvidence, selectedRun } from './required.ts';
+import { verifyGeneratedEvidence } from './generated.ts';
 
 const repositoryId = 1494041149;
 const ownerId = 222414480;
@@ -74,7 +75,8 @@ function latestBrowser(read: Read, source: string): any {
   return latest;
 }
 
-export function qualifyCandidate(read: Read, bytes: Bytes, source: string, registry = roleRegistry, artifact = browserArtifact): any {
+export function qualifyCandidate(read: Read, bytes: Bytes, source: string, registry = roleRegistry, artifact = browserArtifact,
+  generated = verifyGeneratedEvidence): any {
   requireEvidence(/^[a-f0-9]{40}$/.test(source), 'candidate source is invalid');
   currentMain(read, source);
   const verdict = pushVerdict(read, source);
@@ -84,7 +86,9 @@ export function qualifyCandidate(read: Read, bytes: Bytes, source: string, regis
   requireEvidence(names.size === Object.keys(roles).length + 2, 'browser role declarations overlap');
   const job = browserJob(browserPopulation(read, browser), browser, source, names);
   producer(read(`check-runs/${job.id}`), browser, job, source);
-  browserReceipt(artifact(read, bytes, browser, source), browser, source, source, new Set(Object.keys(roles)));
+  const receipt = artifact(read, bytes, browser, source);
+  browserReceipt(receipt, browser, source, source, new Set(Object.keys(roles)));
+  generated(receipt, process.cwd());
   const newVerdict = pushVerdict(read, source); const newBrowser = latestBrowser(read, source);
   requireEvidence(newVerdict.id === verdict.id && newVerdict.run_attempt === verdict.run_attempt
     && newBrowser.id === browser.id && newBrowser.run_attempt === browser.run_attempt,

@@ -18,6 +18,22 @@ SPEC.loader.exec_module(CONTROLS)
 
 
 class RendererControlReceiptTests(unittest.TestCase):
+    def test_passive_fixture_receives_only_a_copy_of_the_measured_runtime(self):
+        class Case:
+            def __init__(self, identity):
+                self.identity = identity
+
+            def id(self):
+                return self.identity
+
+        passive, other = Case(CONTROLS.PASSIVE_READER_ID), Case('other.case')
+        before = {'physical_python': {'packages': [{'name': 'owned'}]}}
+        CONTROLS.bind_passive_runtime([passive, other], before)
+        self.assertEqual(passive._qualified_fixture_runtime, before['physical_python'])
+        passive._qualified_fixture_runtime['packages'][0]['name'] = 'changed'
+        self.assertEqual(before['physical_python']['packages'][0]['name'], 'owned')
+        self.assertFalse(hasattr(other, '_qualified_fixture_runtime'))
+
     def setUp(self):
         owner = ROOT / 'artifacts/qualification/renderer-control-receipt-tests'
         owner.mkdir(parents=True, exist_ok=True)
@@ -406,7 +422,7 @@ class RendererControlReceiptTests(unittest.TestCase):
         job = workflow['jobs']['renderer']
         self.assertEqual(job['strategy']['matrix'], '${{ fromJSON(needs.plan.outputs.renderer) }}')
         self.assertIn('list(roles.RENDERER_GROUPS)', text)
-        self.assertEqual(job['timeout-minutes'], 10)
+        self.assertEqual(job['timeout-minutes'], 6)
         self.assertEqual(len(CONTROLS.GROUPS), 7)
 
     def test_group_inventory_rejects_unknown_group_or_missing_passive_source(self):

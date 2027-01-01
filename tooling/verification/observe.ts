@@ -5,6 +5,7 @@ import { dirname, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Pending, browserJob, browserReceipt, integrationJob, nodeVerdict, producer, requireEvidence, selectedRun } from './required.ts';
+import { verifyGeneratedEvidence } from './generated.ts';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const repository = 'bijux/bijux-ui';
@@ -110,7 +111,7 @@ export function browserArtifact(read: Read, bytes: Bytes, run: any, checkout: st
 }
 
 export function evaluate(read: Read, bytes: Bytes, context: any, plan: any, nodeOutcome: string,
-  registry = roleRegistry, artifact = browserArtifact): any {
+  registry = roleRegistry, artifact = browserArtifact, generated = verifyGeneratedEvidence): any {
   const { head, checkout, branch, event, headRepository } = context;
   requireEvidence(context.repository === repository && ['pull_request', 'push'].includes(event)
     && revision.test(head) && revision.test(checkout) && typeof branch === 'string' && branch.length > 0
@@ -133,8 +134,10 @@ export function evaluate(read: Read, bytes: Bytes, context: any, plan: any, node
     const unit = matching(read, 'mkdocs-unit.yml', head, branch, event, headRepository);
     requireEvidence(unit.path === unitPath, 'unit workflow differs');
     const population = jobs(read, unit);
-    const original = unit.run_attempt > 1 && population.total_count === 1
-      ? read(`actions/runs/${unit.id}/attempts/1/jobs?per_page=100`) : undefined;
+    requireEvidence(unit.run_attempt <= 20, 'unit workflow attempt history is too large');
+    const original = unit.run_attempt > 1 && population.total_count < 6
+      ? Array.from({ length: unit.run_attempt - 1 }, (_, index) =>
+        read(`actions/runs/${unit.id}/attempts/${index + 1}/jobs?per_page=100`)) : undefined;
     const unitResult = unitJob(population, unit, head, original);
     unitProducer(read(`check-runs/${unitResult.id}`), unit, unitResult, head);
     const browser = matching(read, 'mkdocs-browser.yml', head, branch, event, headRepository);
@@ -144,7 +147,9 @@ export function evaluate(read: Read, bytes: Bytes, context: any, plan: any, node
     requireEvidence(names.size === Object.keys(roles).length + 2, 'browser role declarations overlap');
     const aggregate = browserJob(browserPopulation(read, browser), browser, head, names);
     check(read, browser, aggregate, head);
-    browserReceipt(artifact(read, bytes, browser, checkout), browser, head, checkout, new Set(Object.keys(roles)));
+    const receipt = artifact(read, bytes, browser, checkout);
+    browserReceipt(receipt, browser, head, checkout, new Set(Object.keys(roles)));
+    generated(receipt, root);
     for (const [observed, file] of [[unit, 'mkdocs-unit.yml'], [browser, 'mkdocs-browser.yml']] as const) {
       const latest = matching(read, file, head, branch, event, headRepository);
       requireEvidence(latest.id === observed.id && latest.run_attempt === observed.run_attempt, 'workflow attempt changed during observation');

@@ -4,6 +4,8 @@ Repository changes are recorded by pull request, newest merge first.
 
 ### [#172](https://github.com/bijux/bijux-ui/pull/172) — MkDocs regression coverage
 
+- Run catalogue control groups on separate bounded runners, with source-bound shard retry and admission checks.
+- Reconcile generated and Node test coverage from the existing browser receipts instead of executing those suites twice.
 - Restore recurring browser, cached reader, publication and renderer integrity controls using UI-owned implementations.
 - Reject contradictory JUnit totals, reused physical evidence, duplicate project identities and malformed browser-result metadata when aggregating shards.
 - Exercise stylesheet cascade safeguards, pinned diagram dependency custody and reproducible builds in the recurring MkDocs checks.
