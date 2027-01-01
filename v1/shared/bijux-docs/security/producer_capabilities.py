@@ -64,6 +64,28 @@ def scientific_export_sources(root, *, compiled):
     return {PDF_VERIFIER, *dependencies}
 
 
+def scientific_export_reader(root, name):
+    """Refuse a loaded reader whose code differs from its admitted source."""
+    import importlib
+    import inspect
+    import types
+
+    path = root / name
+    source = regular(root, path)
+    module = importlib.import_module('bijux_pollenomics_dev.reader_reports.source')
+    require(isinstance(module, types.ModuleType) and getattr(module, '__file__', None) == str(path),
+            'Producer capability: scientific export reader is not the owned module')
+    compiled = compile(source, str(path), 'exec', dont_inherit=True)
+    codes = {item.co_name: item for item in compiled.co_consts
+             if isinstance(item, types.CodeType) and item.co_flags & inspect.CO_NEWLOCALS
+             and item.co_name != '__annotate__'}
+    for function in codes:
+        actual = getattr(module, function, None)
+        require(inspect.isfunction(actual) and actual.__code__ == codes[function]
+                and actual.__globals__ is vars(module) and actual.__closure__ is None,
+                'Producer capability: scientific export reader callable differs')
+
+
 RETAINED_DECK_CONTEXT_PATH = 'presentation/retained-source-context.json'
 RETAINED_DECK_CONTEXT_SHA256 = '14f1d06e8f1470e5810865f4ae6d56b8d7cd08e30f3b73ad07d43fdda9bd0818'
 RETAINED_DECK_CONTEXT = {
@@ -174,6 +196,8 @@ def scientific_downloads(hook, root, path, source, *, retained=False, retained_b
             and hook.MkDocsConfig is MkDocsConfig and hook.File is File and hook.Files is Files,
             'Producer capability: scientific download dependency binding changed')
     export_sources = scientific_export_sources(root, compiled=compiled)
+    for dependency in export_sources - {PDF_VERIFIER}:
+        scientific_export_reader(root, dependency)
     retained_context = None
     require(sum(bool(value) for value in (retained, retained_build, committed, compiled)) <= 1,
             'Producer capability: retained source epochs cannot be mixed')
