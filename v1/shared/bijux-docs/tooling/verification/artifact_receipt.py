@@ -1,7 +1,7 @@
 """Compare a versioned build receipt with independently observed inputs."""
 
 
-def manifest(files: object, configuration: object, origin: object) -> dict:
+def manifest(files: dict[str, str], configuration: str, origin: dict[str, object]) -> dict:
     """Describe the actual output and HTML routes using only supplied values."""
     from pathlib import PurePosixPath
     import re

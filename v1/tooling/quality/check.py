@@ -80,12 +80,13 @@ def check(tools: Path) -> None:
     workflow = samples / 'invalid.yml'; workflow.write_text('name: invalid\non: push\njobs:\n  bad:\n    runs-on: ubuntu-latest\n    invalid-key: true\n')
     controls = [
         ([str(ruff), 'check', '--select', 'F401', str(python)], 'F401'),
-        ([str(mypy), '--cache-dir', str(tools / 'mypy-cache'), '-c', 'value: str = 1'], 'error:'),
+        ([str(mypy), '--cache-dir', str(tools / 'mypy-cache'), '-c',
+          'from artifact_receipt import manifest; manifest({"index.html": 7}, "config", {})'], 'dict-item'),
         ([str(eslint), '--no-ignore', '--config', str(config), str(javascript)], 'no-undef'),
         ([str(actionlint), '-no-color', '-shellcheck=', '-pyflakes=', str(workflow)], 'invalid-key'),
     ]
     for command, diagnostic in controls:
-        result = run(command, expected_failure=True)
+        result = run(command, env=env, expected_failure=True)
         if diagnostic not in result.stdout + result.stderr:
             raise RuntimeError('negative control did not report the expected diagnostic: ' + diagnostic)
     print('MkDocs quality checks and negative controls passed')
