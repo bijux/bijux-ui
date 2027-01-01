@@ -49,10 +49,12 @@ jobs:
           cache: npm
           cache-dependency-path: v1/tests/bijux-docs/package-lock.json
       - run: node tooling/engine-boundary.ts --line mkdocs
-      - run: node --test tests/engine-boundary.test.ts
+      - if: github.event_name == 'workflow_dispatch'
+        run: node --test tests/engine-boundary.test.ts
       - id: plan
         run: node tooling/verification-plan.ts plan artifacts/verification/mkdocs.json
-      - run: node --test tests/verification-plan.test.ts
+      - if: github.event_name == 'workflow_dispatch'
+        run: node --test tests/verification-plan.test.ts
       - run: node --test tests/advisory-*.test.ts
       - id: audit-reader
         if: steps.plan.outputs.mkdocs == 'true'

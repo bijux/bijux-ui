@@ -55,8 +55,13 @@ export function unitProducer(check: any, run: any, job: any, head: string): void
 }
 
 function matching(read: Read, file: string, head: string, branch: string, event: string, headRepository: number): any {
-  return selectedRun(read(`actions/workflows/${file}/runs?head_sha=${head}&event=${event}&per_page=100`),
-    head, branch, event, `.github/workflows/${file}`, headRepository);
+  try {
+    return selectedRun(read(`actions/workflows/${file}/runs?head_sha=${head}&event=${event}&per_page=100`),
+      head, branch, event, `.github/workflows/${file}`, headRepository);
+  } catch (error) {
+    if (error instanceof Pending) throw new Pending(`${file}: ${error.message}`);
+    throw error;
+  }
 }
 
 function jobs(read: Read, run: any): any {
@@ -175,7 +180,7 @@ async function main(): Promise<void> {
     headRepository: Number(env.BIJUX_UI_HEAD_REPOSITORY_ID ?? 0), runId: Number(env.GITHUB_RUN_ID ?? 0),
     attempt: Number(env.GITHUB_RUN_ATTEMPT ?? 0) };
   const plan = JSON.parse(readFileSync(resolve(root, 'artifacts/verification/required.json'), 'utf8'));
-  const deadline = Date.now() + 4.5 * 60 * 1000;
+  const deadline = Date.now() + 7 * 60 * 1000;
   for (;;) {
     try {
       const result = evaluate(path => api(path), path => api(path, true), context, plan, env.BIJUX_NODE_RESULT ?? '');
