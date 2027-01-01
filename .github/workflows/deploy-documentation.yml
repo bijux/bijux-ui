@@ -68,6 +68,13 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: "Checkout UI publication workflow source"
+        uses: "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1"
+        with:
+          repository: "bijux/bijux-ui"
+          ref: "${{ fromJSON(toJSON(job)).workflow_sha }}"
+          path: "artifacts/ui-publication-workflow"
+          persist-credentials: false
       - name: "Admit accepted UI source"
         shell: "bash"
         run: |
@@ -294,6 +301,17 @@ jobs:
           test -d "$DOCS_SITE_DIR" && test -f "$DOCS_SITE_DIR/index.html" || { echo "Configured documentation artifact is missing: $DOCS_SITE_DIR" >&2; exit 1; }
           echo "site_available=true" >> "$GITHUB_OUTPUT"
           echo "site_dir=$DOCS_SITE_DIR" >> "$GITHUB_OUTPUT"
+      - name: "Capture documentation artifact"
+        if: "${{ steps.artifact.outputs.site_available == 'true' }}"
+        env:
+          DOCS_SITE_DIR: "${{ steps.artifact.outputs.site_dir }}"
+          DOCS_BUILD_SITE_URL: "${{ steps.config.outputs.site_url }}"
+        shell: "bash"
+        run: |
+          set -euo pipefail
+          python3 -B artifacts/ui-publication-workflow/v1/tooling/publication/pages_artifact.py capture \
+            --site "$DOCS_SITE_DIR" --receipt artifacts/ui-publication-manifest.json \
+            --configuration "$DOCS_SITE_DIR" --origin-env
       - name: "Verify docs site"
         if: "${{ steps.artifact.outputs.site_available == 'true' }}"
         env:
@@ -315,11 +333,36 @@ jobs:
           site_dir="$DOCS_SITE_DIR"
           test -d "${site_dir}"
           test -f "${site_dir}/index.html"
+      - name: "Confirm verified documentation artifact"
+        if: "${{ steps.artifact.outputs.site_available == 'true' }}"
+        env:
+          DOCS_SITE_DIR: "${{ steps.artifact.outputs.site_dir }}"
+          DOCS_BUILD_SITE_URL: "${{ steps.config.outputs.site_url }}"
+        shell: "bash"
+        run: |
+          set -euo pipefail
+          python3 -B artifacts/ui-publication-workflow/v1/tooling/publication/pages_artifact.py compare \
+            --site "$DOCS_SITE_DIR" --receipt artifacts/ui-publication-manifest.json \
+            --configuration "$DOCS_SITE_DIR" --origin-env
       - name: "Upload Pages artifact"
         if: "${{ steps.artifact.outputs.site_available == 'true' }}"
         uses: "actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf"
         with:
           path: "${{ steps.artifact.outputs.site_dir }}"
+          include-hidden-files: true
+      - name: "Verify Pages upload archive"
+        if: "${{ steps.artifact.outputs.site_available == 'true' }}"
+        env:
+          DOCS_SITE_DIR: "${{ steps.artifact.outputs.site_dir }}"
+          DOCS_BUILD_SITE_URL: "${{ steps.config.outputs.site_url }}"
+        shell: "bash"
+        run: |
+          set -euo pipefail
+          python3 -B artifacts/ui-publication-workflow/v1/tooling/publication/pages_artifact.py archive \
+            --archive "$RUNNER_TEMP/artifact.tar" --receipt artifacts/ui-publication-manifest.json
+          python3 -B artifacts/ui-publication-workflow/v1/tooling/publication/pages_artifact.py compare \
+            --site "$DOCS_SITE_DIR" --receipt artifacts/ui-publication-manifest.json \
+            --configuration "$DOCS_SITE_DIR" --origin-env
     needs:
       - publication_admission
   deploy:
@@ -327,7 +370,7 @@ jobs:
     needs:
       - publication_admission
       - build
-    if: "${{ needs.publication_admission.result == 'success' && (needs.build.outputs.site_available == 'true' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') }}"
+    if: "${{ needs.publication_admission.result == 'success' && needs.build.result == 'success' && (needs.build.outputs.site_available == 'true' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') }}"
     permissions:
       pages: "write"
       id-token: "write"

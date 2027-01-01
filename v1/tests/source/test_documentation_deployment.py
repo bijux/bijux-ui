@@ -65,6 +65,20 @@ class DocumentationDeploymentTests(unittest.TestCase):
             (folder / 'artifacts/link').symlink_to(site, target_is_directory=True)
             self.assertNotEqual(run(artifact, DOCS_SITE_DIR='artifacts/link'), 0)
 
+    def test_verified_bytes_are_checked_against_pages_upload(self):
+        jobs = self.workflow['jobs']
+        steps = jobs['build']['steps']
+        names = [step.get('name') for step in steps]
+        selected = [names.index(name) for name in ('Capture documentation artifact', 'Verify docs site',
+                    'Confirm verified documentation artifact', 'Upload Pages artifact', 'Verify Pages upload archive')]
+        self.assertEqual(selected, sorted(selected))
+        upload = self.step('build', 'Upload Pages artifact')
+        self.assertTrue(upload['with']['include-hidden-files'])
+        archived = self.step('build', 'Verify Pages upload archive')['run']
+        self.assertIn('$RUNNER_TEMP/artifact.tar', archived)
+        self.assertIn("needs.build.result == 'success'", jobs['deploy']['if'])
+        self.assertIn('workflow_sha', self.step('build', 'Checkout UI publication workflow source')['with']['ref'])
+
     def test_ui_source_requires_an_accepted_exact_pin(self):
         root = ROOT / 'artifacts/v1/deployment-workflow-test'
         root.mkdir(parents=True, exist_ok=True)

@@ -509,6 +509,10 @@
       "role": "release",
       "loaders": {}
     },
+    "tooling/publication/pages_artifact.py": {
+      "role": "provider",
+      "loaders": {}
+    },
     "tooling/quality/check.py": {
       "role": "verification",
       "loaders": {}
