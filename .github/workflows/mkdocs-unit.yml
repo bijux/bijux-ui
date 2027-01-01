@@ -20,7 +20,7 @@ on:
         default: core
         required: true
       consumer_ref:
-        description: Exact current GNSS main SHA for a no-deployment qualification
+        description: Exact current consumer main SHA for a no-deployment qualification
         type: string
         default: ''
         required: false
@@ -278,18 +278,17 @@ jobs:
         run: |
           set -euo pipefail
           if [[ -n "$CONSUMER_REF" ]]; then
-            [[ "$CONSUMER" == gnss ]] || { echo 'Explicit source qualification is available for GNSS' >&2; exit 1; }
-            bash v1/tests/source/gnss_current_publication_qualification.sh "$CONSUMER_REF"
+            bash v1/tests/source/current_consumer_publication_qualification.sh "$CONSUMER" "$CONSUMER_REF"
           else
             bash v1/tests/source/consumer_publication_qualification.sh "$CONSUMER"
           fi
-      - name: Retain exact GNSS qualification output
-        if: always() && inputs.consumer == 'gnss' && inputs.consumer_ref != ''
+      - name: Retain exact consumer qualification output
+        if: always() && inputs.consumer_ref != ''
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: gnss-source-qualification-${{ github.run_id }}-${{ github.run_attempt }}
+          name: ${{ inputs.consumer }}-source-qualification-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
-            artifacts/gnss-current-publication/source/artifacts/docs/site
-            artifacts/gnss-current-publication/source/artifacts/website-security
+            artifacts/${{ inputs.consumer }}-current-publication/source/artifacts/docs/site
+            artifacts/${{ inputs.consumer }}-current-publication/source/artifacts/website-security
           if-no-files-found: error
           retention-days: 90

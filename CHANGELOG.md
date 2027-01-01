@@ -2,6 +2,11 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#174](https://github.com/bijux/bijux-ui/pull/174) — accepted Core documentation qualification
+
+- Qualify current Core and GNSS documentation sources through their accepted UI renderer without deploying.
+- Retain each verified site and its publication receipts for independent readback.
+
 ### [#173](https://github.com/bijux/bijux-ui/pull/173) — accepted GNSS documentation qualification
 
 - Qualify an exact current GNSS main commit with its retained accepted UI source and publication commands without deploying.
