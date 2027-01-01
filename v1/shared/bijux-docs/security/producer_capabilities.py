@@ -245,6 +245,7 @@ def scientific_downloads(hook, root, path, source, *, retained=False, retained_b
     if compiled:
         names.add('configs/docs/publication/deck_build.py')
         names.update(item['path'] for item in retained_context['current_inputs'])
+        names.update(item['path'] for item in retained_context.get('claim_inputs', []))
         names.update(item['path'] for item in authority['inputs'])
     else:
         names.add('presentation/source-lock.json')
