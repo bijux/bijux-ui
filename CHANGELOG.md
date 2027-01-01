@@ -2,6 +2,11 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#177](https://github.com/bijux/bijux-ui/pull/177) — Own common documentation Make targets
+
+- Provide shared documentation build, check and serve targets under UI ownership.
+- Preserve renderer admission and existing outputs when validation fails.
+
 ### [#176](https://github.com/bijux/bijux-ui/pull/176) — Qualify current scientific publication sources
 
 - Bind reviewed resolver and compiled deck source variants to their committed evidence.
