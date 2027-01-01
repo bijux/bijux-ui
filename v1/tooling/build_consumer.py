@@ -21,12 +21,15 @@ BUNDLE = Path('/opt/bijux-ui/mkdocs')
 EXCLUDED = {'.git', 'artifacts', 'node_modules', '__pycache__'}
 
 
-def load_bundle_module(relative: str) -> ModuleType:
-    """Load an admitted bundle module without writing bytecode into the bundle."""
+def load_bundle_module(relative: str, expected: str) -> ModuleType:
+    """Execute only the module bytes already admitted by the bundle inventory."""
     path = BUNDLE / relative
+    data = path.read_bytes()
+    if hashlib.sha256(data).hexdigest() != expected:
+        raise ValueError('bundled contract changed after inventory')
     module = ModuleType('bijux_bundle_contract')
     module.__file__ = str(path)
-    exec(compile(path.read_bytes(), str(path), 'exec'), module.__dict__)
+    exec(compile(data, str(path), 'exec'), module.__dict__)
     return module
 
 
@@ -242,7 +245,8 @@ def build(source: Path, output: Path, scratch: Path, config: str = 'mkdocs.yml')
         if not theme.get(name):
             theme[name] = baseline['theme'][name]
     configuration.theme = Theme(name='material', custom_dir=str(overrides), **theme)
-    resources = load_bundle_module('tooling/configuration/shell_resources.py')
+    resource_path = 'tooling/configuration/shell_resources.py'
+    resources = load_bundle_module(resource_path, bundle[resource_path])
     for directory in ('assets', 'styles', 'scripts'):
         for name in inventory(BUNDLE / directory):
             if name.endswith('README.md'):
@@ -267,10 +271,16 @@ def build(source: Path, output: Path, scratch: Path, config: str = 'mkdocs.yml')
 
 
 def check(source: Path, output: Path, receipt: dict, config: str = 'mkdocs.yml') -> dict:
-    verifier = load_bundle_module('tooling/verification/artifact_receipt.py')
+    bundle = inventory(BUNDLE)
+    if receipt.get('bundle') != bundle:
+        raise ValueError('bundled assets differ from the build receipt')
+    verifier_path = 'tooling/verification/artifact_receipt.py'
+    verifier = load_bundle_module(verifier_path, bundle[verifier_path])
     observed = {'configuration': config, 'input': inventory(source, authored=True),
-                'git_history': git_history(source), 'bundle': inventory(BUNDLE), 'output': inventory(output), **identity()}
+                'git_history': git_history(source), 'bundle': bundle, 'output': inventory(output), **identity()}
     verifier.compare(receipt, observed)
+    if bundle != inventory(BUNDLE):
+        raise ValueError('bundled assets changed during receipt verification')
     return {'schema': 1, 'validation': 'passed', 'scope': 'local byte equality; not provenance or release admission'}
 
 

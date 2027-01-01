@@ -284,6 +284,16 @@ class ConsumerBuildTests(unittest.TestCase):
                        'input': MODULE.inventory(self.source, authored=True),
                        'output': MODULE.inventory(output), 'bundle': MODULE.inventory(bundle)}
             self.assertEqual(MODULE.check(self.source, output, receipt)['validation'], 'passed')
+            marker = self.root / 'executed-untrusted-module'
+            original_verifier = verifier.read_bytes()
+            verifier.write_text('from pathlib import Path\nPath(' + repr(str(marker)) + ').touch()\n')
+            with self.assertRaises(ValueError):
+                MODULE.load_bundle_module('tooling/verification/artifact_receipt.py',
+                                          receipt['bundle']['tooling/verification/artifact_receipt.py'])
+            with self.assertRaises(ValueError):
+                MODULE.check(self.source, output, receipt)
+            self.assertFalse(marker.exists())
+            verifier.write_bytes(original_verifier)
             for key in ['configuration', 'input', 'output', 'bundle', 'interface_sha256', 'source', 'platform', 'packages', 'python']:
                 with self.subTest(key=key), self.assertRaises(ValueError):
                     MODULE.check(self.source, output, {**receipt, key: None})
