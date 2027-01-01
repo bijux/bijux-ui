@@ -2,6 +2,11 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#175](https://github.com/bijux/bijux-ui/pull/175) — Bind scientific export verifier dependencies
+
+- Admit the reviewed Pollenomics paper verifier together with its exact reader module as source-bound publication inputs.
+- Keep the earlier verifier supported and refuse changes to the reviewed verifier or dependency.
+
 ### [#174](https://github.com/bijux/bijux-ui/pull/174) — accepted Core documentation qualification
 
 - Qualify current Core and GNSS documentation sources through their accepted UI renderer without deploying.
