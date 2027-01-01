@@ -39,6 +39,52 @@ PDF_VERIFIER_SHA256 = {
     '87a4e621c498572cbc6060b7be2b3ce0b296523245bddc0878bd6bcb5986e758',
     'b6c60e27d9b53de7900017121c0d98b9bee4342aee252875cdbcda66a3f8c9a2',
 }
+COMPILED_PDF_VERIFIER_SHA256 = {
+    '4f76c0fddaccf55d5c4a93fb6bad14cfeb828abfa7058b346c78936380ffd342': {},
+    '35581cb7c79c8a8879631379b38f74e6d83176068775969cf515d04d3bbb518e': {
+        'packages/bijux-pollenomics-dev/src/bijux_pollenomics_dev/reader_reports/source.py':
+            '1610b56fd9569edf6262d910047f89a77b8f5d96a46e3969b240ca29ff8a2c23',
+    },
+}
+
+
+def scientific_export_sources(root, *, compiled):
+    """Bind each reviewed verifier and its owned executable dependencies."""
+    verifier = digest(regular(root, root / PDF_VERIFIER))
+    if not compiled:
+        require(verifier in PDF_VERIFIER_SHA256,
+                'Producer capability: scientific export verifier differs from reviewed source')
+        return {PDF_VERIFIER}
+    require(verifier in COMPILED_PDF_VERIFIER_SHA256,
+            'Producer capability: scientific export verifier differs from reviewed source')
+    dependencies = COMPILED_PDF_VERIFIER_SHA256[verifier]
+    for name, expected in dependencies.items():
+        require(digest(regular(root, root / name)) == expected,
+                'Producer capability: scientific export dependency differs from reviewed source')
+    return {PDF_VERIFIER, *dependencies}
+
+
+def scientific_export_reader(root, name):
+    """Refuse a loaded reader whose code differs from its admitted source."""
+    import importlib
+    import inspect
+    import types
+
+    path = root / name
+    source = regular(root, path)
+    module = importlib.import_module('bijux_pollenomics_dev.reader_reports.source')
+    require(isinstance(module, types.ModuleType) and getattr(module, '__file__', None) == str(path),
+            'Producer capability: scientific export reader is not the owned module')
+    compiled = compile(source, str(path), 'exec', dont_inherit=True)
+    codes = {item.co_name: item for item in compiled.co_consts
+             if isinstance(item, types.CodeType) and item.co_flags & inspect.CO_NEWLOCALS
+             and item.co_name != '__annotate__'}
+    for function in codes:
+        actual = getattr(module, function, None)
+        require(inspect.isfunction(actual) and actual.__code__ == codes[function]
+                and actual.__globals__ is vars(module) and actual.__closure__ is None
+                and actual.__defaults__ is None and actual.__kwdefaults__ is None,
+                'Producer capability: scientific export reader callable differs')
 
 
 RETAINED_DECK_CONTEXT_PATH = 'presentation/retained-source-context.json'
@@ -150,9 +196,9 @@ def scientific_downloads(hook, root, path, source, *, retained=False, retained_b
             and hook.Path is Path and hook.PurePosixPath is PurePosixPath and hook.runpy is runpy
             and hook.MkDocsConfig is MkDocsConfig and hook.File is File and hook.Files is Files,
             'Producer capability: scientific download dependency binding changed')
-    verifiers = {'4f76c0fddaccf55d5c4a93fb6bad14cfeb828abfa7058b346c78936380ffd342'} if compiled else PDF_VERIFIER_SHA256
-    require(digest(regular(root, root/PDF_VERIFIER)) in verifiers,
-            'Producer capability: scientific export verifier differs from reviewed source')
+    export_sources = scientific_export_sources(root, compiled=compiled)
+    for dependency in export_sources - {PDF_VERIFIER}:
+        scientific_export_reader(root, dependency)
     retained_context = None
     require(sum(bool(value) for value in (retained, retained_build, committed, compiled)) <= 1,
             'Producer capability: retained source epochs cannot be mixed')
@@ -193,7 +239,7 @@ def scientific_downloads(hook, root, path, source, *, retained=False, retained_b
     manifest=json.loads(regular(root,root/hook.MANIFEST))
     deck_lock={} if compiled else json.loads(regular(root,root/'presentation/source-lock.json'))
     paper_manifest=json.loads(regular(root,root/'reports/exports/papers/manifest.json'))
-    names={hook.MANIFEST,PDF_VERIFIER,
+    names={hook.MANIFEST,*export_sources,
            'reports/exports/papers/manifest.json','reports/exports/papers/visual-review.json',
            'reports/science/paper-accounts.csv',paper_manifest['inventory']}
     if compiled:
