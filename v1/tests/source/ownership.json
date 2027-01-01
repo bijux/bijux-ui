@@ -2202,6 +2202,20 @@
         "v1/tests/source/test_generated_suite.py"
       ]
     },
+    "test_packaging_payloads.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "test_packaging_payloads.PackagingPayloadTests.test_exact_library_bytes_match_while_metadata_alone_does_not_authorize_vendor_code",
+        "test_packaging_payloads.PackagingPayloadTests.test_installed_aliases_missing_libraries_and_retired_roots_refuse",
+        "test_packaging_payloads.PackagingPayloadTests.test_policy_population_and_all_root_identities_are_closed",
+        "test_packaging_payloads.PackagingPayloadTests.test_wheel_hash_precedes_archive_inspection_and_uses_the_captured_bytes",
+        "test_packaging_payloads.PackagingPayloadTests.test_wheel_paths_aliases_duplicate_members_and_metadata_refuse"
+      ],
+      "fixtures": [
+        "v1/tests/source/test_packaging_payloads.py"
+      ]
+    },
     "test_mkdocs_package.py": {
       "owner": "ui",
       "status": "active",
@@ -2233,28 +2247,18 @@
         "v1/tooling/quality/module-boundaries.json"
       ]
     },
-    "test_packaging_payloads.py": {
+    "test_quality_checks.py": {
       "owner": "ui",
       "status": "active",
       "ids": [
-        "test_packaging_payloads.PackagingPayloadTests.test_exact_library_bytes_match_while_metadata_alone_does_not_authorize_vendor_code",
-        "test_packaging_payloads.PackagingPayloadTests.test_installed_aliases_missing_libraries_and_retired_roots_refuse",
-        "test_packaging_payloads.PackagingPayloadTests.test_policy_population_and_all_root_identities_are_closed",
-        "test_packaging_payloads.PackagingPayloadTests.test_wheel_hash_precedes_archive_inspection_and_uses_the_captured_bytes",
-        "test_packaging_payloads.PackagingPayloadTests.test_wheel_paths_aliases_duplicate_members_and_metadata_refuse"
+        "test_quality_checks.QualityCheckTests.test_changed_source_does_not_match_an_old_exception",
+        "test_quality_checks.QualityCheckTests.test_exact_exception_is_accepted_but_new_and_resolved_findings_fail",
+        "test_quality_checks.QualityCheckTests.test_expired_unowned_and_incomplete_exceptions_fail"
       ],
       "fixtures": [
-        "v1/tests/source/test_packaging_payloads.py"
-      ]
-    },
-    "test_pages_artifact.py": {
-      "owner": "ui",
-      "status": "active",
-      "ids": [
-        "test_pages_artifact.PagesArtifactTests.test_cli_refuses_stale_tree_and_unknown_receipt_schema",
-        "test_pages_artifact.PagesArtifactTests.test_links_and_pages_excluded_files_are_rejected",
-        "test_pages_artifact.PagesArtifactTests.test_tree_matches_independent_manifest_and_detects_mutation",
-        "test_pages_artifact.PagesArtifactTests.test_upload_archive_requires_the_verified_bytes"
+        "v1/tests/source/test_quality_checks.py",
+        "v1/tooling/quality/check.py",
+        "v1/tooling/quality/ruff-exceptions.json"
       ]
     },
     "test_projection_authority.py": {
@@ -2310,20 +2314,6 @@
         "v1/tests/source/test_python_docs_make.py"
       ]
     },
-    "test_quality_checks.py": {
-      "owner": "ui",
-      "status": "active",
-      "ids": [
-        "test_quality_checks.QualityCheckTests.test_changed_source_does_not_match_an_old_exception",
-        "test_quality_checks.QualityCheckTests.test_exact_exception_is_accepted_but_new_and_resolved_findings_fail",
-        "test_quality_checks.QualityCheckTests.test_expired_unowned_and_incomplete_exceptions_fail"
-      ],
-      "fixtures": [
-        "v1/tests/source/test_quality_checks.py",
-        "v1/tooling/quality/check.py",
-        "v1/tooling/quality/ruff-exceptions.json"
-      ]
-    },
     "test_retained_source.py": {
       "owner": "ui",
       "status": "active",
@@ -2376,6 +2366,20 @@
       ],
       "fixtures": [
         "v1/tests/source/test_verify_source.py"
+      ]
+    },
+    "test_pages_artifact.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "test_pages_artifact.PagesArtifactTests.test_cli_refuses_stale_tree_and_unknown_receipt_schema",
+        "test_pages_artifact.PagesArtifactTests.test_links_and_pages_excluded_files_are_rejected",
+        "test_pages_artifact.PagesArtifactTests.test_tree_matches_independent_manifest_and_detects_mutation",
+        "test_pages_artifact.PagesArtifactTests.test_upload_archive_requires_the_verified_bytes"
+      ],
+      "fixtures": [
+        "v1/tests/source/test_pages_artifact.py",
+        "v1/tooling/publication/pages_artifact.py"
       ]
     }
   },

@@ -72,6 +72,7 @@ jobs:
         uses: "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1"
         with:
           repository: "bijux/bijux-ui"
+          # The workflow owns publication; its revision can differ from the renderer pin.
           ref: "${{ fromJSON(toJSON(job)).workflow_sha }}"
           path: "artifacts/ui-publication-workflow"
           persist-credentials: false

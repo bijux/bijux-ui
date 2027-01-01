@@ -66,6 +66,25 @@ each source tree with the same locked environment. Mixed integration tests
 used other Std Make and verification helpers from the same pinned revision;
 they do not establish that those interfaces have transferred to UI.
 
+## Internal renderer package
+
+The renderer and its shell resources can also be built as a local wheel without
+publishing to a package registry. From the repository root, with `uv` available:
+
+```sh
+mkdir -p artifacts/v1/renderer-wheel
+python -B -m v1.tooling.distribution.package --output artifacts/v1/renderer-wheel
+```
+
+The output directory must be empty. Install the wheel into an isolated Python
+environment together with the hash-locked runtime requirements in
+`shared/bijux-docs/security/runtime/requirements.lock`. The
+`bijux-mkdocs` command and `python -m bijux_mkdocs.consumer` expose the same
+build and check arguments as the image adapter. This locally built wheel has no
+accepted-release provenance; installing it does not authorize publication.
+The `v1/tests/source/package_consumer.sh` check builds the wheel, verifies the
+installed resources and exercises independent root and nested sites.
+
 ## Source projection into an existing consumer
 
 Select a full commit in the GitHub `bijux/bijux-ui` main history and check out
