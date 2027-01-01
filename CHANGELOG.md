@@ -2,6 +2,11 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#176](https://github.com/bijux/bijux-ui/pull/176) — Qualify current scientific publication sources
+
+- Bind reviewed resolver and compiled deck source variants to their committed evidence.
+- Independently verify scientific claim inputs, the common-cover result and the presented frame.
+
 ### [#175](https://github.com/bijux/bijux-ui/pull/175) — Bind scientific export verifier dependencies
 
 - Admit the reviewed Pollenomics paper verifier together with its exact reader module as source-bound publication inputs.

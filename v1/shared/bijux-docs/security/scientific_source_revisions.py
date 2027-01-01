@@ -20,6 +20,9 @@ SOURCES = {
     'retained_source.objects': ('retained_source/objects.py', '34bd7a90ea41551f3d0330f786cb4d99655f28734d2aa6b7efeabf1479e8647a'),
     'retained_source.descriptor': ('retained_source/descriptor.py', '044cd6e22e7a38f9812a200f246aa91b171fa7317efd8b00fc4467b803beea47'),
 }
+ADDITIONAL_SOURCE_SHA256 = {
+    'contracts': {'2ed9130c27fb26ddf679cd040441274be3472d11cd68a5ca7a69cda1fb21c4a0'},
+}
 INDEX = 'configs/ci/source-retention/index.json'
 INDEX_BYTES = 9775
 INDEX_SHA256 = 'fd031bb89abcdfda0d2a4c1dec1afd6d6fa5c6c3ba42604ddf6a33f750ad71d3'
@@ -53,14 +56,16 @@ def capture(hook, root, regular, require, digest, _blobs, _git):
         path = root / name
         body = regular(root, path)
         mode = b'100755' if path.stat().st_mode & 0o100 else b'100644'
-        require(path.stat().st_nlink == 1 and digest(body) == checksum
+        actual_checksum = digest(body)
+        require(path.stat().st_nlink == 1
+                and (actual_checksum == checksum or actual_checksum in ADDITIONAL_SOURCE_SHA256.get(suffix, set()))
                 and committed[name] == body and modes[name] == mode,
                 'Scientific revisions: reviewed committed resolver source required')
         module = sys.modules.get(PACKAGE + '.' + suffix)
         require(isinstance(module, types.ModuleType) and getattr(module, '__file__', None) == str(path),
                 'Scientific revisions: resolver module must belong to current owner')
         modules[suffix], bodies[suffix] = module, body
-        inputs.append({'path': name, 'sha256': checksum})
+        inputs.append({'path': name, 'sha256': actual_checksum})
     for suffix, names in FUNCTIONS.items():
         module = modules[suffix]
         path = root / (SOURCE_ROOT + SOURCES[suffix][0])

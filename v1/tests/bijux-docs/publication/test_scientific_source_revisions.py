@@ -213,6 +213,16 @@ class ScientificSourceRevisions(unittest.TestCase):
         index._index_buffer.__wrapped__ = original
         self.refused('cache wraps another callable')
 
+    def test_additional_reviewed_contract_records_its_actual_digest(self):
+        sources = dict(revisions.SOURCES)
+        name, actual = sources['contracts']
+        sources['contracts'] = (name, '0' * 64)
+        with patch.object(revisions, 'SOURCES', sources), patch.object(
+                revisions, 'ADDITIONAL_SOURCE_SHA256', {'contracts': {actual}}):
+            result = self.capture()
+        item = next(row for row in result['inputs'] if row['path'] == revisions.SOURCE_ROOT + name)
+        self.assertEqual(item['sha256'], actual)
+
     def test_poisoned_native_cache_cannot_change_mapping(self):
         index = self.modules['retained_source.index']
         index.configured_index(self.root)['source_revisions'][self.identity] = 'b' * 40
