@@ -27,14 +27,14 @@ class CommonDocumentationMake(unittest.TestCase):
         self.compiler = self.root / 'compiler.py'
         self.compiler.write_text("raise SystemExit('renderer rejected')\n")
 
-    def makefile(self, fields):
+    def makefile(self, fields, rules=''):
         (self.root / 'Makefile').write_text(
             f'PROJECT_ROOT := {self.root}\nARTIFACT_ROOT_ABS := {self.root}/artifacts\n'
             f'BIJUX_MAKES_DIR := {ROOT}/makes/common\nBIJUX_MAKE := $(MAKE) --no-print-directory\n'
             'define require_file\ntest -f "$(1)"\nendef\n'
             'define require_tool\ncommand -v "$(1)" >/dev/null\nendef\n'
             'define safe_remove\nrm -rf -- "$(1)"\nendef\n'
-            f'{fields}\ninclude {DOCS_MAKE}\n')
+            f'{fields}\ninclude {DOCS_MAKE}\n{rules}\n')
 
     def test_native_renderer_builds_both_documentation_targets(self):
         self.makefile(f'DOCS_RENDERER_PROFILE := native\nDOCS_RUN := {self.renderer}')
@@ -55,6 +55,44 @@ class CommonDocumentationMake(unittest.TestCase):
                              text=True, capture_output=True, timeout=30)
         self.assertNotEqual(run.returncode, 0)
         self.assertIn('renderer rejected', run.stderr)
+        self.assertEqual((prior / 'retained.txt').read_text(), 'previous')
+
+    def test_native_renderer_cannot_bypass_managed_shell_ownership(self):
+        record = self.root / '.bijux/docs-projection.json'
+        record.parent.mkdir()
+        record.write_text('{}\n')
+        self.makefile(f'DOCS_RENDERER_PROFILE := native\nDOCS_RUN := {self.renderer}')
+        run = subprocess.run(['make', '--no-print-directory', 'docs'], cwd=self.root,
+                             text=True, capture_output=True, timeout=30)
+        self.assertNotEqual(run.returncode, 0)
+        self.assertIn('cannot bypass managed Bijux shell ownership', run.stderr)
+        self.assertFalse((self.root / 'artifacts/docs/site/built.txt').exists())
+
+    def test_missing_compiler_stops_preparation_and_preserves_output(self):
+        prior = self.root / 'artifacts/docs/site'
+        prior.mkdir(parents=True)
+        (prior / 'retained.txt').write_text('previous')
+        self.compiler.unlink()
+        self.makefile(f'DOCS_RENDERER_PROFILE := bijux-material\nDOCS_PYTHON_RUN := {sys.executable}\n'
+                      f'DOCS_MATERIAL_COMPILER := {self.compiler}\nDOCS_PREPARE_TARGETS := prepare',
+                      'prepare:\n\t@touch prepared')
+        run = subprocess.run(['make', '--no-print-directory', 'docs'], cwd=self.root,
+                             text=True, capture_output=True, timeout=30)
+        self.assertNotEqual(run.returncode, 0)
+        self.assertIn('missing accepted Material runtime compiler', run.stderr)
+        self.assertFalse((self.root / 'prepared').exists())
+        self.assertEqual((prior / 'retained.txt').read_text(), 'previous')
+
+    def test_source_check_failure_preserves_previous_check_output(self):
+        prior = self.root / 'artifacts/docs/check-site'
+        prior.mkdir(parents=True)
+        (prior / 'retained.txt').write_text('previous')
+        self.makefile(f'DOCS_RENDERER_PROFILE := native\nDOCS_RUN := {self.renderer}\n'
+                      'DOCS_SOURCE_CHECK_TARGETS := reject', 'reject:\n\t@echo rejected >&2; exit 1')
+        run = subprocess.run(['make', '--no-print-directory', 'docs-check'], cwd=self.root,
+                             text=True, capture_output=True, timeout=30)
+        self.assertNotEqual(run.returncode, 0)
+        self.assertIn('rejected', run.stderr)
         self.assertEqual((prior / 'retained.txt').read_text(), 'previous')
 
 
