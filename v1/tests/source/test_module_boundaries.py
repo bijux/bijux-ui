@@ -30,6 +30,13 @@ class ModuleBoundaryTests(unittest.TestCase):
 
     def test_known_module_passes_and_added_or_renamed_module_is_visible(self):
         self.assertEqual(self.check(), [])
+        target = self.root / 'payload.txt'
+        target.write_text('import json\n')
+        self.module.unlink()
+        self.module.symlink_to(target)
+        self.assertTrue(any('symbolic links' in error for error in self.check()))
+        self.module.unlink()
+        self.module.write_text('import json\n')
         self.module.rename(self.module.with_name('renamed.py'))
         errors = self.check()
         self.assertTrue(any('shell.py' in error for error in errors))

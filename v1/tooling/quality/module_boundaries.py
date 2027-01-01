@@ -132,6 +132,9 @@ def validate(root: Path, policy: dict, today: date | None = None) -> list[str]:
     for name in sorted(set(actual) ^ set(declared)):
         errors.append(f'{name}: runtime ownership is missing or stale')
     for name in sorted(set(actual) & set(declared)):
+        if actual[name].is_symlink():
+            errors.append(f'{name}: runtime modules cannot be symbolic links')
+            continue
         record = declared[name]
         if not isinstance(record, dict) or not isinstance(record.get('loaders'), dict):
             errors.append(f'{name}: invalid runtime ownership record')
