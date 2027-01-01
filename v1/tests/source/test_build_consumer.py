@@ -258,6 +258,19 @@ class ConsumerBuildTests(unittest.TestCase):
                     'python': '3.11', 'notice_sha256': 'notice-digest', 'packages': {'mkdocs': '1.6'}}
         receipt = {'schema': 1, 'line': 'mkdocs', **observed}
         verifier.compare(receipt, observed)
+        files = {'index.html': 'a' * 64, 'guide/index.html': 'b' * 64, 'assets/app.js': 'c' * 64}
+        artifact = verifier.manifest(files, 'mkdocs.yml', observed['source'])
+        self.assertEqual(artifact['routes'], {'/': 'index.html', '/guide/': 'guide/index.html'})
+        observed_with_files = {**observed, 'output': files}
+        verifier.compare({**receipt, 'output': files, 'artifact_manifest': artifact}, observed_with_files)
+        with self.assertRaises(ValueError):
+            verifier.compare({**receipt, 'output': files, 'artifact_manifest': {**artifact, 'schema': 2}}, observed_with_files)
+        with self.assertRaises(ValueError):
+            verifier.manifest({'../escape.html': 'a' * 64}, 'mkdocs.yml', observed['source'])
+        with self.assertRaises(ValueError):
+            verifier.manifest({'index.html': 'invalid'}, 'mkdocs.yml', observed['source'])
+        with self.assertRaises(ValueError):
+            verifier.compare({**receipt, 'artifact_manifest': artifact}, observed)
         for change in ({'schema': 2}, {'schema': True}, {'line': 'other'},
                        {'output': {'index.html': 'changed'}}, {'source': {'revision': 'other'}}):
             with self.subTest(change=change), self.assertRaises(ValueError):

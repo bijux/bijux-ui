@@ -265,8 +265,13 @@ def build(source: Path, output: Path, scratch: Path, config: str = 'mkdocs.yml')
     render(configuration, dirty=False)
     if original != inventory(source, authored=True) or history != git_history(source) or bundle != inventory(BUNDLE):
         raise ValueError('input or bundled source changed during rendering')
+    output_files = inventory(output)
+    runtime_identity = identity()
+    verifier_path = 'tooling/verification/artifact_receipt.py'
+    verifier = load_bundle_module(verifier_path, bundle[verifier_path])
+    artifact_manifest = verifier.manifest(output_files, config, runtime_identity['source'])
     return {'schema': 1, 'line': 'mkdocs', 'configuration': config, 'input': original, 'git_history': history, 'bundle': bundle,
-            'output': inventory(output), **identity(),
+            'output': output_files, **runtime_identity, 'artifact_manifest': artifact_manifest,
             'scratch': str(work), 'release_qualification': False}
 
 
