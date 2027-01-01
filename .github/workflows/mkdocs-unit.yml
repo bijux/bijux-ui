@@ -128,7 +128,36 @@ jobs:
       - id: native-installer
         if: steps.plan.outputs.mkdocs == 'true'
         run: bash v1/tests/source/native_publication_installer.sh
-      - id: image
+      - name: Reconcile current engine execution
+        if: always()
+        env:
+          BIJUX_UI_STEPS: ${{ toJSON(steps) }}
+        run: node tooling/verification-plan.ts verify artifacts/verification/mkdocs.json mkdocs
+  mkdocs-image:
+    if: github.event_name != 'workflow_dispatch' || inputs.purpose == 'release'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    env:
+      BIJUX_UI_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+      BIJUX_UI_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      BIJUX_UI_FORCE_FULL: ${{ github.event_name == 'workflow_dispatch' && inputs.purpose == 'release' && 'true' || 'false' }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.21.0'
+      - id: plan
+        run: node tooling/verification-plan.ts plan artifacts/verification/image.json
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        if: steps.plan.outputs.mkdocs == 'true'
+        with:
+          python-version: '3.11.17'
+      - name: Build and verify MkDocs runtime image
+        id: image
         if: steps.plan.outputs.mkdocs == 'true'
         run: |
           set -eu
@@ -137,11 +166,6 @@ jobs:
           docker build --build-arg "VCS_REF=${BIJUX_UI_HEAD_SHA}" --build-arg "RUNTIME_PROFILE_SHA=$profile_sha" --tag "$image" v1
           python -B -c 'import json,os;from v1.tooling.distribution import runtime;s=os.environ["BIJUX_UI_HEAD_SHA"];print(json.dumps(runtime.verify("bijux-ui-mkdocs-candidate:"+s,runtime.expectation(s))))' > artifacts/mkdocs-runtime.json
           python -B v1/tooling/verify_image.py "$image" --bundled
-      - name: Reconcile current engine execution
-        if: always()
-        env:
-          BIJUX_UI_STEPS: ${{ toJSON(steps) }}
-        run: node tooling/verification-plan.ts verify artifacts/verification/mkdocs.json mkdocs
   mkdocs-package:
     if: github.event_name != 'workflow_dispatch' || inputs.purpose == 'release'
     runs-on: ubuntu-24.04

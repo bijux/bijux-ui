@@ -149,7 +149,7 @@ export function evaluate(read: Read, bytes: Bytes, context: any, plan: any, node
     requireEvidence(unit.path === unitPath, 'unit workflow differs');
     const population = jobs(read, unit);
     requireEvidence(unit.run_attempt <= 20, 'unit workflow attempt history is too large');
-    const original = unit.run_attempt > 1 && population.total_count < 8
+    const original = unit.run_attempt > 1 && population.total_count < 9
       ? Array.from({ length: unit.run_attempt - 1 }, (_, index) =>
         read(`actions/runs/${unit.id}/attempts/${index + 1}/jobs?per_page=100`)) : undefined;
     const unitResult = unitJob(population, unit, head, original);
