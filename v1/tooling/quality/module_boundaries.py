@@ -54,16 +54,26 @@ def inspect(path: Path) -> tuple[Counter, list[str]]:
     return loaders, errors
 
 
+def module_name(relative: str) -> str | None:
+    parts = list(Path(relative).with_suffix('').parts)
+    if parts[:2] == ['shared', 'bijux-docs']:
+        parts = ['bijux_mkdocs', *parts[2:]]
+    else:
+        parts = ['v1', *parts]
+    if not all(part.isidentifier() for part in parts):
+        return None
+    if parts[-1] == '__init__':
+        parts.pop()
+    return '.'.join(parts)
+
+
 def import_graph(root: Path, files: dict[str, Path]) -> dict[str, set[str]]:
     """Resolve static imports in ordinary Python packages, including relative imports."""
     modules: dict[str, tuple[str, Path]] = {}
     for relative, path in files.items():
-        parts = list(Path(relative).with_suffix('').parts)
-        if not all(part.isidentifier() for part in parts):
-            continue
-        if parts[-1] == '__init__':
-            parts.pop()
-        modules['v1.' + '.'.join(parts)] = (relative, path)
+        name = module_name(relative)
+        if name is not None:
+            modules[name] = (relative, path)
     graph: dict[str, set[str]] = {name: set() for name in modules}
     for name, (_, path) in modules.items():
         package = name if path.name == '__init__.py' else name.rpartition('.')[0]
@@ -86,13 +96,10 @@ def dependency_errors(root: Path, files: dict[str, Path], declared: dict) -> lis
     errors: list[str] = []
     names: dict[str, str] = {}
     for relative in files:
-        parts = list(Path(relative).with_suffix('').parts)
-        if not all(part.isidentifier() for part in parts):
-            continue
-        if parts[-1] == '__init__':
-            parts.pop()
-        names['v1.' + '.'.join(parts)] = relative
-    prohibited = {'configuration': {'provider', 'release'}, 'rendering': {'release'},
+        name = module_name(relative)
+        if name is not None:
+            names[name] = relative
+    prohibited = {'configuration': {'provider', 'release'}, 'rendering': {'provider', 'release'},
                   'verification': {'provider', 'release'}}
     for name, dependencies in graph.items():
         owner = declared[names[name]]['role']

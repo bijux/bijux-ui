@@ -86,6 +86,21 @@ class ModuleBoundaryTests(unittest.TestCase):
         self.module.write_text('from v1.release import publish\n')
         self.assertTrue(any('configuration cannot import release' in error for error in self.check()))
 
+    def test_installed_bundle_names_participate_in_direction_and_cycle_checks(self):
+        bundle = self.root / 'shared/bijux-docs/security'
+        bundle.mkdir(parents=True)
+        core, provider = bundle / 'core.py', bundle / 'provider.py'
+        core.write_text('from . import provider\n')
+        provider.write_text('import json\n')
+        self.policy['modules']['shared/bijux-docs/security/core.py'] = {'role': 'rendering', 'loaders': {}}
+        self.policy['modules']['shared/bijux-docs/security/provider.py'] = {'role': 'provider', 'loaders': {}}
+        self.assertTrue(any('rendering cannot import provider' in error for error in self.check()))
+        self.policy['modules']['shared/bijux-docs/security/provider.py']['role'] = 'rendering'
+        provider.write_text('from . import core\n')
+        self.assertTrue(any('import cycle' in error for error in self.check()))
+        provider.write_text('import json\n')
+        self.assertEqual(self.check(), [])
+
     def test_expired_or_invalid_policy_and_invalid_python_fail(self):
         self.policy['review_by'] = '2026-12-31'
         self.assertTrue(any('expired' in error for error in self.check()))

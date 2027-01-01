@@ -2236,6 +2236,7 @@
       "ids": [
         "test_module_boundaries.ModuleBoundaryTests.test_configuration_cannot_depend_on_release_adapter",
         "test_module_boundaries.ModuleBoundaryTests.test_expired_or_invalid_policy_and_invalid_python_fail",
+        "test_module_boundaries.ModuleBoundaryTests.test_installed_bundle_names_participate_in_direction_and_cycle_checks",
         "test_module_boundaries.ModuleBoundaryTests.test_known_module_passes_and_added_or_renamed_module_is_visible",
         "test_module_boundaries.ModuleBoundaryTests.test_new_dynamic_loader_and_changed_count_are_reported",
         "test_module_boundaries.ModuleBoundaryTests.test_runtime_cannot_import_tests_or_node_line",

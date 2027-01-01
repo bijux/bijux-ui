@@ -226,7 +226,7 @@ def verify_external_runtime(
     source_descriptor=None,
 ):
     """Bind loader, split source, JSON parameters and the complete executable graph."""
-    from .html import Document, executable_scripts, match_recipe_pattern
+    from .html_document import Document, executable_scripts, match_recipe_pattern
 
     recipe = report["recipe"]
     recipe_paths(recipe)
@@ -371,7 +371,7 @@ def verify_external_runtime(
 
 def provider_bodies(repo, document, report, product_base, output, **context):
     """Provider inspection follows authenticated external code; inline CSP stays separate."""
-    from .html import executable_scripts
+    from .html_document import executable_scripts
 
     if "external_runtime" not in report["recipe"]:
         return executable_scripts(document)

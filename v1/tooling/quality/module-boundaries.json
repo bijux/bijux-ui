@@ -87,6 +87,10 @@
       "role": "rendering",
       "loaders": {}
     },
+    "shared/bijux-docs/security/embedded_reports/html_document.py": {
+      "role": "rendering",
+      "loaders": {}
+    },
     "shared/bijux-docs/security/embedded_reports/integration.py": {
       "role": "rendering",
       "loaders": {}
