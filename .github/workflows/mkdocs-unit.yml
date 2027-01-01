@@ -56,6 +56,10 @@ jobs:
       - if: github.event_name == 'workflow_dispatch'
         run: node --test tests/verification-plan.test.ts
       - run: node --test tests/advisory-*.test.ts
+      - name: Enforce MkDocs module boundaries
+        id: module-boundaries
+        if: steps.plan.outputs.mkdocs == 'true'
+        run: python3 -B v1/tooling/quality/module_boundaries.py
       - id: audit-reader
         if: steps.plan.outputs.mkdocs == 'true'
         run: npm audit --prefix v1/tests/bijux-docs

@@ -11,7 +11,7 @@ from v1.tooling.distribution import admission, contracts
 
 SOURCE = 'a' * 40
 EXECUTED_STEPS = [
-    'Run npm audit --prefix v1/tests/bijux-docs',
+    'Enforce MkDocs module boundaries', 'Run npm audit --prefix v1/tests/bijux-docs',
     'Run npm audit --prefix v1/shared/bijux-docs/tooling/diagrams',
     'Run npm ci --prefix v1/tests/bijux-docs',
     'Run python -m venv --without-pip "$GITHUB_WORKSPACE/artifacts/v1/mkdocs-python"',

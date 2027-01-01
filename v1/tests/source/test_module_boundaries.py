@@ -1,0 +1,94 @@
+"""Exercise the MkDocs source boundary checker on independent fixtures."""
+import importlib.util
+import tempfile
+import unittest
+from datetime import date
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+SOURCE = ROOT / 'tooling/quality/module_boundaries.py'
+SPEC = importlib.util.spec_from_file_location('module_boundaries', SOURCE)
+BOUNDARIES = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(BOUNDARIES)
+
+
+class ModuleBoundaryTests(unittest.TestCase):
+    def setUp(self):
+        parent = ROOT.parent / 'artifacts/v1/module-boundary-tests'
+        parent.mkdir(parents=True, exist_ok=True)
+        self.directory = tempfile.TemporaryDirectory(dir=parent)
+        self.addCleanup(self.directory.cleanup)
+        self.root = Path(self.directory.name)
+        self.module = self.root / 'configuration' / 'shell.py'
+        self.module.parent.mkdir()
+        self.module.write_text('import json\n')
+        self.policy = {'schema': 1, 'owner': 'bijux-ui', 'review_by': '2028-01-01',
+                       'modules': {'configuration/shell.py': {'role': 'configuration', 'loaders': {}}}}
+
+    def check(self):
+        return BOUNDARIES.validate(self.root, self.policy, today=date(2027, 1, 1))
+
+    def test_known_module_passes_and_added_or_renamed_module_is_visible(self):
+        self.assertEqual(self.check(), [])
+        self.module.rename(self.module.with_name('renamed.py'))
+        errors = self.check()
+        self.assertTrue(any('shell.py' in error for error in errors))
+        self.assertTrue(any('renamed.py' in error for error in errors))
+
+    def test_runtime_cannot_import_tests_or_node_line(self):
+        for source in ('from v1.tests.fixture import value\n', 'import v2.renderer\n',
+                       "import importlib\nimportlib.import_module('v1.tests.fixture')\n",
+                       "from importlib import import_module as load\nload('v2.renderer')\n"):
+            with self.subTest(source=source):
+                self.module.write_text(source)
+                self.assertTrue(any('cannot depend on' in error for error in self.check()))
+
+    def test_new_dynamic_loader_and_changed_count_are_reported(self):
+        self.module.write_text("exec('pass')\n")
+        self.assertTrue(any('dynamic loader' in error for error in self.check()))
+        record = self.policy['modules']['configuration/shell.py']
+        record['loaders'] = {"exec('pass')": 1}
+        self.assertTrue(any('ownership record' in error for error in self.check()))
+        record['loader_review'] = {'owner': 'bijux-ui', 'reason': 'admitted fixture loader',
+                                   'remove_when': 'fixture uses a normal import', 'review_by': '2028-01-01'}
+        self.assertEqual(self.check(), [])
+        record['loader_review']['review_by'] = '2026-12-31'
+        self.assertTrue(any('expired' in error for error in self.check()))
+        record['loader_review']['review_by'] = '2028-01-01'
+        self.module.write_text("exec('other')\n")
+        self.assertTrue(any('dynamic loader' in error for error in self.check()))
+        self.module.write_text("from builtins import exec as run\nrun('pass')\n")
+        self.assertTrue(any('dynamic loader' in error for error in self.check()))
+        self.module.write_text("exec('pass')\nexec('pass')\n")
+        self.assertTrue(any('dynamic loader' in error for error in self.check()))
+
+    def test_static_package_import_cycle_is_reported(self):
+        other = self.module.with_name('other.py')
+        self.module.write_text('from . import other\n')
+        other.write_text('from . import shell\n')
+        self.policy['modules']['configuration/other.py'] = {'role': 'configuration', 'loaders': {}}
+        self.assertTrue(any('import cycle' in error for error in self.check()))
+        other.write_text('import json\n')
+        self.assertEqual(self.check(), [])
+
+    def test_configuration_cannot_depend_on_release_adapter(self):
+        release = self.root / 'release' / 'publish.py'
+        release.parent.mkdir()
+        release.write_text('import json\n')
+        self.policy['modules']['release/publish.py'] = {'role': 'release', 'loaders': {}}
+        self.module.write_text('from v1.release import publish\n')
+        self.assertTrue(any('configuration cannot import release' in error for error in self.check()))
+
+    def test_expired_or_invalid_policy_and_invalid_python_fail(self):
+        self.policy['review_by'] = '2026-12-31'
+        self.assertTrue(any('expired' in error for error in self.check()))
+        self.policy['review_by'] = '2028-01-01'
+        self.policy['modules']['configuration/shell.py']['role'] = 'unknown'
+        self.assertTrue(any('ownership record' in error for error in self.check()))
+        self.policy['modules']['configuration/shell.py']['role'] = 'configuration'
+        self.module.write_text('def invalid(:\n')
+        self.assertTrue(any('cannot parse' in error for error in self.check()))
+
+
+if __name__ == '__main__':
+    unittest.main()

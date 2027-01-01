@@ -2214,6 +2214,23 @@
         "v1/tests/source/test_packaging_payloads.py"
       ]
     },
+    "test_module_boundaries.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "test_module_boundaries.ModuleBoundaryTests.test_configuration_cannot_depend_on_release_adapter",
+        "test_module_boundaries.ModuleBoundaryTests.test_expired_or_invalid_policy_and_invalid_python_fail",
+        "test_module_boundaries.ModuleBoundaryTests.test_known_module_passes_and_added_or_renamed_module_is_visible",
+        "test_module_boundaries.ModuleBoundaryTests.test_new_dynamic_loader_and_changed_count_are_reported",
+        "test_module_boundaries.ModuleBoundaryTests.test_runtime_cannot_import_tests_or_node_line",
+        "test_module_boundaries.ModuleBoundaryTests.test_static_package_import_cycle_is_reported"
+      ],
+      "fixtures": [
+        "v1/tests/source/test_module_boundaries.py",
+        "v1/tooling/quality/module_boundaries.py",
+        "v1/tooling/quality/module-boundaries.json"
+      ]
+    },
     "test_projection_authority.py": {
       "owner": "ui",
       "status": "active",

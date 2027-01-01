@@ -15,6 +15,7 @@ WORKFLOW = '.github/workflows/mkdocs-candidate.yml'
 GATE = '.github/workflows/mkdocs-unit.yml'
 REVISION = re.compile(r'[a-f0-9]{40}')
 REQUIRED_GATE_STEPS = (
+    'Enforce MkDocs module boundaries',
     'Run npm audit --prefix v1/tests/bijux-docs',
     'Run npm audit --prefix v1/shared/bijux-docs/tooling/diagrams',
     'Run npm ci --prefix v1/tests/bijux-docs',
