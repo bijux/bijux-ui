@@ -2,6 +2,11 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#173](https://github.com/bijux/bijux-ui/pull/173) — accepted GNSS documentation qualification
+
+- Qualify an exact current GNSS main commit with its retained accepted UI source and publication commands without deploying.
+- Retain the built site and verification receipts for route, search and artifact comparison.
+
 ### [#172](https://github.com/bijux/bijux-ui/pull/172) — MkDocs regression coverage
 
 - Run catalogue control groups on separate bounded runners, with source-bound shard retry and admission checks.

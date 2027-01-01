@@ -19,6 +19,11 @@ on:
           - gnss
         default: core
         required: true
+      consumer_ref:
+        description: Exact current GNSS main SHA for a no-deployment qualification
+        type: string
+        default: ''
+        required: false
   push:
     branches: [main]
 permissions:
@@ -220,7 +225,9 @@ jobs:
   consumer-publication-proof:
     if: github.event_name == 'workflow_dispatch' && inputs.purpose == 'consumer'
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: ${{ inputs.consumer_ref != '' && 6 || 10 }}
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
     permissions:
       contents: read
     steps:
@@ -230,6 +237,31 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: '3.11.17'
+      - name: Remove standard-library bytecode from the ephemeral runner
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: |
+          python -B - <<'PYCODE'
+          import os, pathlib, sysconfig
+          toolcache = pathlib.Path(os.environ['RUNNER_TOOL_CACHE']).resolve(strict=True)
+          stdlib = pathlib.Path(sysconfig.get_path('stdlib')).resolve(strict=True)
+          if os.environ.get('GITHUB_ACTIONS') != 'true' or not stdlib.is_relative_to(toolcache):
+              raise RuntimeError('Refusing to modify a non-runner Python installation')
+          removed = 0
+          for directory, children, names in os.walk(stdlib, followlinks=False):
+              children[:] = [name for name in children if name != 'site-packages']
+              parent = pathlib.Path(directory)
+              if parent.name != '__pycache__':
+                  continue
+              for name in names:
+                  path = parent / name
+                  if path.suffix == '.pyc':
+                      if path.is_symlink() or not path.is_file():
+                          raise RuntimeError('Refusing a non-regular bytecode cache')
+                      path.unlink()
+                      removed += 1
+          print(f'Removed {removed} regenerable standard-library bytecode files')
+          PYCODE
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
         with:
           version: '0.11.17'
@@ -242,4 +274,22 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           CONSUMER: ${{ inputs.consumer }}
-        run: bash v1/tests/source/consumer_publication_qualification.sh "$CONSUMER"
+          CONSUMER_REF: ${{ inputs.consumer_ref }}
+        run: |
+          set -euo pipefail
+          if [[ -n "$CONSUMER_REF" ]]; then
+            [[ "$CONSUMER" == gnss ]] || { echo 'Explicit source qualification is available for GNSS' >&2; exit 1; }
+            bash v1/tests/source/gnss_current_publication_qualification.sh "$CONSUMER_REF"
+          else
+            bash v1/tests/source/consumer_publication_qualification.sh "$CONSUMER"
+          fi
+      - name: Retain exact GNSS qualification output
+        if: always() && inputs.consumer == 'gnss' && inputs.consumer_ref != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: gnss-source-qualification-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            artifacts/gnss-current-publication/source/artifacts/docs/site
+            artifacts/gnss-current-publication/source/artifacts/website-security
+          if-no-files-found: error
+          retention-days: 90
