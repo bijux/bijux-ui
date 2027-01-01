@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "namespace": "--bijux-",
-  "owner": "bijux-std",
+  "owner": "bijux-ui",
   "external": {
     "namespace": "--md-",
     "owner": "mkdocs-material",
