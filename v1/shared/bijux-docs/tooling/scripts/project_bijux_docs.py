@@ -3,12 +3,12 @@
 from __future__ import annotations
 import argparse
 import hashlib
-import importlib.util
 import json
 import os
 from pathlib import Path
 import re
 import subprocess
+from types import ModuleType
 
 OWNERSHIP = '.bijux/docs-projection.json'
 STD_ORIGINS = ('https://github.com/bijux/bijux-std.git', 'git@github.com:bijux/bijux-std.git')
@@ -43,11 +43,9 @@ def source_destination(source: str) -> str:
         raise RuntimeError('Unsafe projection ownership source: ' + source)
     if source.startswith('bijux-docs/'):
         path = Path(__file__).resolve().parent.parent / 'configuration/shell_resources.py'
-        spec = importlib.util.spec_from_file_location('bijux_shell_resources', path)
-        if spec is None or spec.loader is None:
-            raise RuntimeError('Shell resource mapping is unavailable')
-        module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
+        module = ModuleType('bijux_shell_resources')
+        module.__file__ = str(path)
+        exec(compile(path.read_bytes(), str(path), 'exec'), module.__dict__)
         try:
             return 'docs/' + module.destination(source.removeprefix('bijux-docs/'))
         except ValueError as error:

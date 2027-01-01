@@ -5,7 +5,6 @@ from __future__ import annotations
 import argparse
 import hashlib
 import importlib.metadata
-import importlib.util
 import json
 import os
 from pathlib import Path
@@ -15,10 +14,20 @@ import stat
 import subprocess
 import sys
 import tempfile
+from types import ModuleType
 
 
 BUNDLE = Path('/opt/bijux-ui/mkdocs')
 EXCLUDED = {'.git', 'artifacts', 'node_modules', '__pycache__'}
+
+
+def load_bundle_module(relative: str) -> ModuleType:
+    """Load an admitted bundle module without writing bytecode into the bundle."""
+    path = BUNDLE / relative
+    module = ModuleType('bijux_bundle_contract')
+    module.__file__ = str(path)
+    exec(compile(path.read_bytes(), str(path), 'exec'), module.__dict__)
+    return module
 
 
 def authored_link(path: Path, root: Path) -> tuple[str, Path]:
@@ -233,11 +242,7 @@ def build(source: Path, output: Path, scratch: Path, config: str = 'mkdocs.yml')
         if not theme.get(name):
             theme[name] = baseline['theme'][name]
     configuration.theme = Theme(name='material', custom_dir=str(overrides), **theme)
-    resource_spec = importlib.util.spec_from_file_location('bijux_shell_resources', BUNDLE / 'tooling/configuration/shell_resources.py')
-    if resource_spec is None or resource_spec.loader is None:
-        raise ValueError('bundled shell resource mapping is unavailable')
-    resources = importlib.util.module_from_spec(resource_spec)
-    resource_spec.loader.exec_module(resources)
+    resources = load_bundle_module('tooling/configuration/shell_resources.py')
     for directory in ('assets', 'styles', 'scripts'):
         for name in inventory(BUNDLE / directory):
             if name.endswith('README.md'):
@@ -262,14 +267,10 @@ def build(source: Path, output: Path, scratch: Path, config: str = 'mkdocs.yml')
 
 
 def check(source: Path, output: Path, receipt: dict, config: str = 'mkdocs.yml') -> dict:
-    if (receipt.get('schema') != 1 or receipt.get('line') != 'mkdocs'
-            or receipt.get('configuration') != config
-            or any(receipt.get(key) != value for key, value in identity().items())
-            or receipt.get('input') != inventory(source, authored=True)
-            or receipt.get('git_history') != git_history(source)
-            or receipt.get('bundle') != inventory(BUNDLE)
-            or receipt.get('output') != inventory(output)):
-        raise ValueError('input, bundled assets or output differ from the build receipt')
+    verifier = load_bundle_module('tooling/verification/artifact_receipt.py')
+    observed = {'configuration': config, 'input': inventory(source, authored=True),
+                'git_history': git_history(source), 'bundle': inventory(BUNDLE), 'output': inventory(output), **identity()}
+    verifier.compare(receipt, observed)
     return {'schema': 1, 'validation': 'passed', 'scope': 'local byte equality; not provenance or release admission'}
 
 

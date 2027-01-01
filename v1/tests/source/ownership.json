@@ -2011,6 +2011,7 @@
       "owner": "ui",
       "status": "active",
       "ids": [
+        "test_build_consumer.ConsumerBuildTests.test_artifact_receipt_comparison_refuses_changed_bytes_and_unknown_schema",
         "test_build_consumer.ConsumerBuildTests.test_changed_unknown_or_aliased_templates_are_refused_without_replacement",
         "test_build_consumer.ConsumerBuildTests.test_copies_physical_internal_file_and_directory_links_without_mutating_source",
         "test_build_consumer.ConsumerBuildTests.test_dormant_analytics_template_is_ignored_but_configured_integration_is_refused",

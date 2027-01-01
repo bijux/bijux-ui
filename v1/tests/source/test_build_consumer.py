@@ -245,6 +245,26 @@ class ConsumerBuildTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'physical'):
             MODULE.git_history(self.source)
 
+    def test_artifact_receipt_comparison_refuses_changed_bytes_and_unknown_schema(self):
+        path = ROOT / 'shared/bijux-docs/tooling/verification/artifact_receipt.py'
+        spec = importlib.util.spec_from_file_location('artifact_receipt_contract', path)
+        verifier = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(verifier)
+        observed = {'configuration': 'mkdocs.yml', 'input': {'docs/index.md': 'input-digest'},
+                    'git_history': None, 'bundle': {'styles/extra.css': 'bundle-digest'},
+                    'output': {'index.html': 'output-digest'}, 'interface': 'bijux-ui/mkdocs-image',
+                    'interface_sha256': 'interface-digest', 'source': {'revision': 'source-revision'},
+                    'profile_sha256': 'profile-digest', 'platform': {'system': 'Linux'},
+                    'python': '3.11', 'notice_sha256': 'notice-digest', 'packages': {'mkdocs': '1.6'}}
+        receipt = {'schema': 1, 'line': 'mkdocs', **observed}
+        verifier.compare(receipt, observed)
+        for change in ({'schema': 2}, {'schema': True}, {'line': 'other'},
+                       {'output': {'index.html': 'changed'}}, {'source': {'revision': 'other'}}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                verifier.compare({**receipt, **change}, observed)
+        with self.assertRaises(ValueError):
+            verifier.compare(receipt, {**observed, 'unexpected': True})
+
     def test_receipt_refuses_changed_input_output_and_runtime_identity(self):
         output = self.root / 'output'
         output.mkdir()
@@ -253,6 +273,9 @@ class ConsumerBuildTests(unittest.TestCase):
         bundle = self.root / 'distribution/mkdocs'
         bundle.mkdir(parents=True)
         (bundle / 'asset').write_text('bundled')
+        verifier = bundle / 'tooling/verification/artifact_receipt.py'
+        verifier.parent.mkdir(parents=True)
+        shutil.copyfile(ROOT / 'shared/bijux-docs/tooling/verification/artifact_receipt.py', verifier)
         (bundle.parent / 'source.json').write_text('{"revision":null}')
         (bundle.parent / 'profile.json').write_text('{"schema":1}')
         (bundle.parent / 'LICENSE').write_text('notice')
