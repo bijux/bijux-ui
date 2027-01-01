@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import ast
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import importlib.util
 import json
 from pathlib import Path
@@ -83,7 +84,7 @@ def run_module(path: Path, result_path: Path, top_level: Path | None = None) -> 
 
 
 def execute(root: Path, manifest: Path, report: Path, allow_pending: bool = False,
-            top_level: Path | None = None) -> int:
+            top_level: Path | None = None, workers: int = 1) -> int:
     result = {"schema": 1, "qualification": "running", "modules": [], "errors": []}
     report.parent.mkdir(parents=True, exist_ok=True)
 
@@ -103,6 +104,9 @@ def execute(root: Path, manifest: Path, report: Path, allow_pending: bool = Fals
             result["errors"].append(f"declared module missing: {missing}")
         for unknown in sorted(actual - set(modules)):
             result["errors"].append(f"unclassified module: {unknown}")
+        if not 1 <= workers <= 8:
+            raise ValueError("test worker count must be between one and eight")
+        active = []
         for name in sorted(actual & set(modules)):
             item = modules[name]
             if not isinstance(item, dict) or item.get("owner") != "ui" or item.get("status") not in ("active", "pending"):
@@ -119,39 +123,48 @@ def execute(root: Path, manifest: Path, report: Path, allow_pending: bool = Fals
                     or len(expected) != len(set(expected))):
                 result["errors"].append(f"invalid expected test IDs: {name}")
                 continue
-            path = root / name
-            result["modules"].append({"path": name, "status": "running"})
-            retain()
+            entry = {"path": name, "status": "running"}
+            result["modules"].append(entry)
+            active.append((name, expected, entry))
+        retain()
+
+        def qualify(name, expected):
             with tempfile.TemporaryDirectory(dir=report.parent) as directory:
                 result_path = Path(directory) / "result.json"
                 try:
                     proc = subprocess.run(
-                        [sys.executable, "-B", str(Path(__file__).resolve()), "--worker", str(path), str(result_path),
+                        [sys.executable, "-B", str(Path(__file__).resolve()), "--worker", str(root / name), str(result_path),
                          *([str(top_level)] if top_level else [])],
                         capture_output=True, text=True, check=False, timeout=600,
                     )
                 except subprocess.TimeoutExpired:
-                    result["modules"][-1] = {"path": name, "status": "failed", "tests": 0, "ids": [], "output": "Test module exceeded 600 seconds"}
-                    result["errors"].append(f"generated test module timed out: {name}")
-                    retain()
-                    continue
+                    return ({"path": name, "status": "failed", "tests": 0, "ids": [],
+                             "output": "Test module exceeded 600 seconds"}, [f"generated test module timed out: {name}"])
                 try:
                     observed = json.loads(result_path.read_text())
                 except (OSError, ValueError):
                     observed = {}
-            output = proc.stdout + proc.stderr
             ids = observed.get("ids", [])
+            if not isinstance(ids, list):
+                ids = []
             passed = (proc.returncode == 0 and observed.get("successful") is True
                       and observed.get("skipped") == 0 and observed.get("expected_failures") == 0
-                      and isinstance(ids, list)
-                      and len(ids) > 0 and len(ids) == len(set(ids))
-                      and set(ids) == set(expected))
-            result["modules"][-1] = {"path": name, "status": "passed" if passed else "failed", "tests": len(ids), "ids": ids, "output": output}
+                      and len(ids) > 0 and len(ids) == len(set(ids)) and set(ids) == set(expected))
+            errors = []
             if set(ids) != set(expected):
-                result["errors"].append(f"test ID mismatch in {name}: missing {sorted(set(expected) - set(ids))}; unexpected {sorted(set(ids) - set(expected))}")
+                errors.append(f"test ID mismatch in {name}: missing {sorted(set(expected) - set(ids))}; unexpected {sorted(set(ids) - set(expected))}")
             if not passed:
-                result["errors"].append(f"generated test module failed, skipped or collected no tests: {name}")
-            retain()
+                errors.append(f"generated test module failed, skipped or collected no tests: {name}")
+            return ({"path": name, "status": "passed" if passed else "failed", "tests": len(ids),
+                     "ids": ids, "output": proc.stdout + proc.stderr}, errors)
+
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            futures = {pool.submit(qualify, name, expected): entry for name, expected, entry in active}
+            for future in as_completed(futures):
+                entry, errors = future.result()
+                futures[future].update(entry)
+                result["errors"].extend(errors)
+                retain()
         pending = any(item["status"] == "pending" for item in result["modules"])
         result["qualification"] = "failed" if result["errors"] else "incomplete" if pending else "complete"
     except (OSError, ValueError, TypeError) as error:
@@ -171,6 +184,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--allow-pending", action="store_true", help="run portable modules while explicitly reporting unresolved modules")
     parser.add_argument("--source", action="store_true", help="qualify source and nested artifact-validation tests")
+    parser.add_argument("--workers", type=int, default=1, help="independent test modules to execute concurrently")
     parser.add_argument("--check-browser-ownership", action="store_true", help="reconcile ownership without claiming execution")
     args = parser.parse_args()
     if args.check_browser_ownership:
@@ -182,7 +196,7 @@ def main() -> int:
         return 0
     if args.source:
         root = repo / "v1/tests/source"
-    return execute(root, root / "ownership.json", repo / ("artifacts/v1/source-tests/inventory.json" if args.source else "artifacts/v1/generated-tests/inventory.json"), args.allow_pending, root if args.source else None)
+    return execute(root, root / "ownership.json", repo / ("artifacts/v1/source-tests/inventory.json" if args.source else "artifacts/v1/generated-tests/inventory.json"), args.allow_pending, root if args.source else None, args.workers)
 
 
 if __name__ == "__main__":

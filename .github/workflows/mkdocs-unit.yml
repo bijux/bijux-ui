@@ -96,7 +96,7 @@ jobs:
         run: node v1/shared/bijux-docs/tooling/diagrams/install.mjs --artifact-root "$GITHUB_WORKSPACE/artifacts/diagram-regression-dependencies"
       - id: python-source
         if: always() && steps.plan.outputs.mkdocs == 'true' && steps.python-restored-install.outcome == 'success'
-        run: python -B v1/tests/source/generated_suite.py --source
+        run: python -B v1/tests/source/generated_suite.py --source --workers 4
         env:
           PYTHONDONTWRITEBYTECODE: '1'
       - name: Retain source test inventory

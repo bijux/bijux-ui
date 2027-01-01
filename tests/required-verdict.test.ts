@@ -143,7 +143,7 @@ test('generated browser evidence requires exact source and one successful physic
 const steps = ['Enforce MkDocs module boundaries', 'Run npm audit --prefix v1/tests/bijux-docs', 'Run npm audit --prefix v1/shared/bijux-docs/tooling/diagrams',
   'Run npm ci --prefix v1/tests/bijux-docs',
   'Run python -m venv --without-pip "$GITHUB_WORKSPACE/artifacts/v1/mkdocs-python"', 'Check generated browser ownership',
-  'Install pinned diagram build dependencies', 'Run python -B v1/tests/source/generated_suite.py --source', 'Retain source test inventory',
+  'Install pinned diagram build dependencies', 'Run python -B v1/tests/source/generated_suite.py --source --workers 4', 'Retain source test inventory',
   'Run bash v1/tests/source/development_clean_checkout.sh', 'Retain clean-checkout evidence',
   'Run bash v1/tests/source/native_publication_installer.sh', 'Run set -eu', 'Reconcile current engine execution'];
 

@@ -124,6 +124,19 @@ class GeneratedSuiteTests(unittest.TestCase):
         self.assertEqual(report["qualification"], "failed")
         self.assertEqual(report["modules"][0]["status"], "failed")
 
+    def test_parallel_execution_reconciles_each_module_and_refuses_failure(self):
+        modules = {}
+        for name, statement in (("first", "pass"), ("second", "self.fail('intentional')")):
+            (self.suite / f"test_{name}.py").write_text(
+                f"import unittest\nclass Example(unittest.TestCase):\n def test_case(self): {statement}\n")
+            modules[f"test_{name}.py"] = {"owner": "ui", "status": "active", "ids": [f"test_{name}.Example.test_case"]}
+        self.declaration(modules)
+        self.assertEqual(execute(self.suite, self.manifest, self.report, workers=2), 1)
+        report = json.loads(self.report.read_text())
+        self.assertEqual({item["path"]: item["status"] for item in report["modules"]},
+                         {"test_first.py": "passed", "test_second.py": "failed"})
+        self.assertEqual(execute(self.suite, self.manifest, self.report, workers=0), 1)
+
     def test_pending_is_explicitly_incomplete(self):
         (self.suite / "test_pending.py").write_text("raise RuntimeError('not executed')\n")
         self.declaration({"test_pending.py": {"owner": "ui", "status": "pending", "reason": "fixture unavailable"}})
