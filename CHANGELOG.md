@@ -2,6 +2,11 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#178](https://github.com/bijux/bijux-ui/pull/178) — coordinate UI verification and browser scheduling
+
+- Increase browser shard concurrency and retain the full source-bound evidence inventory.
+- Bound verdict observation within eight minutes and identify pending workflows; avoid duplicate planning tests on normal CI runs.
+
 ### [#177](https://github.com/bijux/bijux-ui/pull/177) — Own common documentation Make targets
 
 - Provide shared documentation build, check and serve targets under UI ownership.
