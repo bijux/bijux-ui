@@ -9,6 +9,8 @@ test('all current workflow action forms are admitted and complete', async () => 
   for (const path of paths) for (const value of uses(await readFile('.github/workflows/' + path, 'utf8'))) assert.ok(versions(value));
   assert.ok(selected(paths, 'mkdocs').includes('mkdocs-unit.yml'));
   assert.ok(selected(paths, 'mkdocs').includes('mkdocs-browser.yml'));
+  assert.ok(selected(paths, 'mkdocs').includes('reconcile-verdict.yml'));
+  assert.ok(selected(paths, 'node').includes('reconcile-verdict.yml'));
   assert.ok(selected(paths, 'mkdocs').includes('deploy-documentation.yml'));
   assert.ok(!selected(paths, 'mkdocs').includes('candidate.yml'));
   assert.throws(() => selected([...paths, 'unknown.yml'], 'mkdocs'));

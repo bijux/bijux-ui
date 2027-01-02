@@ -1,0 +1,30 @@
+name: Reconcile UI verdict
+on:
+  workflow_run:
+    workflows: [MkDocs unit checks, MkDocs browser qualification]
+    types: [in_progress, completed]
+permissions: {}
+concurrency:
+  group: verdict-${{ github.event.workflow_run.head_sha }}
+  cancel-in-progress: false
+jobs:
+  reconcile:
+    if: github.repository_id == '1494041149' && (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'pull_request')
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    permissions:
+      contents: read
+      actions: write
+      checks: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.21.0'
+      - name: Reconcile producer attempt with required verdict
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node tooling/verification/reconcile.ts

@@ -15,10 +15,59 @@ import subprocess
 import sys
 import tempfile
 from types import ModuleType
+from urllib.parse import urlsplit
 
 
 BUNDLE = globals().get('_BIJUX_BUNDLE', Path(__file__).resolve().parent)
 EXCLUDED = {'.git', 'artifacts', 'node_modules', '__pycache__'}
+
+
+def navigation_directory(source: Path, name: str | None, original: dict[str, str]) -> dict | None:
+    """Read optional, inventoried navigation data without contacting its publisher."""
+    if name is None:
+        return None
+    relative = Path(name)
+    if (not name or relative.is_absolute() or '..' in relative.parts
+            or relative.as_posix() != name or name not in original):
+        raise ValueError('navigation directory must be an inventoried relative input file')
+    path = source / relative
+    if path.is_symlink() or not path.is_file():
+        raise ValueError('navigation directory must be a physical input file')
+    data = path.read_bytes()
+    digest = hashlib.sha256(data).hexdigest()
+    if digest != original[name]:
+        raise ValueError('navigation directory changed during reading')
+
+    def unique(pairs):
+        result = {}
+        for key, value in pairs:
+            if key in result:
+                raise ValueError('navigation directory contains a duplicate field')
+            result[key] = value
+        return result
+
+    value = json.loads(data, object_pairs_hook=unique)
+    if (not isinstance(value, dict) or set(value) != {'schema', 'label', 'links'}
+            or type(value['schema']) is not int or value['schema'] != 1
+            or not isinstance(value['label'], str) or not value['label'].strip()
+            or not isinstance(value['links'], list)):
+        raise ValueError('navigation directory schema is invalid')
+    keys = set()
+    for link in value['links']:
+        if (not isinstance(link, dict) or set(link) != {'key', 'label', 'url'}
+                or any(not isinstance(link[key], str) or not link[key].strip() for key in ('key', 'label', 'url'))
+                or link['key'] in keys):
+            raise ValueError('navigation directory link is invalid or duplicated')
+        try:
+            url = urlsplit(link['url'])
+            valid = url.scheme in ('http', 'https') and bool(url.hostname) and url.username is None and url.password is None
+            url.port
+        except ValueError:
+            valid = False
+        if not valid or any(char.isspace() or ord(char) < 32 for char in link['url']):
+            raise ValueError('navigation directory URL must be absolute HTTP(S) without credentials')
+        keys.add(link['key'])
+    return {'path': name, 'sha256': digest, 'label': value['label'], 'links': value['links']}
 
 
 def load_bundle_module(relative: str, expected: str) -> ModuleType:
@@ -195,12 +244,13 @@ def identity() -> dict:
             'packages': {name: importlib.metadata.version(name) for name in ['mkdocs', 'mkdocs-material', 'pymdown-extensions']}}
 
 
-def build(source: Path, output: Path, scratch: Path, config: str = 'mkdocs.yml') -> dict:
+def build(source: Path, output: Path, scratch: Path, config: str = 'mkdocs.yml', directory: str | None = None) -> dict:
     source, output, scratch = directories(source, output, scratch)
     relative = Path(config)
     if relative.is_absolute() or '..' in relative.parts or relative.as_posix() != config:
         raise ValueError('config must be a canonical relative input path')
     original = inventory(source, authored=True)
+    navigation = navigation_directory(source, directory, original)
     history = git_history(source)
     if config not in original:
         raise ValueError('configuration is missing from the input inventory')
@@ -217,6 +267,12 @@ def build(source: Path, output: Path, scratch: Path, config: str = 'mkdocs.yml')
     from mkdocs.theme import Theme
     from pathspec import PathSpec
     configuration = load_config(config_file=str(project / config), strict=True)
+    if navigation is not None:
+        extra = dict(configuration.extra)
+        bijux = dict(extra.get('bijux', {}))
+        bijux.update(hub_links=navigation['links'], directory_label=navigation['label'])
+        extra['bijux'] = bijux
+        configuration.extra = extra
     docs = Path(configuration.docs_dir).resolve()
     if not docs.is_relative_to(project) or not docs.is_dir():
         raise ValueError('docs_dir must name a copied input directory')
@@ -242,9 +298,11 @@ def build(source: Path, output: Path, scratch: Path, config: str = 'mkdocs.yml')
     theme.pop('custom_dir', None)
     theme['font'] = False
     theme['features'] = list(dict.fromkeys([*baseline['theme']['required_features'], *theme.get('features', [])]))
-    for name in ['logo', 'favicon']:
-        if not theme.get(name):
-            theme[name] = baseline['theme'][name]
+    settings = configuration.extra.get('bijux', {})
+    if isinstance(settings, dict) and settings.get('repository'):
+        for name in ['logo', 'favicon']:
+            if not theme.get(name):
+                theme[name] = baseline['theme'][name]
     configuration.theme = Theme(name='material', custom_dir=str(overrides), **theme)
     resource_path = 'tooling/configuration/shell_resources.py'
     resources = load_bundle_module(resource_path, bundle[resource_path])
@@ -273,10 +331,10 @@ def build(source: Path, output: Path, scratch: Path, config: str = 'mkdocs.yml')
     artifact_manifest = verifier.manifest(output_files, config, runtime_identity['source'])
     return {'schema': 1, 'line': 'mkdocs', 'configuration': config, 'input': original, 'git_history': history, 'bundle': bundle,
             'output': output_files, **runtime_identity, 'artifact_manifest': artifact_manifest,
-            'scratch': str(work), 'release_qualification': False}
+            'navigation_directory': navigation, 'scratch': str(work), 'release_qualification': False}
 
 
-def check(source: Path, output: Path, receipt: dict, config: str = 'mkdocs.yml') -> dict:
+def check(source: Path, output: Path, receipt: dict, config: str = 'mkdocs.yml', directory: str | None = None) -> dict:
     bundle = inventory(BUNDLE)
     if receipt.get('bundle') != bundle:
         raise ValueError('bundled assets differ from the build receipt')
@@ -285,6 +343,8 @@ def check(source: Path, output: Path, receipt: dict, config: str = 'mkdocs.yml')
     observed = {'configuration': config, 'input': inventory(source, authored=True),
                 'git_history': git_history(source), 'bundle': bundle, 'output': inventory(output), **identity()}
     verifier.compare(receipt, observed)
+    if receipt.get('navigation_directory') != navigation_directory(source, directory, observed['input']):
+        raise ValueError('navigation directory differs from the build receipt')
     if bundle != inventory(BUNDLE):
         raise ValueError('bundled assets changed during receipt verification')
     return {'schema': 1, 'validation': 'passed', 'scope': 'local byte equality; not provenance or release admission'}
@@ -296,10 +356,11 @@ def main() -> None:
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--scratch', type=Path, required=True)
     parser.add_argument('--config', default='mkdocs.yml')
+    parser.add_argument('--directory', help='optional navigation JSON path relative to the input')
     parser.add_argument('--check', type=Path, help='verify a retained build receipt without rendering')
     args = parser.parse_args()
-    result = (check(args.input, args.output, json.loads(args.check.read_text()), args.config) if args.check
-              else build(args.input, args.output, args.scratch, args.config))
+    result = (check(args.input, args.output, json.loads(args.check.read_text()), args.config, args.directory) if args.check
+              else build(args.input, args.output, args.scratch, args.config, args.directory))
     print(json.dumps(result, sort_keys=True))
 
 

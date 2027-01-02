@@ -2021,6 +2021,8 @@
         "test_build_consumer.ConsumerBuildTests.test_git_history_is_copied_without_mutating_input_and_detects_changes",
         "test_build_consumer.ConsumerBuildTests.test_git_history_rejects_linked_git_directory",
         "test_build_consumer.ConsumerBuildTests.test_inventory_ignores_only_non_input_roots_and_binds_internal_links",
+        "test_build_consumer.ConsumerBuildTests.test_navigation_directory_rejects_bad_schema_duplicate_keys_and_urls",
+        "test_build_consumer.ConsumerBuildTests.test_optional_navigation_directory_is_bound_to_authored_bytes",
         "test_build_consumer.ConsumerBuildTests.test_receipt_refuses_changed_input_output_and_runtime_identity",
         "test_build_consumer.ConsumerBuildTests.test_refuses_aliases_and_overlapping_mutable_directories",
         "test_build_consumer.ConsumerBuildTests.test_refuses_directory_link_cycles",
@@ -2087,6 +2089,7 @@
       "ids": [
         "test_distribution_admission.DistributionAdmissionTests.test_catalogue_workflow_has_one_bounded_job_per_required_owner",
         "test_distribution_admission.DistributionAdmissionTests.test_candidate_can_read_check_producer_without_write_permissions",
+        "test_distribution_admission.DistributionAdmissionTests.test_first_release_recovery_runs_without_publication_permissions",
         "test_distribution_admission.DistributionAdmissionTests.test_checkout_uses_ordinary_clean_git_despite_redirecting_environment",
         "test_distribution_admission.DistributionAdmissionTests.test_current_main_and_exact_current_attempt_job_pass",
         "test_distribution_admission.DistributionAdmissionTests.test_current_profile_and_image_labels_keep_both_lines_separate",
@@ -2131,6 +2134,8 @@
       "status": "active",
       "ids": [
         "test_distribution_recovery.DistributionRecoveryTests.test_anonymous_pull_disables_helpers_and_removes_host_credentials",
+        "test_distribution_recovery.DistributionRecoveryTests.test_first_release_requires_empty_history_and_absent_remote_marker",
+        "test_distribution_recovery.DistributionRecoveryTests.test_signed_supported_release_is_included_in_recovery_and_advisory_inventory",
         "test_distribution_recovery.DistributionRecoveryTests.test_only_complete_reviewed_nonrevoked_recovery_is_selected",
         "test_distribution_recovery.DistributionRecoveryTests.test_release_policy_refuses_duplicate_fields_and_source_aliases",
         "test_distribution_recovery.DistributionRecoveryTests.test_remote_endpoint_and_failed_pull_are_unavailable"
@@ -2144,11 +2149,13 @@
       "status": "active",
       "ids": [
         "test_distribution_release.DistributionReleaseTests.test_complete_source_profile_image_and_fresh_scopes_are_mandatory",
+        "test_distribution_release.DistributionReleaseTests.test_first_source_recovery_requires_the_reviewed_source_and_current_receipt",
         "test_distribution_release.DistributionReleaseTests.test_missing_tag_inspection_cannot_outlive_current_source_or_fresh_advisories",
         "test_distribution_release.DistributionReleaseTests.test_native_attempt_rejects_missing_zero_and_noncanonical_values",
         "test_distribution_release.DistributionReleaseTests.test_other_attempt_or_unreviewed_recovery_refuses_before_mutation",
         "test_distribution_release.DistributionReleaseTests.test_promotion_preserves_manifest_and_executes_no_image",
         "test_distribution_release.DistributionReleaseTests.test_release_authorization_requires_both_unit_and_required_ui_evidence",
+        "test_distribution_release.DistributionReleaseTests.test_release_refuses_verdict_bound_to_an_older_unit_attempt",
         "test_distribution_release.DistributionReleaseTests.test_retained_release_population_cannot_be_omitted_or_relabelled",
         "test_distribution_release.DistributionReleaseTests.test_tag_read_requires_same_digest_or_explicit_missing_not_transport_failure"
       ],
@@ -2224,12 +2231,64 @@
         "test_mkdocs_package.MkDocsPackageTests.test_image_bundle_does_not_shadow_the_mkdocs_dependency",
         "test_mkdocs_package.MkDocsPackageTests.test_installed_resources_match_wheel_and_reject_mutation",
         "test_mkdocs_package.MkDocsPackageTests.test_nonempty_or_linked_output_is_never_overwritten",
+        "test_mkdocs_package.MkDocsPackageTests.test_revision_identity_refuses_changed_or_untracked_package_inputs",
         "test_mkdocs_package.MkDocsPackageTests.test_wheel_refuses_unsafe_or_foreign_namespaces",
         "test_mkdocs_package.MkDocsPackageTests.test_wheel_requires_exact_source_resources"
       ],
       "fixtures": [
         "v1/tests/source/test_mkdocs_package.py",
         "v1/tooling/distribution/package.py"
+      ]
+    },
+    "test_distribution_support.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "test_distribution_support.DistributionSupportTests.test_support_record_requires_the_exact_promoted_candidate_and_fallback"
+      ],
+      "fixtures": [
+        "v1/tests/source/test_distribution_support.py",
+        "v1/tooling/distribution/support.py"
+      ]
+    },
+    "test_gnss_consumer.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "test_gnss_consumer.GnssConsumerTests.test_prepare_preserves_authored_files_and_records_exact_removed_projections",
+        "test_gnss_consumer.GnssConsumerTests.test_prepare_rejects_changed_or_unsafe_projections_before_removing_any",
+        "test_gnss_consumer.GnssConsumerTests.test_qualification_requires_identical_real_consumer_output"
+      ],
+      "fixtures": [
+        "v1/tests/source/test_gnss_consumer.py",
+        "v1/tooling/distribution/gnss_consumer.py"
+      ]
+    },
+    "test_supported_release.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "test_supported_release.SupportedReleaseTests.test_first_publication_requires_signed_exact_record_and_reads_it_back",
+        "test_supported_release.SupportedReleaseTests.test_interrupted_matching_draft_can_resume_without_replacing_assets",
+        "test_supported_release.SupportedReleaseTests.test_missing_release_is_distinct_from_inaccessible_release_metadata",
+        "test_supported_release.SupportedReleaseTests.test_publication_is_idempotent_only_for_the_same_signed_record",
+        "test_supported_release.SupportedReleaseTests.test_release_requires_exact_asset_digest_tag_and_attested_support_attempt"
+      ],
+      "fixtures": [
+        "v1/tests/source/test_supported_release.py",
+        "v1/tooling/distribution/publish_support.py",
+        "v1/tooling/distribution/supported.py"
+      ]
+    },
+    "test_source_recovery.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "test_source_recovery.SourceRecoveryTests.test_capture_binds_both_receipts_to_an_independent_install"
+      ],
+      "fixtures": [
+        "v1/tests/source/test_source_recovery.py",
+        "v1/tooling/distribution/source_recovery.py"
       ]
     },
     "test_module_boundaries.py": {

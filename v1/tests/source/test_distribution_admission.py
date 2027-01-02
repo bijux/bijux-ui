@@ -82,7 +82,7 @@ class DistributionAdmissionTests(unittest.TestCase):
 
     def test_current_main_and_exact_current_attempt_job_pass(self):
         self.assertEqual(admission.current(SOURCE, metadata().__getitem__),
-                         {'schema': 1, 'line': 'mkdocs', 'source': SOURCE, 'gate_run': 42, 'gate_attempt': 2, 'gate_job': 84})
+                         {'schema': 1, 'line': 'mkdocs', 'source': SOURCE, 'gate_event': 'push', 'gate_run': 42, 'gate_attempt': 2, 'gate_job': 84})
 
     def test_wrong_failed_missing_and_incomplete_gate_metadata_refuse(self):
         for section in ['repository', 'main', 'history', 'run', 'job']:
@@ -343,7 +343,10 @@ class DistributionAdmissionTests(unittest.TestCase):
         program = 'require "psych"; require "json"; puts JSON.generate(Psych.safe_load(File.read(ARGV[0]), aliases: true))'
         document = json.loads(subprocess.check_output(['ruby', '-e', program, str(path)], text=True))
         self.assertEqual(document['jobs']['build']['permissions'],
-                         {'contents': 'read', 'actions': 'read', 'checks': 'read'})
+                         {'contents': 'read', 'actions': 'read', 'checks': 'read', 'attestations': 'read'})
+        self.assertIn('Run python -B v1/tests/source/generated_suite.py --source --workers 4', admission.REQUIRED_GATE_STEPS)
+        self.assertFalse(any(step.get('run') == 'python -B -m unittest discover -s v1/tests/source'
+                             for step in document['jobs']['build']['steps']))
         for name in ('stage', 'promote'):
             job = document['jobs'][name]
             self.assertEqual(job['permissions']['actions'], 'read')
@@ -353,6 +356,22 @@ class DistributionAdmissionTests(unittest.TestCase):
         admission_step = next(i for i, step in enumerate(stage) if step.get('name') == 'Recheck current source and UI qualification')
         publish_step = next(i for i, step in enumerate(stage) if step.get('id') == 'stage')
         self.assertLess(admission_step, publish_step)
+
+    def test_first_release_recovery_runs_without_publication_permissions(self):
+        path = Path(__file__).resolve().parents[3] / '.github/workflows/mkdocs-candidate.yml'
+        program = 'require "psych"; require "json"; puts JSON.generate(Psych.safe_load(File.read(ARGV[0]), aliases: true))'
+        document = json.loads(subprocess.check_output(['ruby', '-e', program, str(path)], text=True))
+        recovery = document['jobs']['source-recovery']
+        self.assertEqual(recovery['permissions'], {'contents': 'read'})
+        self.assertIn('source-recovery', document['jobs']['verify']['needs'])
+        self.assertTrue(all(document['jobs'][name]['timeout-minutes'] <= 8
+                            for name in ('build', 'stage', 'source-recovery', 'gnss-consumer', 'verify',
+                                         'promote', 'support', 'publish-support')))
+        self.assertTrue(any(step.get('name') == 'Bind source recovery to this producer attempt' for step in recovery['steps']))
+        self.assertEqual(document['jobs']['gnss-consumer']['permissions'], {'contents': 'read'})
+        self.assertIn('gnss-consumer', document['jobs']['promote']['needs'])
+        self.assertEqual(document['jobs']['publish-support']['permissions']['contents'], 'write')
+        self.assertNotIn('packages', document['jobs']['publish-support']['permissions'])
 
     def test_current_profile_and_image_labels_keep_both_lines_separate(self):
         profile, digest = contracts.profile()

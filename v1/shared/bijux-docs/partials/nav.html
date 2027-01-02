@@ -34,7 +34,7 @@
   </ul>
   {% if hub_links %}
     <section class="bijux-site-registry" aria-labelledby="bijux-sites-title">
-      <h2 id="bijux-sites-title">Bijux sites</h2>
+      <h2 id="bijux-sites-title">{{ bijux.directory_label | default('Bijux sites') }}</h2>
       <ul class="bijux-mobile-hub__list">
         {% for entry in hub_links %}
           <li class="bijux-mobile-hub__item{{ ' bijux-mobile-hub__item--active' if entry.key == active_repository else '' }}">

@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import re
+import os
+import subprocess
 
 from . import contracts, runtime
 from .admission import REVISION, require
@@ -46,8 +48,60 @@ def releases() -> list[dict]:
 
 
 def recovery(reference: str) -> dict:
-    selected = [row for row in releases() if row['image'] == reference]
+    selected = [row for row in all_releases() if row['image'] == reference]
     require(len(selected) == 1, 'recovery image is not in the reviewed release inventory')
     row = selected[0]
     contracts.not_revoked(row['image'], row['source'])
     return row
+
+
+def all_releases() -> list[dict]:
+    from . import supported
+    rows = [*releases(), *supported.releases()]
+    require(len({row['image'] for row in rows}) == len(rows), 'supported release is duplicated')
+    for row in rows:
+        expectation(row['expectation'], row['source'])
+    return rows
+
+
+def first_release_history() -> None:
+    """Require a complete history with no earlier reviewed release."""
+    require(not releases(), 'reviewed releases already exist')
+    root = contracts.ROOT.parent
+    environment = {key: value for key, value in os.environ.items() if not key.startswith('GIT_')}
+    environment.update(GIT_CONFIG_NOSYSTEM='1', GIT_CONFIG_GLOBAL=os.devnull, GIT_NO_REPLACE_OBJECTS='1',
+                       GIT_OPTIONAL_LOCKS='0', GIT_NO_LAZY_FETCH='1')
+    shallow = subprocess.run(['git', '-c', 'core.fsmonitor=false', '-C', str(root), 'rev-parse', '--is-shallow-repository'],
+                             env=environment, capture_output=True, text=True, timeout=30, check=False)
+    require(shallow.returncode == 0 and shallow.stdout.strip() == 'false', 'release inventory history must be complete')
+    history = subprocess.run(['git', '-c', 'core.fsmonitor=false', '-C', str(root), 'log', '--format=%H', '--full-history', '--',
+                              'v1/distribution/releases.json'], env=environment, capture_output=True, text=True, timeout=30, check=False)
+    revisions = history.stdout.splitlines()
+    require(history.returncode == 0 and bool(revisions) and len(revisions) <= 1000
+            and all(REVISION.fullmatch(revision) for revision in revisions), 'release inventory history is unavailable')
+    import json
+    def unique(pairs):
+        value = {}
+        for key, item in pairs:
+            require(key not in value, 'historical release inventory contains duplicate fields')
+            value[key] = item
+        return value
+    for revision in revisions:
+        old = subprocess.run(['git', '-c', 'core.fsmonitor=false', '-C', str(root), 'show', f'{revision}:v1/distribution/releases.json'],
+                             env=environment, capture_output=True, text=True, timeout=30, check=False)
+        require(old.returncode == 0 and len(old.stdout) <= 1024 * 1024, 'release inventory history is incomplete')
+        value = json.loads(old.stdout, object_pairs_hook=unique)
+        require(isinstance(value, dict) and set(value) == {'schema', 'line', 'releases'}
+                and type(value.get('schema')) is int and value['schema'] == 1 and value.get('line') == 'mkdocs'
+                and isinstance(value.get('releases'), list) and not value['releases'],
+                'release inventory previously contained a release')
+
+
+def first_release() -> None:
+    """Refuse first-release recovery when a reviewed or published release already exists."""
+    first_release_history()
+    for route in ('releases/tags/mkdocs-v1', 'git/ref/tags/mkdocs-v1'):
+        remote = subprocess.run(['gh', 'api', 'repos/bijux/bijux-ui/' + route],
+                                capture_output=True, text=True, timeout=30, check=False)
+        require(remote.returncode != 0 and 'HTTP 404' in remote.stderr,
+                'first-release marker already exists or is unavailable')

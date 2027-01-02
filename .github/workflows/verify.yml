@@ -106,14 +106,14 @@ jobs:
           PYTHONDONTWRITEBYTECODE: '1'
         run: |
           node tooling/verification-plan.ts plan artifacts/verification/required.json
-          node --test tests/required-verdict.test.ts tests/candidate-verdict.test.ts
+          node --test tests/required-verdict.test.ts tests/candidate-verdict.test.ts tests/reconcile-verdict.test.ts
           node tooling/verification/observe.ts
       - name: Retain required UI verification observation
         id: required-evidence
         if: always() && steps.required-observation.outcome == 'success'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: ui-required-verification-observation
+          name: ui-required-verification-observation-${{ github.run_attempt }}
           path: artifacts/verification/required-evidence.json
           if-no-files-found: error
       - name: Enforce required UI verification

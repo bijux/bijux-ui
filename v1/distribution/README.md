@@ -90,15 +90,27 @@ and the named operator. It does not publish on PRs or activate a product site.
 - `promote` has package write access. It executes trusted transport/admission
   code, never the image. It requires original hashed receipts, fresh provenance
   and main/gate readback, complete eligible advisories and a distinct verified
-  recovery image from the reviewed inventory. It preserves the single manifest
-  and refuses a conflicting tag.
+  recovery image from the reviewed inventory, or the verified pinned source
+  fallback for the first release. It preserves the single manifest and refuses
+  a conflicting tag.
 
 Default `stage` permits a limited inspection candidate with an explicitly held
 advisory disposition. It creates no final candidate tag or production claim.
-The initial inventory is intentionally empty: no previous publication or
-recovery is invented. Add a real verified staging image, exact producer attempt
-and runtime expectation through normal source review before promotion. A held
-report does not approve an image for support or promotion.
+For a first release, the reviewed `first-release-source.json` pins an earlier UI
+source. A read-only job verifies that retained source and its installed wheel,
+then builds and checks both root and nested consumers before producing the
+source-recovery receipt. Promotion accepts that receipt only while the reviewed
+inventory and its history contain no prior release and the first-release marker
+is absent. The fallback also builds and checks the same GNSS revision used for
+source and image parity. For later releases, use a distinct reviewed recovery
+image. A held report does not approve an image for support or promotion.
+
+After successful first promotion, the support job records the exact image,
+producer attempt, GNSS manifest, fallback and support window. It attests that
+record and publishes it as `support.json` in the `mkdocs-v1` GitHub release.
+Readers verify the record's signature, producer, source tag and file digest
+before adding its image to the recovery and continuing-advisory inventories.
+An incomplete matching draft can resume without replacing existing assets.
 
 ## Continuing advisory evidence
 

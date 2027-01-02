@@ -37,6 +37,12 @@ def require(condition: bool, message: str) -> None:
         raise ValueError(message)
 
 
+def native_attempt() -> tuple[int, int]:
+    values = [os.environ.get(name, '') for name in ['GITHUB_RUN_ID', 'GITHUB_RUN_ATTEMPT']]
+    require(all(re.fullmatch(r'[1-9][0-9]*', value) for value in values), 'native producer attempt is unavailable')
+    return tuple(map(int, values))
+
+
 def context(env: dict[str, str]) -> str:
     source = env.get('GITHUB_SHA', '')
     expected = {'GITHUB_REPOSITORY': REPOSITORY, 'GITHUB_REPOSITORY_ID': str(REPOSITORY_ID),
@@ -254,7 +260,7 @@ def current(source: str, observe=read) -> dict:
     # Read the mutable default reference again after the full gate census.
     final = observe('git/ref/heads/main').get('object', {})
     require(final.get('type') == 'commit' and final.get('sha') == source, 'main changed during admission')
-    return {'schema': 1, 'line': 'mkdocs', 'source': source, 'gate_run': latest['id'],
+    return {'schema': 1, 'line': 'mkdocs', 'source': source, 'gate_event': latest['event'], 'gate_run': latest['id'],
             'gate_attempt': latest['run_attempt'], 'gate_job': job['id']}
 
 

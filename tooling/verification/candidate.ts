@@ -1,7 +1,7 @@
 /** Admit a candidate only after the current main source has a complete UI verdict. */
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { api, browserArtifact, browserPopulation, roleRegistry } from './observe.ts';
+import { api, browserArtifact, browserPopulation, roleRegistry, verdictArtifact } from './observe.ts';
 import { browserJob, browserReceipt, executionJob, producer, requireEvidence, selectedRun } from './required.ts';
 import { verifyGeneratedEvidence } from './generated.ts';
 
@@ -79,11 +79,25 @@ function latestBrowser(read: Read, source: string): any {
 }
 
 export function qualifyCandidate(read: Read, bytes: Bytes, source: string, registry = roleRegistry, artifact = browserArtifact,
-  generated = verifyGeneratedEvidence): any {
+  generated = verifyGeneratedEvidence, observation = verdictArtifact): any {
   requireEvidence(/^[a-f0-9]{40}$/.test(source), 'candidate source is invalid');
   currentMain(read, source);
   const verdict = pushVerdict(read, source);
   const browser = latestBrowser(read, source);
+  const observed = observation(read, bytes, verdict);
+  requireEvidence(observed?.schema === 1 && observed.head === source && observed.checkout === source
+    && typeof observed.mkdocs === 'boolean', 'verdict observation belongs to another source');
+  if (observed.mkdocs) {
+    const pushBrowser = selectedRun(read(`actions/workflows/mkdocs-browser.yml/runs?head_sha=${source}&event=push&per_page=100`),
+      source, 'main', 'push', '.github/workflows/mkdocs-browser.yml', repositoryId);
+    const pushUnit = selectedRun(read(`actions/workflows/mkdocs-unit.yml/runs?head_sha=${source}&event=push&per_page=100`),
+      source, 'main', 'push', '.github/workflows/mkdocs-unit.yml', repositoryId);
+    requireEvidence(observed.browser_run === pushBrowser.id && observed.browser_attempt === pushBrowser.run_attempt
+      && observed.unit_run === pushUnit.id && observed.unit_attempt === pushUnit.run_attempt,
+    'verdict does not reflect the latest producer attempts');
+  } else {
+    requireEvidence(browser.event === 'workflow_dispatch', 'a full browser qualification is required for this verdict');
+  }
   const roles = registry();
   const names = new Set<string>([...Object.values(roles).map((entry: any) => entry.job_name), 'mkdocs / browser plan', 'mkdocs / navigation']);
   requireEvidence(names.size === Object.keys(roles).length + 2, 'browser role declarations overlap');
@@ -96,9 +110,19 @@ export function qualifyCandidate(read: Read, bytes: Bytes, source: string, regis
   requireEvidence(newVerdict.id === verdict.id && newVerdict.run_attempt === verdict.run_attempt
     && newBrowser.id === browser.id && newBrowser.run_attempt === browser.run_attempt,
   'qualification changed during candidate admission');
+  if (observed.mkdocs) {
+    const pushBrowser = selectedRun(read(`actions/workflows/mkdocs-browser.yml/runs?head_sha=${source}&event=push&per_page=100`),
+      source, 'main', 'push', '.github/workflows/mkdocs-browser.yml', repositoryId);
+    const pushUnit = selectedRun(read(`actions/workflows/mkdocs-unit.yml/runs?head_sha=${source}&event=push&per_page=100`),
+      source, 'main', 'push', '.github/workflows/mkdocs-unit.yml', repositoryId);
+    requireEvidence(observed.browser_run === pushBrowser.id && observed.browser_attempt === pushBrowser.run_attempt
+      && observed.unit_run === pushUnit.id && observed.unit_attempt === pushUnit.run_attempt,
+      'verdict producer changed during candidate admission');
+  }
   currentMain(read, source);
   return { schema: 1, source, verdict_run: verdict.id, verdict_attempt: verdict.run_attempt,
-    browser_run: browser.id, browser_attempt: browser.run_attempt };
+    browser_run: browser.id, browser_attempt: browser.run_attempt,
+    ...(observed.mkdocs ? { unit_run: observed.unit_run, unit_attempt: observed.unit_attempt } : {}) };
 }
 
 function main(): void {

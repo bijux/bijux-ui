@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  attestations: read
 concurrency:
   group: mkdocs-advisories
   cancel-in-progress: false
@@ -12,7 +13,7 @@ jobs:
   advisories:
     if: github.repository_id == '1494041149' && github.repository_owner_id == '222414480' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:

@@ -115,6 +115,37 @@ export function browserArtifact(read: Read, bytes: Bytes, run: any, checkout: st
   return value;
 }
 
+export function verdictArtifact(read: Read, bytes: Bytes, run: any): any {
+  const artifacts: any[] = []; let total: number | undefined;
+  for (let page = 1; page <= 4; page++) {
+    const result = read(`actions/runs/${run.id}/artifacts?per_page=100&page=${page}`);
+    requireEvidence(Number.isSafeInteger(result.total_count) && result.total_count >= 0 && result.total_count <= 400
+      && Array.isArray(result.artifacts), 'verdict artifact inventory is invalid');
+    total ??= result.total_count;
+    requireEvidence(total === result.total_count, 'verdict artifact inventory changed during observation');
+    artifacts.push(...result.artifacts);
+    if (artifacts.length >= total!) break;
+  }
+  requireEvidence(total !== undefined && artifacts.length === total, 'verdict artifact inventory is incomplete');
+  const name = `ui-required-verification-observation-${run.run_attempt}`;
+  const matches = artifacts.filter(item => item?.name === name);
+  requireEvidence(matches.length === 1 && Number.isSafeInteger(matches[0].id) && matches[0].id > 0
+    && matches[0].expired === false && Number.isSafeInteger(matches[0].size_in_bytes)
+    && matches[0].size_in_bytes > 0 && matches[0].size_in_bytes <= 1024 * 1024,
+  'verdict observation is missing, expired or duplicated');
+  const archive = bytes(`actions/artifacts/${matches[0].id}/zip`);
+  requireEvidence(archive.length <= 1024 * 1024, 'verdict observation archive is too large');
+  const parent = resolve(root, 'artifacts/verification'); mkdirSync(parent, { recursive: true });
+  const directory = mkdtempSync(resolve(parent, 'verdict-evidence-'));
+  const path = resolve(directory, 'observation.zip'); writeFileSync(path, archive, { flag: 'wx' });
+  const entries = execFileSync('unzip', ['-Z', '-1', path], { encoding: 'utf8', maxBuffer: 1024 * 1024 }).trim().split('\n');
+  requireEvidence(entries.length === 1 && entries[0] === 'required-evidence.json', 'verdict observation archive has unexpected contents');
+  const content = execFileSync('unzip', ['-p', path, 'required-evidence.json'], { maxBuffer: 1024 * 1024 });
+  const value = JSON.parse(content.toString('utf8'));
+  requireEvidence(value && typeof value === 'object' && !Array.isArray(value), 'verdict observation is malformed');
+  return value;
+}
+
 export function evaluate(read: Read, bytes: Bytes, context: any, plan: any, nodeOutcome: string,
   registry = roleRegistry, artifact = browserArtifact, generated = verifyGeneratedEvidence): any {
   const { head, checkout, branch, event, headRepository } = context;

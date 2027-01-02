@@ -1,8 +1,10 @@
 """Check the local renderer wheel's resource and output boundaries."""
 import hashlib
 from pathlib import Path
+import subprocess
 import tempfile
 import unittest
+from unittest.mock import patch
 from zipfile import ZipFile
 
 from v1.tooling.distribution import package
@@ -61,6 +63,29 @@ class MkDocsPackageTests(unittest.TestCase):
 
     def test_image_bundle_does_not_shadow_the_mkdocs_dependency(self):
         self.assertFalse((package.V1 / 'shared/bijux-docs/__init__.py').exists())
+
+    def test_revision_identity_refuses_changed_or_untracked_package_inputs(self):
+        def git(*args):
+            return subprocess.check_output(['git', '-C', str(self.root), *args], stderr=subprocess.DEVNULL, text=True).strip()
+        git('init', '-q')
+        for name in ('v1/shared/bijux-docs/consumer.py', 'v1/LICENSE', 'v1/distribution/runtime-profile.json',
+                     'v1/tooling/distribution/package.py'):
+            path = self.root / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text('original')
+        git('add', 'v1')
+        git('-c', 'user.name=Bijux fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '-qm', 'fixture')
+        revision = git('rev-parse', 'HEAD')
+        with patch.object(package, 'V1', self.root / 'v1'):
+            self.assertIsNone(package.source_identity(None)['revision'])
+            self.assertEqual(package.source_identity(revision)['revision'], revision)
+            with self.assertRaises(ValueError): package.source_identity('0' * 40)
+            target = self.root / 'v1/shared/bijux-docs/consumer.py'
+            target.write_text('changed')
+            with self.assertRaises(ValueError): package.source_identity(revision)
+            target.write_text('original')
+            (target.parent / 'untracked.py').write_text('extra')
+            with self.assertRaises(ValueError): package.source_identity(revision)
 
     def test_nonempty_or_linked_output_is_never_overwritten(self):
         output = self.root / 'output'
