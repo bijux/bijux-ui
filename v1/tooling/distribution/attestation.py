@@ -5,7 +5,7 @@ import json
 import os
 import re
 import subprocess
-from urllib.parse import unquote
+from urllib.parse import parse_qs, unquote
 
 from . import contracts
 from .admission import REPOSITORY, REVISION, WORKFLOW, require
@@ -21,7 +21,7 @@ def sbom(value: dict) -> None:
             and isinstance(value.get('packages'), list) and bool(value['packages']), 'populated SPDX evidence is unavailable')
 
 
-def native_packages(document: dict, expected: dict[str, str]) -> dict:
+def native_packages(document: dict, expected: dict[str, str], git: dict | None = None) -> dict:
     sbom(document)
     require(isinstance(expected, dict) and bool(expected), 'independent installed package inventory is unavailable')
     observed = set()
@@ -39,8 +39,27 @@ def native_packages(document: dict, expected: dict[str, str]) -> dict:
             require(bool(re.fullmatch(r'[A-Za-z0-9_.-]+', name)) and bool(version), 'Python SPDX package identity is incomplete')
             observed.add((re.sub(r'[-_.]+', '-', name).lower(), version))
     require(set(expected.items()) <= observed, 'SPDX inventory omits an independently observed installed package')
-    return {'installed_packages': len(expected), 'pypi_inventory_entries': len(observed),
-            'scope': 'all independently observed top-level packages represented; additional vendored inventory retained'}
+    result = {'installed_packages': len(expected), 'pypi_inventory_entries': len(observed),
+              'scope': 'all independently observed top-level packages represented; additional vendored inventory retained'}
+    if git is not None:
+        require(isinstance(git, dict) and isinstance(git.get('record'), dict)
+                and isinstance(git['record'].get('version'), str) and isinstance(git['record'].get('architecture'), str),
+                'reviewed Git package is unavailable')
+        record = git['record']
+        matches = []
+        for package in document['packages']:
+            if package.get('name') != 'git' or package.get('versionInfo') != record.get('version'):
+                continue
+            for ref in package.get('externalRefs', []):
+                locator = ref.get('referenceLocator') if isinstance(ref, dict) and ref.get('referenceType') == 'purl' else None
+                if not isinstance(locator, str) or not locator.startswith('pkg:deb/debian/git@') or '?' not in locator:
+                    continue
+                version, query = locator.removeprefix('pkg:deb/debian/git@').split('?', 1)
+                if unquote(version) == record['version'] and parse_qs(query).get('arch') == [record['architecture']]:
+                    matches.append(locator)
+        require(len(matches) == 1, 'SPDX inventory omits or duplicates the reviewed Git package')
+        result['git_package'] = {'version': record['version'], 'architecture': record['architecture']}
+    return result
 
 
 def statement(result: list, digest: str, kind: str, run: int, attempt: int, predicate=None) -> dict:

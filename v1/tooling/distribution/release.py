@@ -71,7 +71,7 @@ def verify(reference: str, source: str, run: int, attempt: int, expected: dict, 
     signed = attestation.verify(reference, source, run, attempt)
     access = transport.anonymous(reference, destination)
     observed = runtime.verify(reference, expected, image_id)
-    inventory = attestation.native_packages(signed['sbom'], observed['observation']['packages'])
+    inventory = attestation.native_packages(signed['sbom'], observed['observation']['packages'], expected.get('git_package'))
     consumer = smoke(reference, destination)
     require(consumer.get('image') == observed['image_id'], 'consumer executed another image')
     return {'schema': 1, 'line': 'mkdocs', 'validation': 'passed', 'image': reference, 'source': source,
