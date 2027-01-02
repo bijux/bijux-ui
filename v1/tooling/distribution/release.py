@@ -45,7 +45,7 @@ def advisory(value: dict, source: str, image_id: str, now: datetime | None = Non
             and all(isinstance(item, dict) and item.get('source') == source and item.get('disposition') == 'eligible'
                     for item in scopes.values()), 'an advisory scope is absent, held or has another source')
     retained = value.get('retained_releases')
-    rows = catalogue.releases()
+    rows = catalogue.all_releases()
     require(isinstance(retained, dict) and set(retained) == {row['image'] for row in rows}
             and all(isinstance(retained[row['image']], dict) and retained[row['image']].get('source') == row['source']
                     and retained[row['image']].get('disposition') == 'eligible' for row in rows),
@@ -91,16 +91,25 @@ def tag_state(result: subprocess.CompletedProcess, tag: str, digest: str) -> str
     return 'missing'
 
 
-def promote(reference: str, source: str, verified: dict, recovery: dict, advice: dict) -> dict:
+def promote(reference: str, source: str, verified: dict, recovery: dict, advice: dict, gnss: dict) -> dict:
     require(isinstance(verified, dict) and verified.get('validation') == 'passed' and verified.get('image') == reference
             and verified.get('source') == source and (verified.get('run'), verified.get('attempt')) == native_attempt(),
             'current producer verification receipt is unavailable')
+    require(isinstance(gnss, dict) and type(gnss.get('schema')) is int and gnss['schema'] == 1 and gnss.get('line') == 'mkdocs'
+            and gnss.get('validation') == 'passed' and gnss.get('source') == source and gnss.get('image') == reference
+            and type(gnss.get('run')) is int and type(gnss.get('attempt')) is int
+            and (gnss.get('run'), gnss.get('attempt')) == native_attempt()
+            and isinstance(gnss.get('consumer_revision'), str) and bool(admission.REVISION.fullmatch(gnss['consumer_revision']))
+            and type(gnss.get('output_files')) is int and gnss['output_files'] > 0
+            and isinstance(gnss.get('manifest_sha256'), str) and bool(re.fullmatch(r'[a-f0-9]{64}', gnss['manifest_sha256']))
+            and isinstance(gnss.get('removed_projections'), list) and bool(gnss['removed_projections']),
+            'real GNSS source and image qualification is unavailable')
     if recovery.get('kind') == 'source':
         from . import source_recovery
         expected = source_recovery.policy()
         catalogue.first_release()
         require(set(recovery) == {'schema', 'line', 'kind', 'validation', 'source',
-                'run', 'attempt', 'source_files', 'wheel_sha256', 'receipts'}
+                'run', 'attempt', 'source_files', 'wheel_sha256', 'receipts', 'gnss'}
                 and type(recovery['schema']) is int and recovery['schema'] == 1 and recovery['line'] == 'mkdocs'
                 and recovery['validation'] == 'passed' and recovery['source'] == expected['revision']
                 and type(recovery['run']) is int and type(recovery['attempt']) is int
@@ -111,6 +120,13 @@ def promote(reference: str, source: str, verified: dict, recovery: dict, advice:
                 and all(isinstance(value, str) and bool(re.fullmatch(r'[a-f0-9]{64}', value))
                         for value in recovery['receipts'].values()),
                 'verified reviewed source recovery is unavailable')
+        fallback = recovery['gnss']
+        require(isinstance(fallback, dict) and fallback.get('source') == gnss['consumer_revision']
+                and type(fallback.get('output_files')) is int and fallback['output_files'] > 0
+                and isinstance(fallback.get('manifest_sha256'), str)
+                and bool(re.fullmatch(r'[a-f0-9]{64}', fallback['manifest_sha256']))
+                and isinstance(fallback.get('removed_projections'), list) and bool(fallback['removed_projections']),
+                'source recovery does not cover the qualified GNSS revision')
         contracts.not_revoked(reference, recovery['source'])
         selected_recovery = recovery
     else:
@@ -124,7 +140,8 @@ def promote(reference: str, source: str, verified: dict, recovery: dict, advice:
     authorize(source)
     digest = reference.removeprefix(contracts.IMAGE + '@')
     require(bool(contracts.DIGEST.fullmatch(digest)), 'promotion image is not immutable')
-    tag = contracts.IMAGE + ':mkdocs-0.0.0-candidate.' + source[:12]
+    tag = (contracts.IMAGE + ':mkdocs-v1' if recovery.get('kind') == 'source'
+           else contracts.IMAGE + ':mkdocs-0.0.0-candidate.' + source[:12])
     def inspect():
         return subprocess.run(['docker', 'buildx', 'imagetools', 'inspect', tag, '--format', '{{json .Manifest}}'],
                               capture_output=True, timeout=30, check=False)
@@ -136,7 +153,7 @@ def promote(reference: str, source: str, verified: dict, recovery: dict, advice:
                        check=True, timeout=180)
     require(tag_state(inspect(), tag, digest) == 'existing', 'promoted candidate digest changed')
     return {'schema': 1, 'line': 'mkdocs', 'image': reference, 'tag': tag, 'source': source,
-            'run': native_attempt()[0], 'attempt': native_attempt()[1], 'recovery': selected_recovery,
+            'run': native_attempt()[0], 'attempt': native_attempt()[1], 'recovery': selected_recovery, 'gnss': gnss,
             'qualification': 'limited-candidate', 'production_qualified': False}
 
 
@@ -168,7 +185,7 @@ def main() -> None:
             require(bool(re.fullmatch(r'[a-f0-9]{64}', digest)) and hashlib.sha256(data).hexdigest() == digest,
                     'original verification artifact changed: ' + name)
             return json.loads(data)
-        result = promote(args.image, source, document('verify'), document('recovery'), document('advisory'))
+        result = promote(args.image, source, document('verify'), document('recovery'), document('advisory'), document('gnss'))
     data = json.dumps(result, sort_keys=True)
     (destination / (args.command + '.json')).write_text(data + '\n')
     print(data)

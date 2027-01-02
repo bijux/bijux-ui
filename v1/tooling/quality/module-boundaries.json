@@ -489,11 +489,19 @@
       "role": "release",
       "loaders": {}
     },
+    "tooling/distribution/gnss_consumer.py": {
+      "role": "release",
+      "loaders": {}
+    },
     "tooling/distribution/package.py": {
       "role": "release",
       "loaders": {}
     },
     "tooling/distribution/packaging_payloads.py": {
+      "role": "release",
+      "loaders": {}
+    },
+    "tooling/distribution/publish_support.py": {
       "role": "release",
       "loaders": {}
     },
@@ -506,6 +514,14 @@
       "loaders": {}
     },
     "tooling/distribution/source_recovery.py": {
+      "role": "release",
+      "loaders": {}
+    },
+    "tooling/distribution/support.py": {
+      "role": "release",
+      "loaders": {}
+    },
+    "tooling/distribution/supported.py": {
       "role": "release",
       "loaders": {}
     },

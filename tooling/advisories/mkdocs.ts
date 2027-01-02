@@ -33,7 +33,7 @@ export async function collect(executable: string, image: string, source: string,
   await capture('actions', () => actions('mkdocs', resolve(output, 'actions'), source));
   const retained: Record<string, any> = {};
   try {
-    const catalogue = JSON.parse(execFileSync('python', ['-B', '-c', 'import json;from v1.tooling.distribution import catalogue;print(json.dumps(catalogue.releases()))'], { cwd: root, timeout: 30_000, maxBuffer: 1024 * 1024 }).toString());
+    const catalogue = JSON.parse(execFileSync('python', ['-B', '-c', 'import json;from v1.tooling.distribution import catalogue;print(json.dumps(catalogue.all_releases()))'], { cwd: root, timeout: 240_000, maxBuffer: 1024 * 1024 }).toString());
     for (const row of catalogue) {
       try { retained[row.image] = await scan(executable, 'registry:' + row.image, resolve(output, 'retained-releases', row.image.split(':').at(-1)), row.source); }
       catch (error: any) { errors['retained:' + row.image] = error.message; }

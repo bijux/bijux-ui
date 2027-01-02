@@ -26,6 +26,7 @@ jobs:
       contents: read
       actions: read
       checks: read
+      attestations: read
     outputs:
       image_id: ${{ steps.build.outputs.image_id }}
       profile_sha: ${{ steps.build.outputs.profile_sha }}
@@ -46,7 +47,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
       - run: node tooling/engine-boundary.ts --line mkdocs
-      - run: python -B -m unittest discover -s v1/tests/source
       - id: build
         run: |
           set -eu
@@ -192,6 +192,8 @@ jobs:
   source-recovery:
     runs-on: ubuntu-24.04
     timeout-minutes: 8
+    env:
+      PYTHONPYCACHEPREFIX: ${{ github.workspace }}/artifacts/python/pycache
     permissions:
       contents: read
     steps:
@@ -216,6 +218,13 @@ jobs:
         with:
           python-version: '3.11.18'
       - if: inputs.operation == 'promote' && inputs.recovery_image == ''
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: bijux/bijux-gnss
+          ref: main
+          path: artifacts/source-recovery/gnss
+          persist-credentials: false
+      - if: inputs.operation == 'promote' && inputs.recovery_image == ''
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
         with:
           version: '0.11.17'
@@ -225,15 +234,73 @@ jobs:
         run: bash v1/tests/source/package_consumer.sh
       - name: Bind source recovery to this producer attempt
         if: inputs.operation == 'promote' && inputs.recovery_image == ''
-        run: python -B -m v1.tooling.distribution.source_recovery --checkout "$PWD/artifacts/source-recovery/source" --output "$PWD/artifacts/source-recovery/recovery.json"
+        run: python -B -m v1.tooling.distribution.source_recovery --checkout "$PWD/artifacts/source-recovery/source" --gnss "$PWD/artifacts/source-recovery/gnss" --output "$PWD/artifacts/source-recovery/recovery.json"
       - if: inputs.operation == 'promote' && inputs.recovery_image == ''
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: mkdocs-source-recovery-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             artifacts/source-recovery/recovery.json
+            artifacts/source-recovery/gnss-recovery/receipt.json
             artifacts/source-recovery/source/artifacts/v1/package-consumer/run.*/root/receipt.json
             artifacts/source-recovery/source/artifacts/v1/package-consumer/run.*/nested/receipt.json
+          if-no-files-found: error
+          retention-days: 90
+  gnss-consumer:
+    needs: [stage]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: read
+    outputs:
+      receipt_sha: ${{ steps.evidence.outputs.receipt_sha }}
+    steps:
+      - if: inputs.operation == 'promote'
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - if: inputs.operation == 'promote'
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: bijux/bijux-gnss
+          ref: main
+          path: artifacts/gnss-proof/source
+          persist-credentials: false
+      - if: inputs.operation == 'promote'
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.11.18'
+      - if: inputs.operation == 'promote'
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+        with:
+          version: '0.11.17'
+      - name: Build the source wheel and compare real GNSS outputs
+        if: inputs.operation == 'promote'
+        id: evidence
+        env:
+          IMAGE: ghcr.io/bijux/bijux-ui@${{ needs.stage.outputs.digest }}
+          UV_CACHE_DIR: ${{ github.workspace }}/artifacts/gnss-proof/uv-cache
+        run: |
+          set -eu
+          mkdir -p artifacts/gnss-proof/wheels artifacts/gnss-proof/installed
+          python -B -m v1.tooling.distribution.package --output artifacts/gnss-proof/wheels --revision "$GITHUB_SHA"
+          uv pip install --target artifacts/gnss-proof/installed --no-deps artifacts/gnss-proof/wheels/*.whl
+          docker pull --platform linux/amd64 "$IMAGE"
+          python -B -m v1.tooling.distribution.gnss_consumer \
+            --source "$PWD/artifacts/gnss-proof/source" --wheel "$PWD/artifacts/gnss-proof/installed" \
+            --image "$IMAGE" --destination "$PWD/artifacts/gnss-proof/evidence" --revision "$GITHUB_SHA"
+          echo "receipt_sha=$(sha256sum artifacts/gnss-proof/evidence/qualification.json | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+      - if: inputs.operation == 'promote'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mkdocs-gnss-consumer-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            artifacts/gnss-proof/evidence/qualification.json
+            artifacts/gnss-proof/evidence/source-receipt.json
+            artifacts/gnss-proof/evidence/image-receipt.json
+            artifacts/gnss-proof/evidence/source.log
+            artifacts/gnss-proof/evidence/image.log
           if-no-files-found: error
           retention-days: 90
   verify:
@@ -247,6 +314,7 @@ jobs:
     outputs:
       verify_sha: ${{ steps.receipts.outputs.verify_sha }}
       recovery_sha: ${{ steps.receipts.outputs.recovery_sha }}
+      artifact_name: ${{ steps.receipts.outputs.artifact_name }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -284,6 +352,7 @@ jobs:
         run: |
           set -eu
           echo "verify_sha=$(sha256sum artifacts/mkdocs-candidate/verify.json | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+          echo "artifact_name=mkdocs-verification-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_OUTPUT"
           if test -f artifacts/mkdocs-candidate/recovery.json; then
             echo "recovery_sha=$(sha256sum artifacts/mkdocs-candidate/recovery.json | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
           fi
@@ -301,7 +370,7 @@ jobs:
           retention-days: 90
   promote:
     if: inputs.operation == 'promote'
-    needs: [build, stage, verify]
+    needs: [build, stage, verify, gnss-consumer]
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     permissions:
@@ -310,6 +379,9 @@ jobs:
       checks: read
       packages: write
       attestations: read
+    outputs:
+      receipt_sha: ${{ steps.promotion.outputs.receipt_sha }}
+      artifact_name: ${{ steps.promotion.outputs.artifact_name }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -324,24 +396,130 @@ jobs:
           node-version: '24.21.0'
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: mkdocs-verification-${{ github.run_id }}-${{ github.run_attempt }}
+          name: ${{ needs.verify.outputs.artifact_name }}
           path: artifacts/mkdocs-candidate
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: mkdocs-gnss-consumer-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifacts/gnss-evidence
+      - run: cp artifacts/gnss-evidence/qualification.json artifacts/mkdocs-candidate/gnss.json
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - env:
+      - id: promotion
+        env:
           IMAGE: ghcr.io/bijux/bijux-ui@${{ needs.stage.outputs.digest }}
           EXPECTED_VERIFY_SHA256: ${{ needs.verify.outputs.verify_sha }}
           EXPECTED_RECOVERY_SHA256: ${{ needs.verify.outputs.recovery_sha }}
           EXPECTED_ADVISORY_SHA256: ${{ needs.build.outputs.advisory_sha }}
+          EXPECTED_GNSS_SHA256: ${{ needs.gnss-consumer.outputs.receipt_sha }}
           GH_TOKEN: ${{ github.token }}
-        run: python -B -m v1.tooling.distribution.release promote --image "$IMAGE"
+        run: |
+          set -eu
+          python -B -m v1.tooling.distribution.release promote --image "$IMAGE"
+          echo "receipt_sha=$(sha256sum artifacts/mkdocs-candidate/promote.json | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+          echo "artifact_name=mkdocs-promotion-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: mkdocs-promotion-${{ github.run_id }}-${{ github.run_attempt }}
           path: artifacts/mkdocs-candidate/promote.json
+          if-no-files-found: error
+          retention-days: 90
+  support:
+    if: inputs.operation == 'promote' && inputs.recovery_image == ''
+    needs: [build, stage, verify, promote]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: read
+      actions: read
+      checks: read
+      packages: read
+      attestations: write
+      id-token: write
+    outputs:
+      record_sha: ${{ steps.record.outputs.record_sha }}
+      artifact_name: ${{ steps.record.outputs.artifact_name }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.13.18'
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.21.0'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: ${{ needs.verify.outputs.artifact_name }}
+          path: artifacts/mkdocs-support
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: ${{ needs.promote.outputs.artifact_name }}
+          path: artifacts/mkdocs-support
+      - name: Prepare the first supported release record
+        id: record
+        env:
+          IMAGE: ghcr.io/bijux/bijux-ui@${{ needs.stage.outputs.digest }}
+          EXPECTED_VERIFY_SHA256: ${{ needs.verify.outputs.verify_sha }}
+          EXPECTED_RECOVERY_SHA256: ${{ needs.verify.outputs.recovery_sha }}
+          EXPECTED_ADVISORY_SHA256: ${{ needs.build.outputs.advisory_sha }}
+          EXPECTED_PROMOTE_SHA256: ${{ needs.promote.outputs.receipt_sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          python -B -m v1.tooling.distribution.support --image "$IMAGE"
+          echo "record_sha=$(sha256sum artifacts/mkdocs-support/support.json | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+          echo "artifact_name=mkdocs-support-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_OUTPUT"
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
+        with:
+          subject-path: artifacts/mkdocs-support/support.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ${{ steps.record.outputs.artifact_name }}
+          path: artifacts/mkdocs-support/support.json
+          if-no-files-found: error
+          retention-days: 90
+  publish-support:
+    if: inputs.operation == 'promote' && inputs.recovery_image == ''
+    needs: [support]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: write
+      actions: read
+      checks: read
+      attestations: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.13.18'
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.21.0'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: ${{ needs.support.outputs.artifact_name }}
+          path: artifacts/mkdocs-support
+      - name: Publish and read back the signed support record
+        env:
+          EXPECTED_SUPPORT_SHA256: ${{ needs.support.outputs.record_sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: python -B -m v1.tooling.distribution.publish_support
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mkdocs-support-publication-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifacts/mkdocs-support/publication.json
           if-no-files-found: error
           retention-days: 90

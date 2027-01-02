@@ -48,15 +48,24 @@ def releases() -> list[dict]:
 
 
 def recovery(reference: str) -> dict:
-    selected = [row for row in releases() if row['image'] == reference]
+    selected = [row for row in all_releases() if row['image'] == reference]
     require(len(selected) == 1, 'recovery image is not in the reviewed release inventory')
     row = selected[0]
     contracts.not_revoked(row['image'], row['source'])
     return row
 
 
-def first_release() -> None:
-    """Refuse first-release recovery when a reviewed or published release already exists."""
+def all_releases() -> list[dict]:
+    from . import supported
+    rows = [*releases(), *supported.releases()]
+    require(len({row['image'] for row in rows}) == len(rows), 'supported release is duplicated')
+    for row in rows:
+        expectation(row['expectation'], row['source'])
+    return rows
+
+
+def first_release_history() -> None:
+    """Require a complete history with no earlier reviewed release."""
     require(not releases(), 'reviewed releases already exist')
     root = contracts.ROOT.parent
     environment = {key: value for key, value in os.environ.items() if not key.startswith('GIT_')}
@@ -71,14 +80,28 @@ def first_release() -> None:
     require(history.returncode == 0 and bool(revisions) and len(revisions) <= 1000
             and all(REVISION.fullmatch(revision) for revision in revisions), 'release inventory history is unavailable')
     import json
+    def unique(pairs):
+        value = {}
+        for key, item in pairs:
+            require(key not in value, 'historical release inventory contains duplicate fields')
+            value[key] = item
+        return value
     for revision in revisions:
         old = subprocess.run(['git', '-c', 'core.fsmonitor=false', '-C', str(root), 'show', f'{revision}:v1/distribution/releases.json'],
                              env=environment, capture_output=True, text=True, timeout=30, check=False)
         require(old.returncode == 0 and len(old.stdout) <= 1024 * 1024, 'release inventory history is incomplete')
-        value = json.loads(old.stdout)
-        require(isinstance(value, dict) and isinstance(value.get('releases'), list) and not value['releases'],
+        value = json.loads(old.stdout, object_pairs_hook=unique)
+        require(isinstance(value, dict) and set(value) == {'schema', 'line', 'releases'}
+                and type(value.get('schema')) is int and value['schema'] == 1 and value.get('line') == 'mkdocs'
+                and isinstance(value.get('releases'), list) and not value['releases'],
                 'release inventory previously contained a release')
-    remote = subprocess.run(['gh', 'api', 'repos/bijux/bijux-ui/releases/tags/mkdocs-v1'],
-                            capture_output=True, text=True, timeout=30, check=False)
-    require(remote.returncode != 0 and 'HTTP 404' in remote.stderr,
-            'first-release marker already exists or is unavailable')
+
+
+def first_release() -> None:
+    """Refuse first-release recovery when a reviewed or published release already exists."""
+    first_release_history()
+    for route in ('releases/tags/mkdocs-v1', 'git/ref/tags/mkdocs-v1'):
+        remote = subprocess.run(['gh', 'api', 'repos/bijux/bijux-ui/' + route],
+                                capture_output=True, text=True, timeout=30, check=False)
+        require(remote.returncode != 0 and 'HTTP 404' in remote.stderr,
+                'first-release marker already exists or is unavailable')

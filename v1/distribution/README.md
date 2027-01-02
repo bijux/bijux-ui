@@ -101,9 +101,16 @@ source. A read-only job verifies that retained source and its installed wheel,
 then builds and checks both root and nested consumers before producing the
 source-recovery receipt. Promotion accepts that receipt only while the reviewed
 inventory and its history contain no prior release and the first-release marker
-is absent. For later releases, use a distinct reviewed recovery image. A held
-report does not approve an image for support or promotion; the promotion result
-remains a limited candidate until a supported release is recorded separately.
+is absent. The fallback also builds and checks the same GNSS revision used for
+source and image parity. For later releases, use a distinct reviewed recovery
+image. A held report does not approve an image for support or promotion.
+
+After successful first promotion, the support job records the exact image,
+producer attempt, GNSS manifest, fallback and support window. It attests that
+record and publishes it as `support.json` in the `mkdocs-v1` GitHub release.
+Readers verify the record's signature, producer, source tag and file digest
+before adding its image to the recovery and continuing-advisory inventories.
+An incomplete matching draft can resume without replacing existing assets.
 
 ## Continuing advisory evidence
 

@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from v1.tooling.distribution import catalogue, contracts, runtime, transport
+from v1.tooling.distribution import catalogue, contracts, runtime, supported, transport
 
 SOURCE = 'a' * 40
 IMAGE = contracts.IMAGE + '@sha256:' + 'b' * 64
@@ -17,6 +17,9 @@ class DistributionRecoveryTests(unittest.TestCase):
     def setUp(self):
         self.parent = contracts.ROOT.parent / 'artifacts/v1/recovery-controls'
         self.parent.mkdir(parents=True, exist_ok=True)
+        unavailable = patch.object(supported, 'releases', return_value=[])
+        unavailable.start()
+        self.addCleanup(unavailable.stop)
 
     def test_only_complete_reviewed_nonrevoked_recovery_is_selected(self):
         row = {'image': IMAGE, 'source': SOURCE, 'run': 42, 'attempt': 2, 'expectation': runtime.expectation(SOURCE)}
@@ -40,7 +43,7 @@ class DistributionRecoveryTests(unittest.TestCase):
                     with self.subTest(change=change), self.assertRaises(ValueError): catalogue.recovery(IMAGE)
 
     def test_first_release_requires_empty_history_and_absent_remote_marker(self):
-        def observe(history='{"releases":[]}', remote_error='HTTP 404'):
+        def observe(history='{"schema":1,"line":"mkdocs","releases":[]}', remote_error='HTTP 404'):
             def run(command, **kwargs):
                 if command[0] == 'gh': return subprocess.CompletedProcess(command, 1, '', remote_error)
                 if 'rev-parse' in command: return subprocess.CompletedProcess(command, 0, 'false\n', '')
@@ -49,13 +52,25 @@ class DistributionRecoveryTests(unittest.TestCase):
             return run
         with patch.object(catalogue, 'releases', return_value=[]), patch.object(catalogue.subprocess, 'run', side_effect=observe()):
             catalogue.first_release()
-        for history, remote_error in [('{"releases":[{"image":"prior"}]}', 'HTTP 404'),
-                                      ('{"broken":true}', 'HTTP 404'), ('{"releases":[]}', 'HTTP 403')]:
+        for history, remote_error in [('{"schema":1,"line":"mkdocs","releases":[{"image":"prior"}]}', 'HTTP 404'),
+                                      ('{"broken":true}', 'HTTP 404'),
+                                      ('{"schema":1,"line":"mkdocs","releases":[],"releases":[]}', 'HTTP 404'),
+                                      ('{"schema":1,"line":"mkdocs","releases":[]}', 'HTTP 403')]:
             with self.subTest(history=history, remote_error=remote_error), patch.object(catalogue, 'releases', return_value=[]), \
                  patch.object(catalogue.subprocess, 'run', side_effect=observe(history, remote_error)), self.assertRaises(ValueError):
                 catalogue.first_release()
         with patch.object(catalogue, 'releases', return_value=[{'image': IMAGE}]), self.assertRaises(ValueError):
             catalogue.first_release()
+
+    def test_signed_supported_release_is_included_in_recovery_and_advisory_inventory(self):
+        row = {'image': IMAGE, 'source': SOURCE, 'run': 42, 'attempt': 2, 'expectation': runtime.expectation(SOURCE)}
+        with patch.object(catalogue, 'releases', return_value=[]), patch.object(supported, 'releases', return_value=[row]), \
+             patch.object(contracts, 'not_revoked'):
+            self.assertEqual(catalogue.all_releases(), [row])
+            self.assertEqual(catalogue.recovery(IMAGE), row)
+        with patch.object(catalogue, 'releases', return_value=[row]), patch.object(supported, 'releases', return_value=[row]), \
+             self.assertRaises(ValueError):
+            catalogue.all_releases()
 
     def test_anonymous_pull_disables_helpers_and_removes_host_credentials(self):
         calls = []

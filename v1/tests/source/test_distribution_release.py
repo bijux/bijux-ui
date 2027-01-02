@@ -6,7 +6,7 @@ import subprocess
 import unittest
 from unittest.mock import patch
 
-from v1.tooling.distribution import contracts, release
+from v1.tooling.distribution import contracts, release, runtime, supported
 
 SOURCE = 'a' * 40
 IMAGE = contracts.IMAGE + '@sha256:' + 'b' * 64
@@ -22,7 +22,18 @@ def advice():
             'scopes': {name: {'source': SOURCE, 'disposition': 'eligible'} for name in profile['required_advisory_scopes']}}
 
 
+def gnss():
+    return {'schema': 1, 'line': 'mkdocs', 'validation': 'passed', 'source': SOURCE, 'image': IMAGE,
+            'run': 10, 'attempt': 1, 'consumer_revision': 'f' * 40, 'output_files': 434,
+            'manifest_sha256': 'a' * 64, 'removed_projections': ['docs/overrides/main.html']}
+
+
 class DistributionReleaseTests(unittest.TestCase):
+    def setUp(self):
+        unavailable = patch.object(supported, 'releases', return_value=[])
+        unavailable.start()
+        self.addCleanup(unavailable.stop)
+
     def test_release_authorization_requires_both_unit_and_required_ui_evidence(self):
         gate = {'schema': 1, 'source': SOURCE}
         evidence = {'schema': 1, 'source': SOURCE, 'verdict_run': 7, 'verdict_attempt': 1,
@@ -79,7 +90,8 @@ class DistributionReleaseTests(unittest.TestCase):
 
     def test_retained_release_population_cannot_be_omitted_or_relabelled(self):
         value = advice()
-        row = {'image': contracts.IMAGE + '@sha256:' + 'd' * 64, 'source': 'e' * 40}
+        row = {'image': contracts.IMAGE + '@sha256:' + 'd' * 64, 'source': 'e' * 40,
+               'expectation': runtime.expectation('e' * 40)}
         with patch.object(release.catalogue, 'releases', return_value=[row]):
             with self.assertRaises(ValueError): release.advisory(value, SOURCE, IMAGE_ID, NOW)
             value['retained_releases'][row['image']] = {'source': SOURCE, 'disposition': 'eligible'}
@@ -104,7 +116,7 @@ class DistributionReleaseTests(unittest.TestCase):
              patch.object(release, 'advisory') as admitted, patch.object(release.contracts, 'not_revoked'), \
              patch.object(release.attestation, 'verify') as signed, patch.object(release, 'authorize') as current, \
              patch.object(release.subprocess, 'run', side_effect=execute):
-            self.assertEqual(release.promote(IMAGE, SOURCE, verified, recovery, advice())['image'], IMAGE)
+            self.assertEqual(release.promote(IMAGE, SOURCE, verified, recovery, advice(), gnss())['image'], IMAGE)
             self.assertEqual(admitted.call_count, 2);signed.assert_called_once_with(IMAGE, SOURCE, 10, 1)
             self.assertEqual(current.call_args_list, [unittest.mock.call(SOURCE), unittest.mock.call(SOURCE)])
         self.assertEqual(len(calls), 3)
@@ -113,7 +125,7 @@ class DistributionReleaseTests(unittest.TestCase):
 
     def test_other_attempt_or_unreviewed_recovery_refuses_before_mutation(self):
         with patch.object(release, 'native_attempt', return_value=(10, 1)), patch.object(release.subprocess, 'run') as execute:
-            with self.assertRaises(ValueError): release.promote(IMAGE, SOURCE, {'validation': 'passed', 'image': IMAGE, 'source': SOURCE, 'run': 10, 'attempt': 2}, {}, {})
+            with self.assertRaises(ValueError): release.promote(IMAGE, SOURCE, {'validation': 'passed', 'image': IMAGE, 'source': SOURCE, 'run': 10, 'attempt': 2}, {}, {}, gnss())
             execute.assert_not_called()
 
     def test_first_source_recovery_requires_the_reviewed_source_and_current_receipt(self):
@@ -121,18 +133,24 @@ class DistributionReleaseTests(unittest.TestCase):
         verified = {'validation': 'passed', 'image': IMAGE, 'source': SOURCE, 'run': 10, 'attempt': 1, 'runtime': {'image_id': IMAGE_ID}}
         fallback = {'schema': 1, 'line': 'mkdocs', 'kind': 'source', 'validation': 'passed',
                     'source': 'e' * 40, 'run': 10, 'attempt': 1, 'source_files': 5, 'wheel_sha256': 'f' * 64,
-                    'receipts': {'root': 'a' * 64, 'nested': 'b' * 64}}
+                    'receipts': {'root': 'a' * 64, 'nested': 'b' * 64},
+                    'gnss': {'source': 'f' * 40, 'output_files': 434, 'manifest_sha256': 'c' * 64,
+                             'removed_projections': ['docs/overrides/main.html']}}
         result = subprocess.CompletedProcess([], 0, json.dumps({'digest': 'sha256:' + 'b' * 64}).encode(), b'')
         with patch.object(release, 'native_attempt', return_value=(10, 1)), \
              patch.object(source_recovery, 'policy', return_value={'revision': 'e' * 40}), \
              patch.object(release.catalogue, 'first_release'), patch.object(release.contracts, 'not_revoked'), \
              patch.object(release, 'advisory'), patch.object(release.attestation, 'verify'), \
              patch.object(release, 'authorize'), patch.object(release.subprocess, 'run', return_value=result):
-            self.assertEqual(release.promote(IMAGE, SOURCE, verified, fallback, advice())['recovery'], fallback)
+            self.assertEqual(release.promote(IMAGE, SOURCE, verified, fallback, advice(), gnss())['recovery'], fallback)
             for change in ({'source': SOURCE}, {'source': 'd' * 40}, {'attempt': True}, {'receipts': {}},
-                           {'wheel_sha256': 'bad'}, {'source_files': 0}):
+                           {'wheel_sha256': 'bad'}, {'source_files': 0}, {'gnss': {}}):
                 with self.subTest(change=change), self.assertRaises(ValueError):
-                    release.promote(IMAGE, SOURCE, verified, {**fallback, **change}, advice())
+                    release.promote(IMAGE, SOURCE, verified, {**fallback, **change}, advice(), gnss())
+            for change in ({'image': 'other'}, {'source': 'd' * 40}, {'attempt': 2}, {'manifest_sha256': 'bad'},
+                           {'removed_projections': []}):
+                with self.subTest(gnss=change), self.assertRaises(ValueError):
+                    release.promote(IMAGE, SOURCE, verified, fallback, advice(), {**gnss(), **change})
 
     def test_missing_tag_inspection_cannot_outlive_current_source_or_fresh_advisories(self):
         for boundary in ['main', 'clock']:
@@ -153,7 +171,7 @@ class DistributionReleaseTests(unittest.TestCase):
                  patch.object(release.attestation, 'verify'), patch.object(release, 'authorize', side_effect=current), \
                  patch.object(release.subprocess, 'run', side_effect=execute), patch.object(release, 'datetime', wraps=datetime) as clock:
                 clock.now.side_effect = lambda zone: NOW + timedelta(days=2) if boundary == 'clock' and state['inspected'] else NOW
-                with self.assertRaises(ValueError): release.promote(IMAGE, SOURCE, verified, {'validation': 'passed', **row}, advice())
+                with self.assertRaises(ValueError): release.promote(IMAGE, SOURCE, verified, {'validation': 'passed', **row}, advice(), gnss())
                 self.assertFalse(any(command[3] == 'create' for command in calls), 'no tag mutation may follow a stale inspection boundary')
 
     def test_native_attempt_rejects_missing_zero_and_noncanonical_values(self):

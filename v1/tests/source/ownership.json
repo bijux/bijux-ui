@@ -2135,6 +2135,7 @@
       "ids": [
         "test_distribution_recovery.DistributionRecoveryTests.test_anonymous_pull_disables_helpers_and_removes_host_credentials",
         "test_distribution_recovery.DistributionRecoveryTests.test_first_release_requires_empty_history_and_absent_remote_marker",
+        "test_distribution_recovery.DistributionRecoveryTests.test_signed_supported_release_is_included_in_recovery_and_advisory_inventory",
         "test_distribution_recovery.DistributionRecoveryTests.test_only_complete_reviewed_nonrevoked_recovery_is_selected",
         "test_distribution_recovery.DistributionRecoveryTests.test_release_policy_refuses_duplicate_fields_and_source_aliases",
         "test_distribution_recovery.DistributionRecoveryTests.test_remote_endpoint_and_failed_pull_are_unavailable"
@@ -2237,6 +2238,46 @@
       "fixtures": [
         "v1/tests/source/test_mkdocs_package.py",
         "v1/tooling/distribution/package.py"
+      ]
+    },
+    "test_distribution_support.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "test_distribution_support.DistributionSupportTests.test_support_record_requires_the_exact_promoted_candidate_and_fallback"
+      ],
+      "fixtures": [
+        "v1/tests/source/test_distribution_support.py",
+        "v1/tooling/distribution/support.py"
+      ]
+    },
+    "test_gnss_consumer.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "test_gnss_consumer.GnssConsumerTests.test_prepare_preserves_authored_files_and_records_exact_removed_projections",
+        "test_gnss_consumer.GnssConsumerTests.test_prepare_rejects_changed_or_unsafe_projections_before_removing_any",
+        "test_gnss_consumer.GnssConsumerTests.test_qualification_requires_identical_real_consumer_output"
+      ],
+      "fixtures": [
+        "v1/tests/source/test_gnss_consumer.py",
+        "v1/tooling/distribution/gnss_consumer.py"
+      ]
+    },
+    "test_supported_release.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "test_supported_release.SupportedReleaseTests.test_first_publication_requires_signed_exact_record_and_reads_it_back",
+        "test_supported_release.SupportedReleaseTests.test_interrupted_matching_draft_can_resume_without_replacing_assets",
+        "test_supported_release.SupportedReleaseTests.test_missing_release_is_distinct_from_inaccessible_release_metadata",
+        "test_supported_release.SupportedReleaseTests.test_publication_is_idempotent_only_for_the_same_signed_record",
+        "test_supported_release.SupportedReleaseTests.test_release_requires_exact_asset_digest_tag_and_attested_support_attempt"
+      ],
+      "fixtures": [
+        "v1/tests/source/test_supported_release.py",
+        "v1/tooling/distribution/publish_support.py",
+        "v1/tooling/distribution/supported.py"
       ]
     },
     "test_source_recovery.py": {

@@ -29,7 +29,9 @@ class SourceRecoveryTests(unittest.TestCase):
                     'source': {'repository': 'https://github.com/bijux/bijux-ui'}, 'output': {'index.html': 'digest'}}))
             selected = {'revision': 'a' * 40, 'repository': 'https://github.com/bijux/bijux-ui'}
             def execute(command, **kwargs):
-                return subprocess.CompletedProcess(command, 0, str(installed) + '\n' if command[0] != 'git' and '-c' in command else '', '')
+                if kwargs.get('text'):
+                    return subprocess.CompletedProcess(command, 0, str(installed) + '\n' if command[0] != 'git' and '-c' in command else '', '')
+                return subprocess.CompletedProcess(command, 0, b'', b'')
             with patch.object(source_recovery, 'policy', return_value=selected), \
                  patch.object(source_recovery, 'verify_retained', return_value={'files': 3}), \
                  patch.object(source_recovery.package, 'verify_install'), \
