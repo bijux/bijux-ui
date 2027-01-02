@@ -31,6 +31,8 @@ test('the stable verify job enforces both the observed result and retained evide
   assert.equal(step.env.NODE_RESULT, '${{ needs.node.result }}');
   assert.equal(step.env.OBSERVATION_RESULT, '${{ steps.required-observation.outcome }}');
   assert.equal(step.env.EVIDENCE_RESULT, '${{ steps.required-evidence.outcome }}');
+  const evidence = document.jobs.verify.steps.find((item: any) => item.id === 'required-evidence');
+  assert.equal(evidence.with.name, 'ui-required-verification-observation-${{ github.run_attempt }}');
   for (const name of ['NODE_RESULT', 'OBSERVATION_RESULT', 'EVIDENCE_RESULT']) assert.match(step.run, new RegExp(`\\$${name}.*success`));
 });
 
