@@ -29,6 +29,44 @@ class ConsumerBuildTests(unittest.TestCase):
     def tearDown(self):
         self.directory.cleanup()
 
+    def test_optional_navigation_directory_is_bound_to_authored_bytes(self):
+        directory = self.source / 'navigation.json'
+        directory.write_text(json.dumps({'schema': 1, 'label': 'Research sites', 'links': [
+            {'key': 'atlas', 'label': 'Atlas', 'url': 'https://example.org/atlas/'}]}))
+        before = MODULE.inventory(self.source, authored=True)
+        self.assertIsNone(MODULE.navigation_directory(self.source, None, before))
+        selected = MODULE.navigation_directory(self.source, 'navigation.json', before)
+        self.assertEqual(selected['sha256'], before['navigation.json'])
+        self.assertEqual(selected['label'], 'Research sites')
+        self.assertEqual(selected['links'][0]['key'], 'atlas')
+        directory.write_text(directory.read_text().replace('Atlas', 'Changed'))
+        with self.assertRaisesRegex(ValueError, 'changed'):
+            MODULE.navigation_directory(self.source, 'navigation.json', before)
+
+    def test_navigation_directory_rejects_bad_schema_duplicate_keys_and_urls(self):
+        directory = self.source / 'navigation.json'
+        documents = [
+            '{"schema":1,"schema":1,"label":"Sites","links":[]}',
+            json.dumps({'schema': True, 'label': 'Sites', 'links': []}),
+            json.dumps({'schema': 2, 'label': 'Sites', 'links': []}),
+            json.dumps({'schema': 1, 'label': '', 'links': []}),
+            json.dumps({'schema': 1, 'label': 'Sites', 'links': [
+                {'key': 'x', 'label': 'X', 'url': 'https://example.org/'},
+                {'key': 'x', 'label': 'Y', 'url': 'https://example.org/y'}]}),
+            json.dumps({'schema': 1, 'label': 'Sites', 'links': [
+                {'key': 'x', 'label': 'X', 'url': 'https://user:pass@example.org/'}]}),
+            json.dumps({'schema': 1, 'label': 'Sites', 'links': [
+                {'key': 'x', 'label': 'X', 'url': 'javascript:alert(1)'}]}),
+        ]
+        for content in documents:
+            with self.subTest(content=content):
+                directory.write_text(content)
+                with self.assertRaises(ValueError):
+                    MODULE.navigation_directory(self.source, 'navigation.json', MODULE.inventory(self.source, authored=True))
+        for name in ('../navigation.json', '/navigation.json', 'missing.json'):
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                MODULE.navigation_directory(self.source, name, MODULE.inventory(self.source, authored=True))
+
     def test_refuses_aliases_and_overlapping_mutable_directories(self):
         MODULE.directories(self.source, self.root / 'output', self.scratch)
         for output, scratch in [(self.source / 'output', self.scratch),

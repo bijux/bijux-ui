@@ -85,6 +85,12 @@ accepted-release provenance; installing it does not authorize publication.
 The `v1/tests/source/package_consumer.sh` check builds the wheel, verifies the
 installed resources and exercises independent root and nested sites.
 
+For optional shared navigation, keep a JSON file inside the authored input with
+`schema: 1`, a display `label`, and ordered `links` containing `key`, `label`,
+and an absolute HTTP(S) `url`. Supply its input-relative path with
+`--directory navigation.json` to both build and receipt verification. The
+receipt binds its bytes; no network fetch or directory membership is required.
+
 ## Source projection into an existing consumer
 
 Select a full commit in the GitHub `bijux/bijux-ui` main history and check out

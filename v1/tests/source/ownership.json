@@ -2021,6 +2021,8 @@
         "test_build_consumer.ConsumerBuildTests.test_git_history_is_copied_without_mutating_input_and_detects_changes",
         "test_build_consumer.ConsumerBuildTests.test_git_history_rejects_linked_git_directory",
         "test_build_consumer.ConsumerBuildTests.test_inventory_ignores_only_non_input_roots_and_binds_internal_links",
+        "test_build_consumer.ConsumerBuildTests.test_navigation_directory_rejects_bad_schema_duplicate_keys_and_urls",
+        "test_build_consumer.ConsumerBuildTests.test_optional_navigation_directory_is_bound_to_authored_bytes",
         "test_build_consumer.ConsumerBuildTests.test_receipt_refuses_changed_input_output_and_runtime_identity",
         "test_build_consumer.ConsumerBuildTests.test_refuses_aliases_and_overlapping_mutable_directories",
         "test_build_consumer.ConsumerBuildTests.test_refuses_directory_link_cycles",

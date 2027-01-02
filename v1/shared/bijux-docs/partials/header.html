@@ -85,8 +85,8 @@
     </div>
     {% if hub_links %}
       {# Keep hub strip in header; responsive CSS controls visibility by viewport profile. #}
-      <nav class="bijux-hub-strip" aria-label="Bijux sites" data-bijux-row-scope="{{ desktop_normal_row_scope }}" data-bijux-desktop-normal-only="true" data-bijux-phone-compact="hide">
-        <button type="button" class="bijux-registry-scroll" data-bijux-registry-scroll="previous" aria-label="Scroll Bijux sites backward" aria-controls="bijux-registry-links" hidden>
+      <nav class="bijux-hub-strip" aria-label="{{ bijux.directory_label | default('Bijux sites') }}" data-bijux-row-scope="{{ desktop_normal_row_scope }}" data-bijux-desktop-normal-only="true" data-bijux-phone-compact="hide">
+        <button type="button" class="bijux-registry-scroll" data-bijux-registry-scroll="previous" aria-label="Scroll {{ bijux.directory_label | default('Bijux sites') }} backward" aria-controls="bijux-registry-links" hidden>
           {% include ".icons/material/chevron-left.svg" %}
         </button>
         <ul id="bijux-registry-links" class="bijux-tabs__list bijux-tabs__list--hub">
@@ -102,7 +102,7 @@
             </li>
           {% endfor %}
         </ul>
-        <button type="button" class="bijux-registry-scroll" data-bijux-registry-scroll="next" aria-label="Scroll Bijux sites forward" aria-controls="bijux-registry-links" hidden>
+        <button type="button" class="bijux-registry-scroll" data-bijux-registry-scroll="next" aria-label="Scroll {{ bijux.directory_label | default('Bijux sites') }} forward" aria-controls="bijux-registry-links" hidden>
           {% include ".icons/material/chevron-right.svg" %}
         </button>
       </nav>
