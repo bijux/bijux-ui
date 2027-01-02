@@ -62,6 +62,9 @@ def first_release() -> None:
     environment = {key: value for key, value in os.environ.items() if not key.startswith('GIT_')}
     environment.update(GIT_CONFIG_NOSYSTEM='1', GIT_CONFIG_GLOBAL=os.devnull, GIT_NO_REPLACE_OBJECTS='1',
                        GIT_OPTIONAL_LOCKS='0', GIT_NO_LAZY_FETCH='1')
+    shallow = subprocess.run(['git', '-c', 'core.fsmonitor=false', '-C', str(root), 'rev-parse', '--is-shallow-repository'],
+                             env=environment, capture_output=True, text=True, timeout=30, check=False)
+    require(shallow.returncode == 0 and shallow.stdout.strip() == 'false', 'release inventory history must be complete')
     history = subprocess.run(['git', '-c', 'core.fsmonitor=false', '-C', str(root), 'log', '--format=%H', '--full-history', '--',
                               'v1/distribution/releases.json'], env=environment, capture_output=True, text=True, timeout=30, check=False)
     revisions = history.stdout.splitlines()

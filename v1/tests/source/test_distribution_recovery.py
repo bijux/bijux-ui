@@ -43,6 +43,7 @@ class DistributionRecoveryTests(unittest.TestCase):
         def observe(history='{"releases":[]}', remote_error='HTTP 404'):
             def run(command, **kwargs):
                 if command[0] == 'gh': return subprocess.CompletedProcess(command, 1, '', remote_error)
+                if 'rev-parse' in command: return subprocess.CompletedProcess(command, 0, 'false\n', '')
                 if 'log' in command: return subprocess.CompletedProcess(command, 0, SOURCE + '\n', '')
                 return subprocess.CompletedProcess(command, 0, history, '')
             return run
