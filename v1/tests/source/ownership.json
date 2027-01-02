@@ -2089,6 +2089,7 @@
       "ids": [
         "test_distribution_admission.DistributionAdmissionTests.test_catalogue_workflow_has_one_bounded_job_per_required_owner",
         "test_distribution_admission.DistributionAdmissionTests.test_candidate_can_read_check_producer_without_write_permissions",
+        "test_distribution_admission.DistributionAdmissionTests.test_first_release_recovery_runs_without_publication_permissions",
         "test_distribution_admission.DistributionAdmissionTests.test_checkout_uses_ordinary_clean_git_despite_redirecting_environment",
         "test_distribution_admission.DistributionAdmissionTests.test_current_main_and_exact_current_attempt_job_pass",
         "test_distribution_admission.DistributionAdmissionTests.test_current_profile_and_image_labels_keep_both_lines_separate",
@@ -2133,6 +2134,7 @@
       "status": "active",
       "ids": [
         "test_distribution_recovery.DistributionRecoveryTests.test_anonymous_pull_disables_helpers_and_removes_host_credentials",
+        "test_distribution_recovery.DistributionRecoveryTests.test_first_release_requires_empty_history_and_absent_remote_marker",
         "test_distribution_recovery.DistributionRecoveryTests.test_only_complete_reviewed_nonrevoked_recovery_is_selected",
         "test_distribution_recovery.DistributionRecoveryTests.test_release_policy_refuses_duplicate_fields_and_source_aliases",
         "test_distribution_recovery.DistributionRecoveryTests.test_remote_endpoint_and_failed_pull_are_unavailable"
@@ -2146,6 +2148,7 @@
       "status": "active",
       "ids": [
         "test_distribution_release.DistributionReleaseTests.test_complete_source_profile_image_and_fresh_scopes_are_mandatory",
+        "test_distribution_release.DistributionReleaseTests.test_first_source_recovery_requires_the_reviewed_source_and_current_receipt",
         "test_distribution_release.DistributionReleaseTests.test_missing_tag_inspection_cannot_outlive_current_source_or_fresh_advisories",
         "test_distribution_release.DistributionReleaseTests.test_native_attempt_rejects_missing_zero_and_noncanonical_values",
         "test_distribution_release.DistributionReleaseTests.test_other_attempt_or_unreviewed_recovery_refuses_before_mutation",
@@ -2234,6 +2237,17 @@
       "fixtures": [
         "v1/tests/source/test_mkdocs_package.py",
         "v1/tooling/distribution/package.py"
+      ]
+    },
+    "test_source_recovery.py": {
+      "owner": "ui",
+      "status": "active",
+      "ids": [
+        "test_source_recovery.SourceRecoveryTests.test_capture_binds_both_receipts_to_an_independent_install"
+      ],
+      "fixtures": [
+        "v1/tests/source/test_source_recovery.py",
+        "v1/tooling/distribution/source_recovery.py"
       ]
     },
     "test_module_boundaries.py": {

@@ -354,6 +354,17 @@ class DistributionAdmissionTests(unittest.TestCase):
         publish_step = next(i for i, step in enumerate(stage) if step.get('id') == 'stage')
         self.assertLess(admission_step, publish_step)
 
+    def test_first_release_recovery_runs_without_publication_permissions(self):
+        path = Path(__file__).resolve().parents[3] / '.github/workflows/mkdocs-candidate.yml'
+        program = 'require "psych"; require "json"; puts JSON.generate(Psych.safe_load(File.read(ARGV[0]), aliases: true))'
+        document = json.loads(subprocess.check_output(['ruby', '-e', program, str(path)], text=True))
+        recovery = document['jobs']['source-recovery']
+        self.assertEqual(recovery['permissions'], {'contents': 'read'})
+        self.assertIn('source-recovery', document['jobs']['verify']['needs'])
+        self.assertTrue(all(document['jobs'][name]['timeout-minutes'] <= 8
+                            for name in ('build', 'stage', 'source-recovery', 'verify', 'promote')))
+        self.assertTrue(any(step.get('name') == 'Bind source recovery to this producer attempt' for step in recovery['steps']))
+
     def test_current_profile_and_image_labels_keep_both_lines_separate(self):
         profile, digest = contracts.profile()
         value = {'Id': 'sha256:' + 'c' * 64, 'Os': 'linux', 'Architecture': 'amd64',

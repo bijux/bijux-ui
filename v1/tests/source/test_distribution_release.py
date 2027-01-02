@@ -116,6 +116,24 @@ class DistributionReleaseTests(unittest.TestCase):
             with self.assertRaises(ValueError): release.promote(IMAGE, SOURCE, {'validation': 'passed', 'image': IMAGE, 'source': SOURCE, 'run': 10, 'attempt': 2}, {}, {})
             execute.assert_not_called()
 
+    def test_first_source_recovery_requires_the_reviewed_source_and_current_receipt(self):
+        from v1.tooling.distribution import source_recovery
+        verified = {'validation': 'passed', 'image': IMAGE, 'source': SOURCE, 'run': 10, 'attempt': 1, 'runtime': {'image_id': IMAGE_ID}}
+        fallback = {'schema': 1, 'line': 'mkdocs', 'kind': 'source', 'validation': 'passed',
+                    'source': 'e' * 40, 'run': 10, 'attempt': 1, 'source_files': 5, 'wheel_sha256': 'f' * 64,
+                    'receipts': {'root': 'a' * 64, 'nested': 'b' * 64}}
+        result = subprocess.CompletedProcess([], 0, json.dumps({'digest': 'sha256:' + 'b' * 64}).encode(), b'')
+        with patch.object(release, 'native_attempt', return_value=(10, 1)), \
+             patch.object(source_recovery, 'policy', return_value={'revision': 'e' * 40}), \
+             patch.object(release.catalogue, 'first_release'), patch.object(release.contracts, 'not_revoked'), \
+             patch.object(release, 'advisory'), patch.object(release.attestation, 'verify'), \
+             patch.object(release, 'authorize'), patch.object(release.subprocess, 'run', return_value=result):
+            self.assertEqual(release.promote(IMAGE, SOURCE, verified, fallback, advice())['recovery'], fallback)
+            for change in ({'source': SOURCE}, {'source': 'd' * 40}, {'attempt': True}, {'receipts': {}},
+                           {'wheel_sha256': 'bad'}, {'source_files': 0}):
+                with self.subTest(change=change), self.assertRaises(ValueError):
+                    release.promote(IMAGE, SOURCE, verified, {**fallback, **change}, advice())
+
     def test_missing_tag_inspection_cannot_outlive_current_source_or_fresh_advisories(self):
         for boundary in ['main', 'clock']:
             state = {'inspected': False};calls = []

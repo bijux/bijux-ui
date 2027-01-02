@@ -11,7 +11,7 @@ import re
 import subprocess
 
 from . import admission, attestation, catalogue, contracts, runtime, transport
-from .admission import require
+from .admission import native_attempt, require
 
 
 def authorize(source: str) -> dict:
@@ -30,12 +30,6 @@ def authorize(source: str) -> dict:
                 'required verdict does not reflect the latest MkDocs producer attempt')
     require(admission.current(source) == gate, 'MkDocs qualification changed during release authorization')
     return {**gate, 'ui_verification': evidence}
-
-
-def native_attempt() -> tuple[int, int]:
-    values = [os.environ.get(name, '') for name in ['GITHUB_RUN_ID', 'GITHUB_RUN_ATTEMPT']]
-    require(all(re.fullmatch(r'[1-9][0-9]*', value) for value in values), 'native producer attempt is unavailable')
-    return tuple(map(int, values))
 
 
 def advisory(value: dict, source: str, image_id: str, now: datetime | None = None) -> None:
@@ -101,9 +95,29 @@ def promote(reference: str, source: str, verified: dict, recovery: dict, advice:
     require(isinstance(verified, dict) and verified.get('validation') == 'passed' and verified.get('image') == reference
             and verified.get('source') == source and (verified.get('run'), verified.get('attempt')) == native_attempt(),
             'current producer verification receipt is unavailable')
-    row = catalogue.recovery(recovery.get('image', ''))
-    require(recovery.get('validation') == 'passed' and all(recovery.get(key) == row[key] for key in ['image', 'source', 'run', 'attempt'])
-            and row['image'] != reference, 'distinct reviewed recovery verification is unavailable')
+    if recovery.get('kind') == 'source':
+        from . import source_recovery
+        expected = source_recovery.policy()
+        catalogue.first_release()
+        require(set(recovery) == {'schema', 'line', 'kind', 'validation', 'source',
+                'run', 'attempt', 'source_files', 'wheel_sha256', 'receipts'}
+                and type(recovery['schema']) is int and recovery['schema'] == 1 and recovery['line'] == 'mkdocs'
+                and recovery['validation'] == 'passed' and recovery['source'] == expected['revision']
+                and type(recovery['run']) is int and type(recovery['attempt']) is int
+                and recovery['source'] != source and (recovery['run'], recovery['attempt']) == native_attempt()
+                and type(recovery['source_files']) is int and recovery['source_files'] > 0
+                and isinstance(recovery['wheel_sha256'], str) and bool(re.fullmatch(r'[a-f0-9]{64}', recovery['wheel_sha256']))
+                and isinstance(recovery['receipts'], dict) and set(recovery['receipts']) == {'root', 'nested'}
+                and all(isinstance(value, str) and bool(re.fullmatch(r'[a-f0-9]{64}', value))
+                        for value in recovery['receipts'].values()),
+                'verified reviewed source recovery is unavailable')
+        contracts.not_revoked(reference, recovery['source'])
+        selected_recovery = recovery
+    else:
+        row = catalogue.recovery(recovery.get('image', ''))
+        require(recovery.get('validation') == 'passed' and all(recovery.get(key) == row[key] for key in ['image', 'source', 'run', 'attempt'])
+                and row['image'] != reference, 'distinct reviewed recovery verification is unavailable')
+        selected_recovery = {key: row[key] for key in ['image', 'source', 'run', 'attempt']}
     advisory(advice, source, verified['runtime']['image_id'])
     contracts.not_revoked(reference, source)
     attestation.verify(reference, source, *native_attempt())
@@ -122,7 +136,7 @@ def promote(reference: str, source: str, verified: dict, recovery: dict, advice:
                        check=True, timeout=180)
     require(tag_state(inspect(), tag, digest) == 'existing', 'promoted candidate digest changed')
     return {'schema': 1, 'line': 'mkdocs', 'image': reference, 'tag': tag, 'source': source,
-            'run': native_attempt()[0], 'attempt': native_attempt()[1], 'recovery': {key: row[key] for key in ['image', 'source', 'run', 'attempt']},
+            'run': native_attempt()[0], 'attempt': native_attempt()[1], 'recovery': selected_recovery,
             'qualification': 'limited-candidate', 'production_qualified': False}
 
 

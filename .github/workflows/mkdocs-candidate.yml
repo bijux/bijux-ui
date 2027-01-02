@@ -9,7 +9,7 @@ on:
         default: stage
         required: true
       recovery_image:
-        description: Exact immutable image from the reviewed MkDocs release inventory (promotion only)
+        description: Reviewed recovery image; leave empty only for the first source-backed release
         type: string
         default: ''
         required: false
@@ -21,7 +21,7 @@ jobs:
   build:
     if: github.repository_id == '1494041149' && github.repository_owner_id == '222414480' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 8
     permissions:
       contents: read
       actions: read
@@ -110,7 +110,7 @@ jobs:
   stage:
     needs: build
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 8
     permissions:
       contents: read
       actions: read
@@ -189,10 +189,57 @@ jobs:
           path: artifacts/mkdocs-candidate/sbom.spdx.json
           if-no-files-found: error
           retention-days: 90
-  verify:
-    needs: [build, stage]
+  source-recovery:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 8
+    permissions:
+      contents: read
+    steps:
+      - if: inputs.operation == 'promote' && inputs.recovery_image == ''
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - if: inputs.operation == 'promote' && inputs.recovery_image == ''
+        id: recovery-source
+        run: echo "revision=$(jq -er '.revision | select(test(\"^[a-f0-9]{40}$\"))' v1/distribution/first-release-source.json)" >> "$GITHUB_OUTPUT"
+      - if: inputs.operation == 'promote' && inputs.recovery_image == ''
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: bijux/bijux-ui
+          ref: ${{ steps.recovery-source.outputs.revision }}
+          path: artifacts/source-recovery/source
+          fetch-depth: 0
+          persist-credentials: false
+      - if: inputs.operation == 'promote' && inputs.recovery_image == ''
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.11.18'
+      - if: inputs.operation == 'promote' && inputs.recovery_image == ''
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+        with:
+          version: '0.11.17'
+      - name: Build and check the reviewed source recovery
+        if: inputs.operation == 'promote' && inputs.recovery_image == ''
+        working-directory: artifacts/source-recovery/source
+        run: bash v1/tests/source/package_consumer.sh
+      - name: Bind source recovery to this producer attempt
+        if: inputs.operation == 'promote' && inputs.recovery_image == ''
+        run: python -B -m v1.tooling.distribution.source_recovery --checkout "$PWD/artifacts/source-recovery/source" --output "$PWD/artifacts/source-recovery/recovery.json"
+      - if: inputs.operation == 'promote' && inputs.recovery_image == ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mkdocs-source-recovery-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            artifacts/source-recovery/recovery.json
+            artifacts/source-recovery/source/artifacts/v1/package-consumer/run.*/root/receipt.json
+            artifacts/source-recovery/source/artifacts/v1/package-consumer/run.*/nested/receipt.json
+          if-no-files-found: error
+          retention-days: 90
+  verify:
+    needs: [build, stage, source-recovery]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
     permissions:
       contents: read
       attestations: read
@@ -221,11 +268,18 @@ jobs:
           set -eu
           echo "$ADVISORY_SHA  artifacts/mkdocs-candidate/advisory.json" | sha256sum --check
           python -B -m v1.tooling.distribution.release verify --image "$IMAGE" --image-id "$IMAGE_ID"
-      - if: inputs.operation == 'promote'
+      - if: inputs.operation == 'promote' && inputs.recovery_image != ''
         env:
           RECOVERY_IMAGE: ${{ inputs.recovery_image }}
           GH_TOKEN: ${{ github.token }}
         run: python -B -m v1.tooling.distribution.release recovery --image "$RECOVERY_IMAGE"
+      - if: inputs.operation == 'promote' && inputs.recovery_image == ''
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: mkdocs-source-recovery-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifacts/source-recovery-proof
+      - if: inputs.operation == 'promote' && inputs.recovery_image == ''
+        run: cp artifacts/source-recovery-proof/recovery.json artifacts/mkdocs-candidate/recovery.json
       - id: receipts
         run: |
           set -eu
@@ -249,7 +303,7 @@ jobs:
     if: inputs.operation == 'promote'
     needs: [build, stage, verify]
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 8
     permissions:
       contents: read
       actions: read
@@ -261,6 +315,7 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: '3.13.18'

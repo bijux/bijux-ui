@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import re
+import os
+import subprocess
 
 from . import contracts, runtime
 from .admission import REVISION, require
@@ -51,3 +53,29 @@ def recovery(reference: str) -> dict:
     row = selected[0]
     contracts.not_revoked(row['image'], row['source'])
     return row
+
+
+def first_release() -> None:
+    """Refuse first-release recovery when a reviewed or published release already exists."""
+    require(not releases(), 'reviewed releases already exist')
+    root = contracts.ROOT.parent
+    environment = {key: value for key, value in os.environ.items() if not key.startswith('GIT_')}
+    environment.update(GIT_CONFIG_NOSYSTEM='1', GIT_CONFIG_GLOBAL=os.devnull, GIT_NO_REPLACE_OBJECTS='1',
+                       GIT_OPTIONAL_LOCKS='0', GIT_NO_LAZY_FETCH='1')
+    history = subprocess.run(['git', '-c', 'core.fsmonitor=false', '-C', str(root), 'log', '--format=%H', '--full-history', '--',
+                              'v1/distribution/releases.json'], env=environment, capture_output=True, text=True, timeout=30, check=False)
+    revisions = history.stdout.splitlines()
+    require(history.returncode == 0 and bool(revisions) and len(revisions) <= 1000
+            and all(REVISION.fullmatch(revision) for revision in revisions), 'release inventory history is unavailable')
+    import json
+    for revision in revisions:
+        old = subprocess.run(['git', '-c', 'core.fsmonitor=false', '-C', str(root), 'show', f'{revision}:v1/distribution/releases.json'],
+                             env=environment, capture_output=True, text=True, timeout=30, check=False)
+        require(old.returncode == 0 and len(old.stdout) <= 1024 * 1024, 'release inventory history is incomplete')
+        value = json.loads(old.stdout)
+        require(isinstance(value, dict) and isinstance(value.get('releases'), list) and not value['releases'],
+                'release inventory previously contained a release')
+    remote = subprocess.run(['gh', 'api', 'repos/bijux/bijux-ui/releases/tags/mkdocs-v1'],
+                            capture_output=True, text=True, timeout=30, check=False)
+    require(remote.returncode != 0 and 'HTTP 404' in remote.stderr,
+            'first-release marker already exists or is unavailable')

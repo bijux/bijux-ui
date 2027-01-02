@@ -39,6 +39,23 @@ class DistributionRecoveryTests(unittest.TestCase):
                     file.write_text(json.dumps({'schema': 1, 'line': 'mkdocs', 'releases': rows}))
                     with self.subTest(change=change), self.assertRaises(ValueError): catalogue.recovery(IMAGE)
 
+    def test_first_release_requires_empty_history_and_absent_remote_marker(self):
+        def observe(history='{"releases":[]}', remote_error='HTTP 404'):
+            def run(command, **kwargs):
+                if command[0] == 'gh': return subprocess.CompletedProcess(command, 1, '', remote_error)
+                if 'log' in command: return subprocess.CompletedProcess(command, 0, SOURCE + '\n', '')
+                return subprocess.CompletedProcess(command, 0, history, '')
+            return run
+        with patch.object(catalogue, 'releases', return_value=[]), patch.object(catalogue.subprocess, 'run', side_effect=observe()):
+            catalogue.first_release()
+        for history, remote_error in [('{"releases":[{"image":"prior"}]}', 'HTTP 404'),
+                                      ('{"broken":true}', 'HTTP 404'), ('{"releases":[]}', 'HTTP 403')]:
+            with self.subTest(history=history, remote_error=remote_error), patch.object(catalogue, 'releases', return_value=[]), \
+                 patch.object(catalogue.subprocess, 'run', side_effect=observe(history, remote_error)), self.assertRaises(ValueError):
+                catalogue.first_release()
+        with patch.object(catalogue, 'releases', return_value=[{'image': IMAGE}]), self.assertRaises(ValueError):
+            catalogue.first_release()
+
     def test_anonymous_pull_disables_helpers_and_removes_host_credentials(self):
         calls = []
         def execute(arguments, **kwargs):

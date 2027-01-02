@@ -505,6 +505,10 @@
       "role": "release",
       "loaders": {}
     },
+    "tooling/distribution/source_recovery.py": {
+      "role": "release",
+      "loaders": {}
+    },
     "tooling/distribution/transport.py": {
       "role": "release",
       "loaders": {}
