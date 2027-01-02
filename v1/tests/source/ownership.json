@@ -2385,6 +2385,7 @@
         "test_retained_source.RetainedSourceTests.test_committed_consumer_can_project_and_recheck_with_network_disabled",
         "test_retained_source.RetainedSourceTests.test_external_object_stores_and_linked_worktrees_are_refused",
         "test_retained_source.RetainedSourceTests.test_git_transport_deny_blocks_network_before_contact",
+        "test_retained_source.RetainedSourceTests.test_github_checkout_origin_without_git_suffix_is_accepted",
         "test_retained_source.RetainedSourceTests.test_grafted_history_cannot_supply_retained_main",
         "test_retained_source.RetainedSourceTests.test_retained_tree_is_checked_without_github_and_rejects_changes",
         "test_retained_source.RetainedSourceTests.test_wrong_origin_or_unrelated_retained_main_is_refused"

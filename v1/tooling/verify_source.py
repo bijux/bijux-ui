@@ -129,7 +129,8 @@ def verify_retained(source: Path, checkout: Path, commit: str) -> dict:
     if Path(os.fsdecode(git('rev-parse', '--show-toplevel').strip())).resolve() != root:
         raise ValueError('Retained UI checkout must be its own Git root')
     origin = os.fsdecode(git('remote', 'get-url', 'origin').strip())
-    if origin not in ('https://github.com/bijux/bijux-ui.git', 'git@github.com:bijux/bijux-ui.git'):
+    if origin not in ('https://github.com/bijux/bijux-ui', 'https://github.com/bijux/bijux-ui.git',
+                      'git@github.com:bijux/bijux-ui.git'):
         raise ValueError('Retained UI checkout has another origin')
     if os.fsdecode(git('rev-parse', 'HEAD^{commit}').strip()) != commit:
         raise ValueError('Retained UI checkout differs from the pinned commit')

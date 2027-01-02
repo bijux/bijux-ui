@@ -72,6 +72,11 @@ class RetainedSourceTests(unittest.TestCase):
         with self.assertRaises(subprocess.CalledProcessError):
             VERIFIER.verify_retained(self.source, self.ui, self.sha)
 
+    def test_github_checkout_origin_without_git_suffix_is_accepted(self):
+        git(self.ui, 'remote', 'set-url', 'origin', 'https://github.com/bijux/bijux-ui')
+        result = VERIFIER.verify_retained(self.source, self.ui, self.sha)
+        self.assertEqual(result['main'], self.sha)
+
     def test_git_transport_deny_blocks_network_before_contact(self):
         environment = {**os.environ, 'GIT_ALLOW_PROTOCOL': '', 'GIT_TERMINAL_PROMPT': '0'}
         probe = subprocess.run(['git', 'ls-remote', 'https://example.invalid/unavailable.git'],
