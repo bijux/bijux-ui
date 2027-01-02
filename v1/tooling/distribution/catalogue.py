@@ -15,6 +15,8 @@ EXPECTED = {'schema', 'source', 'profile_sha256', 'python', 'implementation', 's
 def expectation(value: dict, source: str) -> None:
     runtime.probe_contract(value)
     keys = EXPECTED if value['schema'] == 1 else EXPECTED | {'packaging_payloads', 'bootstrap'}
+    if 'git_package' in value:
+        keys |= {'git_package'}
     require(isinstance(value, dict) and set(value) == keys
             and value['source'] == source and value['implementation'] == 'CPython'
             and value['system'] == 'Linux' and value['machine'] == 'x86_64', 'reviewed recovery expectation is incomplete')

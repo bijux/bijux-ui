@@ -22,6 +22,7 @@
     "requirements_sha256": "070c733797eaac469b1f06a7b36845c99ea27b1287f0aad9814069238d75e680",
     "packaging_requirements_sha256": "39696afd43b512f62759e6a272e84d499b02ce906f6405263d65b6e1a203f6c5",
     "packaging_payloads_sha256": "1a32ea49148389264830ceaf9cbe85f24bb10f9d20554398608187024cc2c6bd",
+    "git_package_sha256": "cac0464135ef5495571d281b88d892f31f887a18e2da24838c0ac5ac3f87ad89",
     "ensurepip": false
   },
   "base_image": "python:3.11-slim@sha256:460ebf263e489b10d56154d7e3f4380623a3dbbb28c1c71d49a0a9766864801d",

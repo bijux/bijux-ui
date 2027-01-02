@@ -8,7 +8,12 @@ LABEL org.opencontainers.image.source="https://github.com/bijux/bijux-ui" \
       io.bijux.ui.runtime-profile.sha256="${RUNTIME_PROFILE_SHA}"
 COPY shared/bijux-docs/security/runtime/requirements.lock /tmp/bijux-docs-requirements.lock
 COPY distribution/packaging-tools.lock /tmp/bijux-ui-packaging-tools.lock
-RUN apt-get update && apt-get install -y --no-install-recommends git && rm -rf /var/lib/apt/lists/*
+COPY distribution/git-package.json /opt/bijux-ui/git-package.json
+RUN set -eu; apt-get update; \
+    python -c 'import hashlib,json,pathlib,sys,urllib.request; p=json.loads(pathlib.Path("/opt/bijux-ui/git-package.json").read_text()); r=urllib.request.urlopen(p["archive_url"],timeout=30); data=r.read(20000001); (r.geturl()==p["archive_url"] and len(data)<=20000000 and hashlib.sha256(data).hexdigest()==p["archive_sha256"]) or sys.exit("Git archive identity differs"); pathlib.Path("/tmp/git.deb").write_bytes(data)'; \
+    apt-get install -y --no-install-recommends /tmp/git.deb; \
+    python -c 'import hashlib,json,pathlib,sys; p=json.loads(pathlib.Path("/opt/bijux-ui/git-package.json").read_text()); (hashlib.sha256(pathlib.Path("/usr/bin/git").read_bytes()).hexdigest()==p["binary_sha256"]) or sys.exit("Git executable identity differs")'; \
+    rm -f /tmp/git.deb; rm -rf /var/lib/apt/lists/*
 RUN ["python", "-m", "pip", "--isolated", "--disable-pip-version-check", "install", "--no-input", "--no-cache-dir", "--no-compile", "--require-hashes", "--only-binary=:all:", "-r", "/tmp/bijux-docs-requirements.lock"]
 RUN ["python", "-m", "pip", "--isolated", "--disable-pip-version-check", "install", "--no-input", "--no-cache-dir", "--no-compile", "--require-hashes", "--only-binary=:all:", "-r", "/tmp/bijux-ui-packaging-tools.lock"]
 RUN ["python", "-c", "import shutil,sysconfig;from pathlib import Path;p=Path(sysconfig.get_path('stdlib'))/'ensurepip';assert p.is_dir() and not p.is_symlink();shutil.rmtree(p)"]

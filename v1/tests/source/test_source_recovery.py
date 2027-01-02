@@ -10,6 +10,11 @@ from v1.tooling.distribution import source_recovery
 
 
 class SourceRecoveryTests(unittest.TestCase):
+    def test_failure_detail_preserves_status_and_both_output_streams(self):
+        result = subprocess.CompletedProcess(['consumer'], 7, b'output detail', b'error detail')
+        self.assertEqual(source_recovery.failure_detail(result),
+                         'exit 7; stdout: output detail; stderr: error detail')
+
     def test_capture_binds_both_receipts_to_an_independent_install(self):
         parent = Path(__file__).resolve().parents[3] / 'artifacts/v1/source-recovery-tests'
         parent.mkdir(parents=True, exist_ok=True)

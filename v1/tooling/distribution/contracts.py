@@ -15,7 +15,12 @@ DIGEST = re.compile(r'sha256:[a-f0-9]{64}')
 BASE = 'python:3.11-slim@sha256:460ebf263e489b10d56154d7e3f4380623a3dbbb28c1c71d49a0a9766864801d'
 SCOPES = ['python-runtime', 'reader-lock', 'diagram-lock', 'python-base', 'runtime-image', 'actions']
 HISTORICAL_PROFILE_SHA256 = '6fa6a4978cea88d3034d3c79fe286442e091a53fc1d27279460943389d0ce095'
+PREVIOUS_PROFILE_SHA256 = 'd4941e9c55a69e7801ac8a22511d4025e82b3d602fd8dc602384132e479c3a4f'
 PACKAGING_TOOLS = {'pip': '26.3', 'setuptools': '84.1.0', 'wheel': '0.47.0'}
+GIT_PACKAGE = {'schema': 1, 'package': 'git', 'version': '1:2.47.3-0+deb13u1', 'architecture': 'amd64',
+               'archive_url': 'https://deb.debian.org/debian/pool/main/g/git/git_2.47.3-0+deb13u1_amd64.deb',
+               'archive_sha256': '3e35662fd5c46add561703e54031a1d8ad9df45811927689f0a51122b13be722',
+               'binary_sha256': '356db14e102d68a1a37d8a1ac577dfd678d45d46e92f468bef8b7154e7bfdc60'}
 
 
 def policy_bytes(path: Path) -> bytes:
@@ -40,6 +45,12 @@ def document(path: Path) -> tuple[dict, bytes]:
     return value, data
 
 
+def git_package() -> tuple[dict, bytes]:
+    value, data = document(ROOT / 'distribution/git-package.json')
+    require(type(value.get('schema')) is int and value == GIT_PACKAGE, 'reviewed Git package identity changed')
+    return value, data
+
+
 def profile() -> tuple[dict, str]:
     value, data = document(ROOT / 'distribution/runtime-profile.json')
     require(isinstance(value, dict) and set(value) == {'schema', 'line', 'qualification', 'repository',
@@ -56,6 +67,7 @@ def profile() -> tuple[dict, str]:
     lock = policy_bytes(ROOT / 'shared/bijux-docs/security/runtime/requirements.lock')
     tools = policy_bytes(ROOT / 'distribution/packaging-tools.lock')
     payloads, payload_bytes = document(ROOT / 'distribution/packaging-payloads.json')
+    _, git_bytes = git_package()
     packaging_payloads.validate(payloads)
     entries = [re.fullmatch(r'(pip|setuptools|wheel)==([0-9]+(?:\.[0-9]+)+) --hash=sha256:([a-f0-9]{64})', line)
                for line in tools.decode().splitlines()]
@@ -68,7 +80,8 @@ def profile() -> tuple[dict, str]:
             and value['runtime'] == {'implementation': 'CPython', 'version': '3.11.18', 'material': '9.7.7',
                                 'requirements_sha256': hashlib.sha256(lock).hexdigest(),
                                 'packaging_requirements_sha256': hashlib.sha256(tools).hexdigest(),
-                                'packaging_payloads_sha256': hashlib.sha256(payload_bytes).hexdigest(), 'ensurepip': False},
+                                'packaging_payloads_sha256': hashlib.sha256(payload_bytes).hexdigest(),
+                                'git_package_sha256': hashlib.sha256(git_bytes).hexdigest(), 'ensurepip': False},
             'runtime lock or packaging payload identity changed')
     require(value['base_image'] == BASE and value['release_platforms'] == ['linux/amd64']
             and value['packaging_tools'] == PACKAGING_TOOLS,

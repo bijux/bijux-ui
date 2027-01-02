@@ -11,7 +11,7 @@ from . import contracts, packaging_payloads
 from .admission import REVISION, require
 
 PROBE = Path(packaging_payloads.__file__).read_text() + r'''
-import hashlib,importlib.metadata,importlib.util,json,platform,re,sys,sysconfig
+import hashlib,importlib.metadata,importlib.util,json,platform,re,subprocess,sys,sysconfig
 from pathlib import Path
 root=Path('/opt/bijux-ui')
 def sha(path): return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -35,6 +35,10 @@ if contract['schema']==2:
     result['packaging_payloads']=installed(contract['packaging_payloads'])
     bootstrap=Path(sysconfig.get_path('stdlib'))/'ensurepip'
     result['bootstrap']={'ensurepip':bool(bootstrap.exists() or bootstrap.is_symlink() or importlib.util.find_spec('ensurepip') is not None)}
+    if contract.get('git_package'):
+        result['git_package']={'record':json.loads((root/'git-package.json').read_text()),
+         'installed_version':subprocess.check_output(['dpkg-query','-W','-f=${Version}','git'],text=True).strip(),
+         'binary_sha256':sha(Path('/usr/bin/git'))}
 print(json.dumps(result,sort_keys=True))
 '''
 
@@ -49,7 +53,28 @@ def probe_contract(value: dict) -> dict:
         require(set(value) == EXPECTED and value.get('profile_sha256') == contracts.HISTORICAL_PROFILE_SHA256,
                 'historical runtime expectation does not name the reviewed original profile')
         return {'schema': 1}
-    require(set(value) == EXPECTED | {'packaging_payloads', 'bootstrap'}
+    fields = EXPECTED | {'packaging_payloads', 'bootstrap'}
+    if 'git_package' in value:
+        fields |= {'git_package'}
+        observed = value['git_package']
+        record = observed.get('record') if isinstance(observed, dict) else None
+        require(isinstance(record, dict) and set(record) == {'schema', 'package', 'version', 'architecture',
+                    'archive_url', 'archive_sha256', 'binary_sha256'}
+                and type(record.get('schema')) is int and record['schema'] == 1 and record.get('package') == 'git'
+                and record.get('architecture') == 'amd64' and isinstance(record.get('version'), str)
+                and bool(re.fullmatch(r'[A-Za-z0-9.+:~_-]+', record['version']))
+                and isinstance(record.get('archive_url'), str)
+                and bool(re.fullmatch(r'https://deb\.debian\.org/debian/pool/main/g/git/git_[A-Za-z0-9.+~_-]+_amd64\.deb',
+                                      record['archive_url']))
+                and all(isinstance(record.get(name), str) and re.fullmatch(r'[a-f0-9]{64}', record[name])
+                        for name in ('archive_sha256', 'binary_sha256'))
+                and observed == {'record': record, 'installed_version': record['version'],
+                                 'binary_sha256': record['binary_sha256']},
+                'Git package expectation differs from the reviewed lock')
+    else:
+        require(value.get('profile_sha256') == contracts.PREVIOUS_PROFILE_SHA256,
+                'runtime expectation lacks the reviewed Git package')
+    require(set(value) == fields
             and isinstance(value['bootstrap'], dict) and set(value['bootstrap']) == {'ensurepip'}
             and value['bootstrap']['ensurepip'] is False, 'packaging runtime expectation is incomplete')
     packaging_payloads.validate(value['packaging_payloads'])
@@ -57,7 +82,8 @@ def probe_contract(value: dict) -> dict:
             and all(value['packages'].get(name) == tool['version']
                     for name, tool in value['packaging_payloads']['tools'].items()),
             'packaging library versions differ from the runtime closure')
-    return {'schema': 2, 'packaging_payloads': value['packaging_payloads']}
+    return {'schema': 2, 'packaging_payloads': value['packaging_payloads'],
+            'git_package': 'git_package' in value}
 
 
 def aggregate(root: Path) -> tuple[str, int]:
@@ -92,6 +118,7 @@ def expectation(source: str) -> dict:
     require(hashlib.sha256(payload_bytes).hexdigest() == profile['runtime']['packaging_payloads_sha256'],
             'packaging payload policy changed during observation')
     bundle_sha256, bundle_files = aggregate(contracts.ROOT / 'shared/bijux-docs')
+    git_package, _ = contracts.git_package()
     def sha(path: Path) -> str:
         return hashlib.sha256(path.read_bytes()).hexdigest()
     return {'schema': 2, 'source': source, 'profile_sha256': profile_sha256,
@@ -100,7 +127,9 @@ def expectation(source: str) -> dict:
             'interface_sha256': sha(contracts.ROOT / 'tooling/build_consumer.py'),
             'notice_sha256': sha(contracts.ROOT / 'LICENSE'),
             'bundle_sha256': bundle_sha256, 'bundle_files': bundle_files,
-            'packaging_payloads': payloads, 'bootstrap': {'ensurepip': False}}
+            'packaging_payloads': payloads, 'bootstrap': {'ensurepip': False},
+            'git_package': {'record': git_package, 'installed_version': git_package['version'],
+                            'binary_sha256': git_package['binary_sha256']}}
 
 
 def compare(observed: dict, expected: dict) -> None:
@@ -123,6 +152,11 @@ def compare(observed: dict, expected: dict) -> None:
         packaging_payloads.compare(expected['packaging_payloads'], observed.get('packaging_payloads'))
         require(isinstance(observed.get('bootstrap'), dict) and set(observed['bootstrap']) == {'ensurepip'}
                 and observed['bootstrap']['ensurepip'] is False, 'obsolete installer bootstrap remains available')
+        if 'git_package' in expected:
+            git = observed.get('git_package')
+            record = git.get('record') if isinstance(git, dict) else None
+            require(isinstance(record, dict) and type(record.get('schema')) is int
+                    and git == expected['git_package'], 'installed Git package identity changed')
 
 
 def docker(arguments: list[str], *, env: dict | None = None) -> bytes:

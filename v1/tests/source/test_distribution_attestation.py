@@ -50,6 +50,14 @@ class DistributionAttestationTests(unittest.TestCase):
         self.assertEqual(attestation.native_packages(document, {'controlled-package': '1.2.3'})['pypi_inventory_entries'], 2)
         for expected in [{'controlled-package': '2.0.0'}, {'missing-package': '1.0.0'}, {}]:
             with self.assertRaises(ValueError): attestation.native_packages(document, expected)
+        git = {'record': contracts.GIT_PACKAGE}
+        with self.assertRaises(ValueError): attestation.native_packages(document, {'controlled-package': '1.2.3'}, git)
+        document['packages'].append({'name': 'git', 'versionInfo': contracts.GIT_PACKAGE['version'], 'externalRefs': [
+            {'referenceType': 'purl', 'referenceLocator': 'pkg:deb/debian/git@1%3A2.47.3-0%2Bdeb13u1?arch=amd64&distro=debian-13.8'}]})
+        result = attestation.native_packages(document, {'controlled-package': '1.2.3'}, git)
+        self.assertEqual(result['git_package'], {'version': contracts.GIT_PACKAGE['version'], 'architecture': 'amd64'})
+        document['packages'][-1]['externalRefs'][0]['referenceLocator'] = 'pkg:deb/debian/git@1%3A2.47.3-0%2Bdeb13u1?arch=arm64'
+        with self.assertRaises(ValueError): attestation.native_packages(document, {'controlled-package': '1.2.3'}, git)
 
     def test_native_verifier_receives_closed_role_source_and_runner_policy_before_acceptance(self):
         calls = []

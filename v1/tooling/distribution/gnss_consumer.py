@@ -11,6 +11,12 @@ from . import contracts
 from .admission import REVISION, native_attempt, require
 
 
+def require_full_history(source: Path, env: dict[str, str] | None = None) -> None:
+    result = subprocess.run(['git', '-C', str(source), 'rev-parse', '--is-shallow-repository'],
+                            env=env, capture_output=True, text=True, timeout=30, check=False)
+    require(result.returncode == 0 and result.stdout.strip() == 'false', 'GNSS history is incomplete')
+
+
 def prepare(source: Path) -> list[str]:
     """Remove only byte-matching managed projections from an owned fixture."""
     projection = json.loads((source / '.bijux/docs-projection.json').read_text())
@@ -53,6 +59,7 @@ def qualify(source: Path, wheel: Path, image: str, destination: Path, revision: 
     status = subprocess.run(['git', '-C', str(source), 'status', '--porcelain=v1', '--untracked-files=all'],
                             capture_output=True, text=True, check=True, timeout=30)
     require(not status.stdout and (source / '.git').is_dir(), 'GNSS qualification checkout is not clean')
+    require_full_history(source)
     consumer_revision = subprocess.run(['git', '-C', str(source), 'rev-parse', 'HEAD'],
                                        capture_output=True, text=True, check=True, timeout=30).stdout.strip()
     require(bool(REVISION.fullmatch(consumer_revision)), 'GNSS source identity is invalid')

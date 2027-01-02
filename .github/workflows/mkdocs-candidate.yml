@@ -226,6 +226,7 @@ jobs:
           repository: bijux/bijux-gnss
           ref: main
           path: artifacts/source-recovery/gnss
+          fetch-depth: 0
           persist-credentials: false
       - if: inputs.operation == 'promote' && inputs.recovery_image == ''
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
@@ -269,6 +270,7 @@ jobs:
           repository: bijux/bijux-gnss
           ref: main
           path: artifacts/gnss-proof/source
+          fetch-depth: 0
           persist-credentials: false
       - if: inputs.operation == 'promote'
         uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1

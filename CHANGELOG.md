@@ -2,6 +2,12 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#183](https://github.com/bijux/bijux-ui/pull/183) — qualify recovery history and the image Git package
+
+- Fetch and verify complete GNSS history for strict builds and source recovery.
+- Bind the image Git package to reviewed content and verify it against the signed SBOM.
+- Keep image publication on hold until its advisory findings are resolved.
+
 ### [#182](https://github.com/bijux/bijux-ui/pull/182) — repair recovery selection and non-root consumer history
 
 - Select the exact retained recovery revision and reject invalid or unavailable pins.
