@@ -414,7 +414,7 @@ class DistributionAdmissionTests(unittest.TestCase):
         parent.mkdir(parents=True, exist_ok=True)
         lock = contracts.ROOT / 'shared/bijux-docs/security/runtime/requirements.lock'
         packaging = {name: (contracts.ROOT / 'distribution' / name).read_bytes()
-                     for name in ['packaging-tools.lock', 'packaging-payloads.json']}
+                     for name in ['packaging-tools.lock', 'packaging-payloads.json', 'git-package.json']}
         with tempfile.TemporaryDirectory(dir=parent) as directory:
             root = Path(directory)
             (root / 'distribution').mkdir()

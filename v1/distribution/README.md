@@ -20,6 +20,13 @@ ARM image.
 The actual package closure, Python identity, notices, bundle and interface must
 match the source-owned profile before consumer execution.
 
+`git-package.json` pins the Debian Git archive URL, version and SHA-256, as
+well as the installed executable SHA-256. The image build verifies the archive
+before installation and the executable afterward; runtime qualification checks
+the installed version and bytes against the same reviewed record. Other Debian
+dependencies are resolved from the package index and are inventoried in the
+SBOM; this record alone does not establish a bit-identical rebuild.
+
 `packaging-payloads.json` records complete library-root fingerprints from the
 exact hashed wheels, including embedded vendor code and the retired
 `pkg_resources` root. The runtime verifier hashes actual regular files rather
@@ -79,8 +86,8 @@ and the named operator. It does not publish on PRs or activate a product site.
 - `build` has contents/actions read access. It tests the physical image through
   its public interface, checks runtime/bundle equality, and retains original
   advisory evidence and image hashes.
-- `stage` has package/attestation write and OIDC permissions. It has no checkout
-  and executes no image code. It verifies the archive, inspected image ID,
+- `stage` has package/attestation write and OIDC permissions. It checks out the
+  source-bound admission code and executes no image code. It verifies the archive, inspected image ID,
   source and profile before pushing the run/attempt tag and producing provenance
   plus the original SPDX document.
 - `verify` has read access. It binds the image to source/main/producer/run/attempt,

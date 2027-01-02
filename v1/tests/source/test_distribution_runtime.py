@@ -38,6 +38,7 @@ class DistributionRuntimeTests(unittest.TestCase):
         expected = runtime.expectation(SOURCE)
         self.assertEqual(len(expected['packages']), 39)
         self.assertEqual(expected['packages']['mkdocs-material'], '9.7.7')
+        self.assertEqual(expected['git_package']['installed_version'], '1:2.47.3-0+deb13u1')
         self.assertEqual({name: expected['packages'][name] for name in packaging_payloads.TOOLS},
                          {'pip': '26.3', 'setuptools': '84.1.0', 'wheel': '0.47.0'})
         self.assertEqual(expected['bundle_files'], 162)
@@ -54,6 +55,11 @@ class DistributionRuntimeTests(unittest.TestCase):
         with self.assertRaises(ValueError): runtime.probe_contract({**current, 'schema': 1})
         changed = observation(current); changed['bootstrap'] = {'ensurepip': 0}
         with self.assertRaises(ValueError): runtime.compare(changed, current)
+        previous = {key: value for key, value in current.items() if key != 'git_package'}
+        previous['profile_sha256'] = runtime.contracts.PREVIOUS_PROFILE_SHA256
+        self.assertFalse(runtime.probe_contract(previous)['git_package'])
+        with self.assertRaises(ValueError):
+            runtime.probe_contract({**previous, 'profile_sha256': current['profile_sha256']})
 
     def test_changed_profile_source_runtime_bundle_and_package_closure_refuse(self):
         expected = runtime.expectation(SOURCE)
@@ -66,6 +72,16 @@ class DistributionRuntimeTests(unittest.TestCase):
             with self.assertRaises(ValueError): runtime.compare(changed, expected)
         with self.assertRaises(ValueError): runtime.compare({**observation(expected), 'schema': True}, expected)
         with self.assertRaises(ValueError): runtime.compare(observation(expected), {**expected, 'source': None})
+        for key in ('installed_version', 'binary_sha256'):
+            changed = observation(expected)
+            changed['git_package'][key] = 'different'
+            with self.subTest(git=key), self.assertRaises(ValueError): runtime.compare(changed, expected)
+        changed = observation(expected)
+        changed['git_package']['record']['schema'] = True
+        with self.assertRaises(ValueError): runtime.compare(changed, expected)
+        altered = copy.deepcopy(expected)
+        altered['git_package']['record']['archive_url'] = 'https://example.invalid/git.deb'
+        with self.assertRaises(ValueError): runtime.probe_contract(altered)
 
     def test_executed_runtime_uses_inspected_image_id_and_refuses_a_replaced_build(self):
         expected = runtime.expectation(SOURCE)

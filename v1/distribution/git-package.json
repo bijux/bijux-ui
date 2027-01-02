@@ -1,0 +1,9 @@
+{
+  "schema": 1,
+  "package": "git",
+  "version": "1:2.47.3-0+deb13u1",
+  "architecture": "amd64",
+  "archive_url": "https://deb.debian.org/debian/pool/main/g/git/git_2.47.3-0+deb13u1_amd64.deb",
+  "archive_sha256": "3e35662fd5c46add561703e54031a1d8ad9df45811927689f0a51122b13be722",
+  "binary_sha256": "356db14e102d68a1a37d8a1ac577dfd678d45d46e92f468bef8b7154e7bfdc60"
+}
