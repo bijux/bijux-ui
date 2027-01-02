@@ -2151,6 +2151,7 @@
         "test_distribution_release.DistributionReleaseTests.test_other_attempt_or_unreviewed_recovery_refuses_before_mutation",
         "test_distribution_release.DistributionReleaseTests.test_promotion_preserves_manifest_and_executes_no_image",
         "test_distribution_release.DistributionReleaseTests.test_release_authorization_requires_both_unit_and_required_ui_evidence",
+        "test_distribution_release.DistributionReleaseTests.test_release_refuses_verdict_bound_to_an_older_unit_attempt",
         "test_distribution_release.DistributionReleaseTests.test_retained_release_population_cannot_be_omitted_or_relabelled",
         "test_distribution_release.DistributionReleaseTests.test_tag_read_requires_same_digest_or_explicit_missing_not_transport_failure"
       ],

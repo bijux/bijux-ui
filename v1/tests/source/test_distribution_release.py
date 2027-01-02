@@ -55,6 +55,20 @@ class DistributionReleaseTests(unittest.TestCase):
             with self.subTest(timestamp=timestamp), self.assertRaises(ValueError):
                 release.advisory({**value, 'observed_at': timestamp}, SOURCE, IMAGE_ID, NOW)
 
+    def test_release_refuses_verdict_bound_to_an_older_unit_attempt(self):
+        gate = {'schema': 1, 'source': SOURCE, 'gate_event': 'push', 'gate_run': 12, 'gate_attempt': 2}
+        evidence = {'schema': 1, 'source': SOURCE, 'verdict_run': 7, 'verdict_attempt': 1,
+                    'browser_run': 8, 'browser_attempt': 1, 'unit_run': 12, 'unit_attempt': 1}
+        with patch.object(release.admission, 'current', return_value=gate), \
+             patch.object(release.subprocess, 'run', return_value=subprocess.CompletedProcess([], 0, json.dumps(evidence).encode(), b'')), \
+             self.assertRaisesRegex(ValueError, 'latest MkDocs producer'):
+            release.authorize(SOURCE)
+        # An additional complete dispatch is qualified independently; the verdict still binds its push producer.
+        gate['gate_event'] = 'workflow_dispatch'
+        with patch.object(release.admission, 'current', return_value=gate), \
+             patch.object(release.subprocess, 'run', return_value=subprocess.CompletedProcess([], 0, json.dumps(evidence).encode(), b'')):
+            self.assertEqual(release.authorize(SOURCE)['gate_event'], 'workflow_dispatch')
+
     def test_tag_read_requires_same_digest_or_explicit_missing_not_transport_failure(self):
         tag = contracts.IMAGE + ':mkdocs-0.0.0-candidate.' + SOURCE[:12]
         run = lambda code, out=b'', err=b'': subprocess.CompletedProcess([], code, out, err)

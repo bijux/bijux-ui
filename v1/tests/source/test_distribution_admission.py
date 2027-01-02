@@ -82,7 +82,7 @@ class DistributionAdmissionTests(unittest.TestCase):
 
     def test_current_main_and_exact_current_attempt_job_pass(self):
         self.assertEqual(admission.current(SOURCE, metadata().__getitem__),
-                         {'schema': 1, 'line': 'mkdocs', 'source': SOURCE, 'gate_run': 42, 'gate_attempt': 2, 'gate_job': 84})
+                         {'schema': 1, 'line': 'mkdocs', 'source': SOURCE, 'gate_event': 'push', 'gate_run': 42, 'gate_attempt': 2, 'gate_job': 84})
 
     def test_wrong_failed_missing_and_incomplete_gate_metadata_refuse(self):
         for section in ['repository', 'main', 'history', 'run', 'job']:

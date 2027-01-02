@@ -25,6 +25,9 @@ def authorize(source: str) -> dict:
             and all(type(evidence.get(name)) is int and evidence[name] > 0
                     for name in ('verdict_run', 'verdict_attempt', 'browser_run', 'browser_attempt')),
             'required UI qualification identity differs')
+    if gate.get('gate_event') == 'push' and ('unit_run' in evidence or 'unit_attempt' in evidence):
+        require((evidence.get('unit_run'), evidence.get('unit_attempt')) == (gate.get('gate_run'), gate.get('gate_attempt')),
+                'required verdict does not reflect the latest MkDocs producer attempt')
     require(admission.current(source) == gate, 'MkDocs qualification changed during release authorization')
     return {**gate, 'ui_verification': evidence}
 
