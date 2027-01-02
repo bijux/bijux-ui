@@ -2,6 +2,12 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#181](https://github.com/bijux/bijux-ui/pull/181) — recognize the hosted retained-source origin
+
+- Accept the exact canonical GitHub checkout URL when verifying retained recovery source.
+- Preserve the existing origin, object-store and main-history checks.
+- Retain GNSS qualification diagnostics when a consumer build fails.
+
 ### [#180](https://github.com/bijux/bijux-ui/pull/180) — support independent MkDocs rendering and release qualification
 
 - Reconcile the required verdict and image admission against the latest producer attempts.

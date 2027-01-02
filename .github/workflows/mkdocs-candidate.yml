@@ -291,7 +291,7 @@ jobs:
             --source "$PWD/artifacts/gnss-proof/source" --wheel "$PWD/artifacts/gnss-proof/installed" \
             --image "$IMAGE" --destination "$PWD/artifacts/gnss-proof/evidence" --revision "$GITHUB_SHA"
           echo "receipt_sha=$(sha256sum artifacts/gnss-proof/evidence/qualification.json | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
-      - if: inputs.operation == 'promote'
+      - if: always() && inputs.operation == 'promote'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: mkdocs-gnss-consumer-${{ github.run_id }}-${{ github.run_attempt }}

@@ -2257,7 +2257,8 @@
       "ids": [
         "test_gnss_consumer.GnssConsumerTests.test_prepare_preserves_authored_files_and_records_exact_removed_projections",
         "test_gnss_consumer.GnssConsumerTests.test_prepare_rejects_changed_or_unsafe_projections_before_removing_any",
-        "test_gnss_consumer.GnssConsumerTests.test_qualification_requires_identical_real_consumer_output"
+        "test_gnss_consumer.GnssConsumerTests.test_qualification_requires_identical_real_consumer_output",
+        "test_gnss_consumer.GnssConsumerTests.test_qualification_retains_the_consumer_error_on_failure"
       ],
       "fixtures": [
         "v1/tests/source/test_gnss_consumer.py",
@@ -2385,6 +2386,7 @@
         "test_retained_source.RetainedSourceTests.test_committed_consumer_can_project_and_recheck_with_network_disabled",
         "test_retained_source.RetainedSourceTests.test_external_object_stores_and_linked_worktrees_are_refused",
         "test_retained_source.RetainedSourceTests.test_git_transport_deny_blocks_network_before_contact",
+        "test_retained_source.RetainedSourceTests.test_github_checkout_origin_without_git_suffix_is_accepted",
         "test_retained_source.RetainedSourceTests.test_grafted_history_cannot_supply_retained_main",
         "test_retained_source.RetainedSourceTests.test_retained_tree_is_checked_without_github_and_rejects_changes",
         "test_retained_source.RetainedSourceTests.test_wrong_origin_or_unrelated_retained_main_is_refused"

@@ -75,7 +75,9 @@ def qualify(source: Path, wheel: Path, image: str, destination: Path, revision: 
         command += ['--input', '/workspace', '--output', '/output/site', '--scratch', '/scratch']
         result = subprocess.run(command, capture_output=True, timeout=240, check=False)
         (destination / (name + '.log')).write_bytes(result.stderr)
-        require(result.returncode == 0 and len(result.stdout) <= 16 * 1024 * 1024, name + ' GNSS build failed')
+        if result.returncode:
+            raise ValueError(name + ' GNSS build failed: ' + result.stderr[-4000:].decode('utf-8', errors='replace'))
+        require(len(result.stdout) <= 16 * 1024 * 1024, name + ' GNSS receipt is too large')
         receipt = json.loads(result.stdout)
         require(receipt.get('source', {}).get('revision') == revision and isinstance(receipt.get('output'), dict),
                 name + ' GNSS build used another UI source')

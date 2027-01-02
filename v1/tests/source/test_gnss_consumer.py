@@ -78,6 +78,20 @@ class GnssConsumerTests(unittest.TestCase):
              self.assertRaisesRegex(ValueError, 'outputs differ'):
             gnss_consumer.qualify(self.root, wheel, image, self.work / 'changed-evidence', revision)
 
+    def test_qualification_retains_the_consumer_error_on_failure(self):
+        (self.root / '.git').mkdir()
+        wheel = self.work / 'wheel'
+        wheel.mkdir()
+        image = 'ghcr.io/bijux/bijux-ui@sha256:' + 'b' * 64
+        def run(command, **kwargs):
+            if command[0] == 'git':
+                return subprocess.CompletedProcess(command, 0, 'e' * 40 + '\n' if 'rev-parse' in command else '', '')
+            return subprocess.CompletedProcess(command, 1, b'', b'consumer diagnostic')
+        with patch.object(gnss_consumer.subprocess, 'run', side_effect=run), \
+             self.assertRaisesRegex(ValueError, 'consumer diagnostic'):
+            gnss_consumer.qualify(self.root, wheel, image, self.work / 'failed-evidence', 'a' * 40)
+        self.assertEqual((self.work / 'failed-evidence/source.log').read_bytes(), b'consumer diagnostic')
+
 
 if __name__ == '__main__':
     unittest.main()
