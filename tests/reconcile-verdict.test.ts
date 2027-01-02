@@ -13,7 +13,9 @@ const verdict = { id: 51, path: '.github/workflows/verify.yml', event: 'pull_req
 const job = { id: 81, name: 'verify', run_id: 51, head_sha: head, status: 'completed', started_at: '2027-01-01T11:00:00Z' };
 const check = { id: 81, name: 'verify', head_sha: head, app: { id: 15368 }, check_suite: { id: 71 } };
 const historyKey = `actions/workflows/verify.yml/runs?head_sha=${head}&event=pull_request&per_page=100`;
-const data = () => ({ 'actions/runs/42': structuredClone(producer), [historyKey]: { total_count: 1, workflow_runs: [structuredClone(verdict)] },
+const producerKey = `actions/workflows/mkdocs-unit.yml/runs?head_sha=${head}&event=pull_request&per_page=100`;
+const data = () => ({ 'actions/runs/42': structuredClone(producer), [producerKey]: { total_count: 1, workflow_runs: [structuredClone(producer)] },
+  [historyKey]: { total_count: 1, workflow_runs: [structuredClone(verdict)] },
   'actions/runs/51/attempts/1/jobs?per_page=100': { total_count: 1, jobs: [structuredClone(job)] }, 'check-runs/81': structuredClone(check) });
 const event = (action = 'completed') => ({ action, repository: { id: repo }, workflow_run: structuredClone(producer) });
 const receipt = (attempt = 1) => ({ schema: 1, head, mkdocs: true, unit_run: 42, unit_attempt: attempt });
@@ -42,6 +44,9 @@ test('foreign identities and superseded producer events cannot trigger a rerun',
   values['actions/runs/42'].run_attempt = 3;
   assert.equal(reconcile(path => values[path], event(), () => receipt(), rerun), 'superseded producer attempt');
   values['actions/runs/42'].run_attempt = 2;
+  values[producerKey] = { total_count: 2, workflow_runs: [structuredClone(producer), { ...producer, id: 43 }] };
+  assert.equal(reconcile(path => values[path], event(), () => receipt(), rerun), 'superseded producer run');
+  values[producerKey] = { total_count: 1, workflow_runs: [structuredClone(producer)] };
   values['check-runs/81'].app.id = 3;
   assert.throws(() => reconcile(path => values[path], event(), () => receipt(), rerun));
 });

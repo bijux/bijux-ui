@@ -30,6 +30,17 @@ export function reconcile(read: Read, event: any, observation: (run: any) => any
     && actual.repository?.id === repositoryId && actual.head_repository?.id === trigger.head_repository.id,
   'producer identity differs from the event');
   if (actual.run_attempt !== trigger.run_attempt) return 'superseded producer attempt';
+  const file = trigger.path.split('/').at(-1);
+  const producers = read(`actions/workflows/${file}/runs?head_sha=${trigger.head_sha}&event=${trigger.event}&per_page=100`);
+  requireEvidence(Number.isSafeInteger(producers.total_count) && producers.total_count >= 0 && producers.total_count <= 100
+    && Array.isArray(producers.workflow_runs) && producers.workflow_runs.length === producers.total_count,
+  'producer history is incomplete');
+  const selected = producers.workflow_runs.filter((run: any) => run.head_branch === trigger.head_branch
+    && run.head_repository?.id === trigger.head_repository.id);
+  requireEvidence(selected.length > 0 && selected.every((run: any) => Number.isSafeInteger(run.id) && run.id > 0
+    && run.head_sha === trigger.head_sha && run.event === trigger.event && run.path === trigger.path
+    && run.repository?.id === repositoryId), 'producer history contains another identity');
+  if (selected.some((run: any) => run.id > trigger.id)) return 'superseded producer run';
   const history = read(`actions/workflows/verify.yml/runs?head_sha=${trigger.head_sha}&event=${trigger.event}&per_page=100`);
   requireEvidence(Number.isSafeInteger(history.total_count) && history.total_count >= 0 && history.total_count <= 100
     && Array.isArray(history.workflow_runs) && history.workflow_runs.length === history.total_count,
