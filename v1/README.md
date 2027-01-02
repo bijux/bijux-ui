@@ -91,6 +91,28 @@ and an absolute HTTP(S) `url`. Supply its input-relative path with
 `--directory navigation.json` to both build and receipt verification. The
 receipt binds its bytes; no network fetch or directory membership is required.
 
+For a standalone site, start from an exact UI source revision and install the
+wheel into a Python 3.11 environment. The input, output and scratch directories
+must be separate; input is never modified.
+
+```sh
+git clone https://github.com/bijux/bijux-ui.git ui
+git -C ui checkout --detach FULL_UI_COMMIT_SHA
+mkdir -p ui/artifacts/renderer-wheel site/input/docs site/scratch
+(cd ui && python3 -m v1.tooling.distribution.package --output artifacts/renderer-wheel)
+python3.11 -m venv site/python
+uv pip sync --python site/python/bin/python --require-hashes ui/v1/shared/bijux-docs/security/runtime/requirements.lock
+uv pip install --python site/python/bin/python --no-deps ui/artifacts/renderer-wheel/*.whl
+printf 'site_name: Research notes\nsite_url: https://example.org/notes/\ntheme:\n  name: material\n' > site/input/mkdocs.yml
+printf '# Research notes\n' > site/input/docs/index.md
+site/python/bin/python -m bijux_mkdocs.consumer --input "$PWD/site/input" --output "$PWD/site/output" --scratch "$PWD/site/scratch" > site/receipt.json
+site/python/bin/python -m bijux_mkdocs.consumer --input "$PWD/site/input" --output "$PWD/site/output" --scratch "$PWD/site/scratch" --check "$PWD/site/receipt.json"
+```
+
+Replace the example URL with the site's public root, including any nested
+prefix. Select a real full commit SHA. A build receipt verifies its inputs and
+output locally; it is not a release or publication authorization.
+
 ## Source projection into an existing consumer
 
 Select a full commit in the GitHub `bijux/bijux-ui` main history and check out

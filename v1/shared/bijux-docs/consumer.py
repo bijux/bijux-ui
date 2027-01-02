@@ -298,9 +298,11 @@ def build(source: Path, output: Path, scratch: Path, config: str = 'mkdocs.yml',
     theme.pop('custom_dir', None)
     theme['font'] = False
     theme['features'] = list(dict.fromkeys([*baseline['theme']['required_features'], *theme.get('features', [])]))
-    for name in ['logo', 'favicon']:
-        if not theme.get(name):
-            theme[name] = baseline['theme'][name]
+    settings = configuration.extra.get('bijux', {})
+    if isinstance(settings, dict) and settings.get('repository'):
+        for name in ['logo', 'favicon']:
+            if not theme.get(name):
+                theme[name] = baseline['theme'][name]
     configuration.theme = Theme(name='material', custom_dir=str(overrides), **theme)
     resource_path = 'tooling/configuration/shell_resources.py'
     resources = load_bundle_module(resource_path, bundle[resource_path])

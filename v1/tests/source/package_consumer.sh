@@ -31,6 +31,7 @@ for site in root nested; do
         env -u PYTHONPATH -u PYTHONHOME -u PYTHONDONTWRITEBYTECODE "$work/python/bin/python" -c 'from pathlib import Path; import bijux_mkdocs.consumer as c; assert "site-packages" in str(Path(c.__file__).resolve())'
         env -u PYTHONPATH -u PYTHONHOME -u PYTHONDONTWRITEBYTECODE "$work/python/bin/python" -m bijux_mkdocs.consumer --input "$PWD/input" --output "$PWD/output" --scratch "$PWD/scratch" --directory navigation.json > receipt.json
         "$work/python/bin/python" -c 'from pathlib import Path; assert "Research sites" in Path("output/index.html").read_text()'
+        "$work/python/bin/python" -c 'from pathlib import Path; assert "assets/bijux_logo.png" not in Path("output/index.html").read_text()'
         env -u PYTHONPATH -u PYTHONHOME -u PYTHONDONTWRITEBYTECODE "$work/python/bin/python" -m bijux_mkdocs.consumer --input "$PWD/input" --output "$PWD/output" --scratch "$PWD/scratch" --directory navigation.json --check "$PWD/receipt.json"
         cp output/index.html index-original.html
         printf '\nchanged\n' >> output/index.html
