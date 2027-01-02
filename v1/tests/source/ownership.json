@@ -2257,7 +2257,8 @@
       "ids": [
         "test_gnss_consumer.GnssConsumerTests.test_prepare_preserves_authored_files_and_records_exact_removed_projections",
         "test_gnss_consumer.GnssConsumerTests.test_prepare_rejects_changed_or_unsafe_projections_before_removing_any",
-        "test_gnss_consumer.GnssConsumerTests.test_qualification_requires_identical_real_consumer_output"
+        "test_gnss_consumer.GnssConsumerTests.test_qualification_requires_identical_real_consumer_output",
+        "test_gnss_consumer.GnssConsumerTests.test_qualification_retains_the_consumer_error_on_failure"
       ],
       "fixtures": [
         "v1/tests/source/test_gnss_consumer.py",
