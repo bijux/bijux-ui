@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path, PurePosixPath
 import re
 import shutil
@@ -12,6 +13,42 @@ import tempfile
 from zipfile import ZipFile
 
 V1 = Path(__file__).resolve().parents[2]
+
+
+def source_identity(revision: str | None) -> dict:
+    """Record a revision only when every package input matches that checkout."""
+    identity = {'repository': 'https://github.com/bijux/bijux-ui', 'revision': None}
+    if revision is None:
+        return identity
+    if not re.fullmatch(r'[a-f0-9]{40}', revision):
+        raise ValueError('source revision must be a full lowercase Git commit')
+    root = V1.parent
+    paths = ['v1/shared/bijux-docs', 'v1/LICENSE', 'v1/distribution/runtime-profile.json',
+             'v1/tooling/distribution/package.py']
+    environment = {key: value for key, value in os.environ.items() if not key.startswith('GIT_')}
+    environment.update(GIT_CONFIG_NOSYSTEM='1', GIT_CONFIG_GLOBAL=os.devnull,
+                       GIT_NO_REPLACE_OBJECTS='1', GIT_OPTIONAL_LOCKS='0')
+
+    def git(*arguments: str) -> bytes:
+        run = subprocess.run(['git', '-c', 'core.fsmonitor=false', '-C', str(root), *arguments],
+                             env=environment, capture_output=True, timeout=30, check=False)
+        if run.returncode:
+            raise ValueError('source checkout does not match the selected revision')
+        return run.stdout
+
+    if git('rev-parse', 'HEAD').decode().strip() != revision:
+        raise ValueError('source checkout does not match the selected revision')
+    git('diff', '--quiet', revision, '--', *paths)
+    tracked = set(git('ls-files', '-z', '--', 'v1/shared/bijux-docs').decode().split('\0')) - {''}
+    shared = root / 'v1/shared/bijux-docs'
+    actual = {path.relative_to(root).as_posix() for path in shared.rglob('*')
+              if path.is_file() and '__pycache__' not in path.parts and path.suffix != '.pyc'}
+    if not tracked or tracked != actual:
+        raise ValueError('renderer package inputs contain untracked or missing files')
+    for path in paths[1:]:
+        git('cat-file', '-e', f'{revision}:{path}')
+    identity['revision'] = revision
+    return identity
 
 
 def verify_wheel(path: Path, expected: dict[str, str]) -> None:
@@ -60,12 +97,13 @@ def verify_install(wheel: Path, installed: Path) -> int:
     return len(observed)
 
 
-def build(output: Path) -> Path:
+def build(output: Path, revision: str | None = None) -> Path:
     if any(path.is_symlink() for path in (output, *output.parents)):
         raise ValueError('package output cannot traverse symbolic links')
     output = output.resolve()
     if not output.is_dir() or any(output.iterdir()):
         raise ValueError('package output must be an existing empty directory')
+    identity = source_identity(revision)
     shared = V1 / 'shared/bijux-docs'
     if any(path.is_symlink() for path in shared.rglob('*')):
         raise ValueError('package resources must not contain symbolic links')
@@ -100,7 +138,7 @@ def build(output: Path) -> Path:
         metadata.mkdir()
         shutil.copyfile(V1 / 'LICENSE', metadata / 'LICENSE')
         shutil.copyfile(V1 / 'distribution/runtime-profile.json', metadata / 'profile.json')
-        (metadata / 'source.json').write_text(json.dumps({'repository': 'https://github.com/bijux/bijux-ui', 'revision': None}) + '\n')
+        (metadata / 'source.json').write_text(json.dumps(identity) + '\n')
         (stage / 'MANIFEST.in').write_text('recursive-include src/bijux_mkdocs *\n')
         (stage / 'pyproject.toml').write_text('''[build-system]
 requires = ["setuptools==84.1.0", "wheel==0.47.0"]
@@ -128,14 +166,17 @@ include-package-data = true
         verify_wheel(wheels[0], expected)
         if inventory(shared) != source_inventory:
             raise ValueError('renderer source changed during package build')
+        if source_identity(revision) != identity:
+            raise ValueError('renderer revision changed during package build')
     return wheels[0]
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--revision', help='full commit SHA for a clean source checkout')
     args = parser.parse_args()
-    print(build(args.output))
+    print(build(args.output, args.revision))
 
 
 if __name__ == '__main__':

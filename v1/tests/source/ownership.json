@@ -2227,6 +2227,7 @@
         "test_mkdocs_package.MkDocsPackageTests.test_image_bundle_does_not_shadow_the_mkdocs_dependency",
         "test_mkdocs_package.MkDocsPackageTests.test_installed_resources_match_wheel_and_reject_mutation",
         "test_mkdocs_package.MkDocsPackageTests.test_nonempty_or_linked_output_is_never_overwritten",
+        "test_mkdocs_package.MkDocsPackageTests.test_revision_identity_refuses_changed_or_untracked_package_inputs",
         "test_mkdocs_package.MkDocsPackageTests.test_wheel_refuses_unsafe_or_foreign_namespaces",
         "test_mkdocs_package.MkDocsPackageTests.test_wheel_requires_exact_source_resources"
       ],

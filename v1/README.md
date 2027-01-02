@@ -99,7 +99,7 @@ must be separate; input is never modified.
 git clone https://github.com/bijux/bijux-ui.git ui
 git -C ui checkout --detach FULL_UI_COMMIT_SHA
 mkdir -p ui/artifacts/renderer-wheel site/input/docs site/scratch
-(cd ui && python3 -m v1.tooling.distribution.package --output artifacts/renderer-wheel)
+(cd ui && python3 -m v1.tooling.distribution.package --output artifacts/renderer-wheel --revision FULL_UI_COMMIT_SHA)
 python3.11 -m venv site/python
 uv pip sync --python site/python/bin/python --require-hashes ui/v1/shared/bijux-docs/security/runtime/requirements.lock
 uv pip install --python site/python/bin/python --no-deps ui/artifacts/renderer-wheel/*.whl
@@ -110,8 +110,10 @@ site/python/bin/python -m bijux_mkdocs.consumer --input "$PWD/site/input" --outp
 ```
 
 Replace the example URL with the site's public root, including any nested
-prefix. Select a real full commit SHA. A build receipt verifies its inputs and
-output locally; it is not a release or publication authorization.
+prefix. Select a real full commit SHA. `--revision` refuses changed, missing or
+untracked renderer inputs; without it the wheel records no source revision. A
+build receipt verifies its inputs and output locally; it is not a release or
+publication authorization.
 
 ## Source projection into an existing consumer
 
