@@ -2258,6 +2258,7 @@
         "test_gnss_consumer.GnssConsumerTests.test_prepare_preserves_authored_files_and_records_exact_removed_projections",
         "test_gnss_consumer.GnssConsumerTests.test_prepare_rejects_changed_or_unsafe_projections_before_removing_any",
         "test_gnss_consumer.GnssConsumerTests.test_qualification_requires_identical_real_consumer_output",
+        "test_gnss_consumer.GnssConsumerTests.test_qualification_rejects_shallow_git_history",
         "test_gnss_consumer.GnssConsumerTests.test_qualification_retains_the_consumer_error_on_failure"
       ],
       "fixtures": [
@@ -2285,7 +2286,8 @@
       "owner": "ui",
       "status": "active",
       "ids": [
-        "test_source_recovery.SourceRecoveryTests.test_capture_binds_both_receipts_to_an_independent_install"
+        "test_source_recovery.SourceRecoveryTests.test_capture_binds_both_receipts_to_an_independent_install",
+        "test_source_recovery.SourceRecoveryTests.test_failure_detail_preserves_status_and_both_output_streams"
       ],
       "fixtures": [
         "v1/tests/source/test_source_recovery.py",

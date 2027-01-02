@@ -14,6 +14,12 @@ from .admission import native_attempt, require
 from v1.tooling.verify_source import verify_retained
 
 
+def failure_detail(result: subprocess.CompletedProcess) -> str:
+    stdout = result.stdout[-4096:].decode(errors='replace') if isinstance(result.stdout, bytes) else ''
+    stderr = result.stderr[-4096:].decode(errors='replace') if isinstance(result.stderr, bytes) else ''
+    return f'exit {result.returncode}; stdout: {stdout}; stderr: {stderr}'
+
+
 def policy() -> dict:
     value, _ = contracts.document(contracts.ROOT / 'distribution/first-release-source.json')
     require(isinstance(value, dict) and set(value) == {'schema', 'line', 'repository', 'revision'}
@@ -85,6 +91,7 @@ def capture(checkout: Path, gnss: Path | None = None) -> dict:
         require(not git('status', '--porcelain=v1', '--untracked-files=all')
                 and git('remote', 'get-url', 'origin') in ('https://github.com/bijux/bijux-gnss', 'https://github.com/bijux/bijux-gnss.git'),
                 'GNSS recovery checkout differs from the accepted repository')
+        gnss_consumer.require_full_history(gnss, env=environment)
         revision = git('rev-parse', 'HEAD')
         require(bool(re.fullmatch(r'[a-f0-9]{40}', revision)), 'GNSS recovery revision is invalid')
         removed = gnss_consumer.prepare(gnss)
@@ -95,7 +102,7 @@ def capture(checkout: Path, gnss: Path | None = None) -> dict:
         command = [str(python), '-m', 'bijux_mkdocs.consumer', '--input', str(gnss), '--output', str(target / 'site'),
                    '--scratch', str(target / 'scratch')]
         rendered = subprocess.run(command, cwd=gnss, capture_output=True, timeout=240, check=False, env=python_environment)
-        require(rendered.returncode == 0, 'GNSS source recovery build failed: ' + rendered.stderr[-4096:].decode(errors='replace'))
+        require(rendered.returncode == 0, 'GNSS source recovery build failed: ' + failure_detail(rendered))
         receipt_path = target / 'receipt.json'
         receipt_path.write_bytes(rendered.stdout)
         receipt = json.loads(rendered.stdout)
@@ -104,7 +111,7 @@ def capture(checkout: Path, gnss: Path | None = None) -> dict:
             'GNSS recovery output is incomplete')
         checked = subprocess.run([*command, '--check', str(receipt_path)], cwd=gnss, capture_output=True,
                                  timeout=180, check=False, env=python_environment)
-        require(checked.returncode == 0, 'GNSS source recovery check failed: ' + checked.stderr[-4096:].decode(errors='replace'))
+        require(checked.returncode == 0, 'GNSS source recovery check failed: ' + failure_detail(checked))
         for name in ('root', 'nested'):
             site = root / name
             command = [str(python), '-m', 'bijux_mkdocs.consumer', '--input', str(site / 'input'),

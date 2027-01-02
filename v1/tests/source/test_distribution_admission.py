@@ -369,6 +369,9 @@ class DistributionAdmissionTests(unittest.TestCase):
                             for name in ('build', 'stage', 'source-recovery', 'gnss-consumer', 'verify',
                                          'promote', 'support', 'publish-support')))
         self.assertTrue(any(step.get('name') == 'Bind source recovery to this producer attempt' for step in recovery['steps']))
+        for job in (recovery, document['jobs']['gnss-consumer']):
+            checkout = next(step for step in job['steps'] if step.get('with', {}).get('repository') == 'bijux/bijux-gnss')
+            self.assertEqual(checkout['with']['fetch-depth'], 0)
         selector = next(step['run'] for step in recovery['steps'] if step.get('id') == 'recovery-source')
         artifacts = Path(__file__).resolve().parents[3] / 'artifacts/v1/recovery-selector'
         artifacts.mkdir(parents=True, exist_ok=True)

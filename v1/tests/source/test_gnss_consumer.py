@@ -59,7 +59,8 @@ class GnssConsumerTests(unittest.TestCase):
                    'git_history': {'head': 'e' * 40}, 'output': files}
         def run(command, **kwargs):
             if command[0] == 'git':
-                output = 'e' * 40 + '\n' if 'rev-parse' in command else ''
+                output = ('false\n' if '--is-shallow-repository' in command else
+                          'e' * 40 + '\n' if 'rev-parse' in command else '')
                 return subprocess.CompletedProcess(command, 0, output, '')
             return subprocess.CompletedProcess(command, 0, json.dumps(receipt).encode(), b'')
         with patch.object(gnss_consumer.subprocess, 'run', side_effect=run), \
@@ -85,12 +86,21 @@ class GnssConsumerTests(unittest.TestCase):
         image = 'ghcr.io/bijux/bijux-ui@sha256:' + 'b' * 64
         def run(command, **kwargs):
             if command[0] == 'git':
-                return subprocess.CompletedProcess(command, 0, 'e' * 40 + '\n' if 'rev-parse' in command else '', '')
+                output = ('false\n' if '--is-shallow-repository' in command else
+                          'e' * 40 + '\n' if 'rev-parse' in command else '')
+                return subprocess.CompletedProcess(command, 0, output, '')
             return subprocess.CompletedProcess(command, 1, b'', b'consumer diagnostic')
         with patch.object(gnss_consumer.subprocess, 'run', side_effect=run), \
              self.assertRaisesRegex(ValueError, 'consumer diagnostic'):
             gnss_consumer.qualify(self.root, wheel, image, self.work / 'failed-evidence', 'a' * 40)
         self.assertEqual((self.work / 'failed-evidence/source.log').read_bytes(), b'consumer diagnostic')
+
+    def test_qualification_rejects_shallow_git_history(self):
+        for status, output in ((0, 'true\n'), (0, ''), (1, 'false\n')):
+            with self.subTest(status=status, output=output), \
+                 patch.object(gnss_consumer.subprocess, 'run', return_value=subprocess.CompletedProcess([], status, output, '')):
+                with self.assertRaisesRegex(ValueError, 'history is incomplete'):
+                    gnss_consumer.require_full_history(self.root)
 
 
 if __name__ == '__main__':
