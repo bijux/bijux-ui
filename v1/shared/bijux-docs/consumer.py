@@ -225,9 +225,15 @@ def git_history(source: Path) -> dict | None:
 
 
 def copy_git_history(source: Path, project: Path, history: dict) -> None:
-    subprocess.run(['git', 'clone', '--no-local', '--no-checkout', '--single-branch',
-                    '--', str(source), str(project)], check=True, capture_output=True,
-                   env=git_environment(source))
+    with tempfile.TemporaryDirectory(prefix='git-trust-', dir=project.parent) as temporary:
+        configuration = Path(temporary) / 'config'
+        environment = git_environment(source)
+        for directory in (source, source / '.git'):
+            subprocess.run(['git', 'config', '--file', str(configuration), '--add', 'safe.directory', str(directory)],
+                           check=True, capture_output=True, env=environment)
+        environment['GIT_CONFIG_GLOBAL'] = str(configuration)
+        subprocess.run(['git', 'clone', '--no-local', '--no-checkout', '--single-branch',
+                        '--', str(source), str(project)], check=True, capture_output=True, env=environment)
     if git_history(project) != history:
         raise ValueError('copied Git history differs from input')
 

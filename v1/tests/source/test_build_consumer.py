@@ -275,7 +275,15 @@ class ConsumerBuildTests(unittest.TestCase):
             self.assertEqual(MODULE.git_history(self.source), before)
             MODULE.copy_git_history(self.source, self.scratch / 'unredirected', before)
         project = self.scratch / 'project'
-        MODULE.copy_git_history(self.source, project, before)
+        original = subprocess.run
+        def inspect(command, **kwargs):
+            if command[1] == 'clone':
+                configuration = kwargs['env']['GIT_CONFIG_GLOBAL']
+                paths = subprocess.check_output(['git', 'config', '--file', configuration, '--get-all', 'safe.directory'], text=True).splitlines()
+                self.assertEqual(paths, [str(self.source), str(self.source / '.git')])
+            return original(command, **kwargs)
+        with patch.object(MODULE.subprocess, 'run', side_effect=inspect):
+            MODULE.copy_git_history(self.source, project, before)
         self.assertEqual(MODULE.git_history(project), before)
         self.assertEqual(git('status', '--porcelain'), '')
         (self.source / 'index.md').write_text('second')
