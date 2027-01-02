@@ -1,6 +1,7 @@
 """Refuse unavailable, foreign and stale candidate release identities."""
 import copy
 import json
+import os
 from pathlib import Path
 import tempfile
 import subprocess
@@ -368,6 +369,24 @@ class DistributionAdmissionTests(unittest.TestCase):
                             for name in ('build', 'stage', 'source-recovery', 'gnss-consumer', 'verify',
                                          'promote', 'support', 'publish-support')))
         self.assertTrue(any(step.get('name') == 'Bind source recovery to this producer attempt' for step in recovery['steps']))
+        selector = next(step['run'] for step in recovery['steps'] if step.get('id') == 'recovery-source')
+        artifacts = Path(__file__).resolve().parents[3] / 'artifacts/v1/recovery-selector'
+        artifacts.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=artifacts) as directory:
+            root = Path(directory)
+            policy = root / 'v1/distribution/first-release-source.json'
+            policy.parent.mkdir(parents=True)
+            output = root / 'output'
+            env = {**os.environ, 'GITHUB_OUTPUT': str(output)}
+            policy.write_text(json.dumps({'revision': SOURCE}))
+            valid = subprocess.run(['bash', '-e', '-c', selector], cwd=root, env=env, capture_output=True)
+            self.assertEqual(valid.returncode, 0, valid.stderr.decode())
+            self.assertEqual(output.read_text(), 'revision=' + SOURCE + '\n')
+            output.unlink()
+            policy.write_text(json.dumps({'revision': 'invalid'}))
+            invalid = subprocess.run(['bash', '-e', '-c', selector], cwd=root, env=env, capture_output=True)
+            self.assertNotEqual(invalid.returncode, 0)
+            self.assertFalse(output.exists())
         self.assertEqual(document['jobs']['gnss-consumer']['permissions'], {'contents': 'read'})
         self.assertIn('gnss-consumer', document['jobs']['promote']['needs'])
         self.assertEqual(document['jobs']['publish-support']['permissions']['contents'], 'write')

@@ -2,6 +2,11 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#182](https://github.com/bijux/bijux-ui/pull/182) — repair recovery selection and non-root consumer history
+
+- Select the exact retained recovery revision and reject invalid or unavailable pins.
+- Copy foreign-owned consumer Git history with narrowly scoped temporary trust.
+
 ### [#181](https://github.com/bijux/bijux-ui/pull/181) — recognize the hosted retained-source origin
 
 - Accept the exact canonical GitHub checkout URL when verifying retained recovery source.
