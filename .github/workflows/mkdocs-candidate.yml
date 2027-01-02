@@ -204,7 +204,10 @@ jobs:
           persist-credentials: false
       - if: inputs.operation == 'promote' && inputs.recovery_image == ''
         id: recovery-source
-        run: echo "revision=$(jq -er '.revision | select(test(\"^[a-f0-9]{40}$\"))' v1/distribution/first-release-source.json)" >> "$GITHUB_OUTPUT"
+        run: |
+          set -euo pipefail
+          revision=$(jq -er '.revision | select(test("^[a-f0-9]{40}$"))' v1/distribution/first-release-source.json)
+          printf 'revision=%s\n' "$revision" >> "$GITHUB_OUTPUT"
       - if: inputs.operation == 'promote' && inputs.recovery_image == ''
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
