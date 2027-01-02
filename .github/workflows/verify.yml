@@ -106,7 +106,7 @@ jobs:
           PYTHONDONTWRITEBYTECODE: '1'
         run: |
           node tooling/verification-plan.ts plan artifacts/verification/required.json
-          node --test tests/required-verdict.test.ts tests/candidate-verdict.test.ts
+          node --test tests/required-verdict.test.ts tests/candidate-verdict.test.ts tests/reconcile-verdict.test.ts
           node tooling/verification/observe.ts
       - name: Retain required UI verification observation
         id: required-evidence
