@@ -2,6 +2,12 @@
 
 Repository changes are recorded by pull request, newest merge first.
 
+### [#180](https://github.com/bijux/bijux-ui/pull/180) — support independent MkDocs rendering and release qualification
+
+- Reconcile the required verdict and image admission against the latest producer attempts.
+- Provide a pinned source interface with optional navigation for independently owned sites.
+- Qualify source recovery and GNSS rendering, and prepare an attested supported-image release path subject to advisory acceptance.
+
 ### [#179](https://github.com/bijux/bijux-ui/pull/179) — establish MkDocs runtime boundaries
 
 - Assign the shared cascade policy, token vocabulary and shell resource mapping to UI ownership.
